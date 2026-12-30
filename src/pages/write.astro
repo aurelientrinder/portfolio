@@ -577,6 +577,7 @@ const today = new Date().toISOString().slice(0, 10);
     id: string;
     kind: EntryKind;
     editingSlug: string | null;
+    editingKind: EntryKind | null;
     title: string;
     summary: string;
     date: string;
@@ -701,11 +702,22 @@ const today = new Date().toISOString().slice(0, 10);
           for (const [k, v] of Object.entries(parsed)) {
             const d = v as Partial<LocalDraft>;
             const kind: EntryKind = d.kind === 'project' ? 'project' : 'article';
+            const draftEditingSlug = d.editingSlug || null;
+            const inferredEditingKind: EntryKind | null = draftEditingSlug
+              ? d.editingKind === 'project' || d.editingKind === 'article'
+                ? d.editingKind
+                : k.startsWith('project:')
+                  ? 'project'
+                  : k.startsWith('post:')
+                    ? 'article'
+                    : kind
+              : null;
             const icon = d.icon && ICON_PATHS[d.icon] ? d.icon : kind === 'project' ? 'cog' : 'doc';
             out[k] = {
               id: d.id || k,
               kind,
-              editingSlug: d.editingSlug || null,
+              editingSlug: draftEditingSlug,
+              editingKind: inferredEditingKind,
               title: d.title || '',
               summary: d.summary || '',
               date: d.date || todayIso(),
@@ -752,6 +764,7 @@ const today = new Date().toISOString().slice(0, 10);
             id,
             kind: 'article',
             editingSlug: d.editingSlug || null,
+            editingKind: d.editingSlug ? 'article' : null,
             title: d.title || '',
             summary: d.summary || '',
             date: d.date || todayIso(),
@@ -768,7 +781,7 @@ const today = new Date().toISOString().slice(0, 10);
             savedAt: d.savedAt || Date.now()
           };
           writeDraftMap(map);
-          localStorage.setItem(LS_ACTIVE_KEY, JSON.stringify({ id, kind: 'article', editingSlug: d.editingSlug || null }));
+          localStorage.setItem(LS_ACTIVE_KEY, JSON.stringify({ id, kind: 'article', editingSlug: d.editingSlug || null, editingKind: d.editingSlug ? 'article' : null }));
         }
       }
       localStorage.removeItem(LS_LEGACY_DRAFT_KEY);
@@ -911,6 +924,7 @@ const today = new Date().toISOString().slice(0, 10);
     let projects: ProjectRecord[] = [];
     let activeKind: EntryKind = 'article';
     let editingSlug: string | null = null;
+    let editingKind: EntryKind | null = null;
     let activeDraftId: string = makeDraftId();
     let slugManuallyEdited = false;
     let appearanceManuallyCustomized = false;
@@ -1052,10 +1066,14 @@ const today = new Date().toISOString().slice(0, 10);
     };
 
     const updatePublishButtonLabel = () => {
+      const isConverting = Boolean(editingSlug && editingKind && editingKind !== activeKind);
       if (activeKind === 'project') {
-        publishLabel.textContent = editingSlug ? 'Update project' : 'Publish project';
+        if (isConverting) publishLabel.textContent = 'Move to projects';
+        else publishLabel.textContent = editingSlug ? 'Update project' : 'Publish project';
       } else if (postStatus.value === 'draft') {
-        publishLabel.textContent = 'Save draft';
+        publishLabel.textContent = isConverting ? 'Move to draft' : 'Save draft';
+      } else if (isConverting) {
+        publishLabel.textContent = 'Move to articles';
       } else if (editingSlug) {
         publishLabel.textContent = 'Update';
       } else {
@@ -1241,7 +1259,7 @@ const today = new Date().toISOString().slice(0, 10);
 
     const saveActivePointer = () => {
       try {
-        localStorage.setItem(LS_ACTIVE_KEY, JSON.stringify({ id: activeDraftId, kind: activeKind, editingSlug }));
+        localStorage.setItem(LS_ACTIVE_KEY, JSON.stringify({ id: activeDraftId, kind: activeKind, editingSlug, editingKind }));
       } catch {
         // ignore
       }
@@ -1286,7 +1304,7 @@ const today = new Date().toISOString().slice(0, 10);
         return;
       }
 
-      if (editingSlug && activeKind === 'article') {
+      if (editingSlug && editingKind === 'article' && activeKind === 'article') {
         const published = posts.find((p) => p.slug === editingSlug);
         if (published && matchesPublishedPost(published, cleanHtml)) {
           if (map[activeDraftId]) {
@@ -1303,7 +1321,7 @@ const today = new Date().toISOString().slice(0, 10);
         }
       }
 
-      if (editingSlug && activeKind === 'project') {
+      if (editingSlug && editingKind === 'project' && activeKind === 'project') {
         const existingProj = projects.find((p) => p.slug === editingSlug);
         if (existingProj && matchesPublishedProject(existingProj, cleanHtml)) {
           if (map[activeDraftId]) {
@@ -1325,6 +1343,7 @@ const today = new Date().toISOString().slice(0, 10);
         id: activeDraftId,
         kind: activeKind,
         editingSlug,
+        editingKind,
         title: postTitle.value.replace(/[\r\n]+/g, ' '),
         summary: postSummary.value.replace(/[\r\n]+/g, ' '),
         date: postDate.value || todayIso(),
@@ -1746,6 +1765,9 @@ const today = new Date().toISOString().slice(0, 10);
       activeDraftId = draft.id;
       activeKind = draft.kind;
       editingSlug = draft.editingSlug;
+      editingKind = draft.editingSlug
+        ? draft.editingKind || (draft.id.startsWith('project:') ? 'project' : draft.id.startsWith('post:') ? 'article' : draft.kind)
+        : null;
       slugManuallyEdited = Boolean(draft.slug || draft.editingSlug);
       appearanceManuallyCustomized = true;
 
@@ -1782,10 +1804,11 @@ const today = new Date().toISOString().slice(0, 10);
       saveStatus.title = clock ? `Auto-saved locally at ${clock}` : '';
 
       const url = new URL(window.location.href);
-      if (editingSlug && activeKind === 'article') {
+      const sourceKind = editingKind || activeKind;
+      if (editingSlug && sourceKind === 'article') {
         url.searchParams.set('slug', editingSlug);
         url.searchParams.delete('project');
-      } else if (editingSlug && activeKind === 'project') {
+      } else if (editingSlug && sourceKind === 'project') {
         url.searchParams.set('project', editingSlug);
         url.searchParams.delete('slug');
       } else {
@@ -1809,6 +1832,7 @@ const today = new Date().toISOString().slice(0, 10);
 
       activeKind = 'article';
       editingSlug = post.slug;
+      editingKind = 'article';
       activeDraftId = postDraftId(post.slug);
       slugManuallyEdited = true;
       appearanceManuallyCustomized = true;
@@ -1854,6 +1878,7 @@ const today = new Date().toISOString().slice(0, 10);
 
       activeKind = 'project';
       editingSlug = proj.slug;
+      editingKind = 'project';
       activeDraftId = projectDraftId(proj.slug);
       slugManuallyEdited = true;
       appearanceManuallyCustomized = true;
@@ -1864,7 +1889,9 @@ const today = new Date().toISOString().slice(0, 10);
 
       postTitle.value = proj.title;
       postSummary.value = proj.description || '';
+      postDate.value = todayIso();
       postSlug.value = proj.slug;
+      postStatus.value = 'published';
       projectProgressSelect.value = proj.inProgress ? 'in-progress' : 'completed';
       editorSurface.innerHTML = legacyProjectBodyHtml(proj);
       lockInlineIconEditability();
@@ -1894,6 +1921,7 @@ const today = new Date().toISOString().slice(0, 10);
       }
       activeKind = opts.kind || activeKind;
       editingSlug = null;
+      editingKind = null;
       activeDraftId = makeDraftId();
       slugManuallyEdited = false;
       appearanceManuallyCustomized = false;
@@ -1986,8 +2014,10 @@ const today = new Date().toISOString().slice(0, 10);
             <ul class="entries-list">
               ${projects
                 .map((p) => {
-                  const hasEdits = Boolean(draftMap[projectDraftId(p.slug)]);
-                  const isActive = activeKind === 'project' && p.slug === editingSlug;
+                  const localEdit = draftMap[projectDraftId(p.slug)];
+                  const hasEdits = Boolean(localEdit);
+                  const isConverting = Boolean(localEdit && localEdit.kind === 'article');
+                  const isActive = (editingKind || activeKind) === 'project' && p.slug === editingSlug;
                   const svgInner = ICON_PATHS[p.icon] || ICON_PATHS.cog || '';
                   const color = p.iconColor || DEFAULT_COLORS[p.icon] || '#b45309';
                   const fill = sanitizeFillHex(p.iconFill) || 'none';
@@ -2000,7 +2030,7 @@ const today = new Date().toISOString().slice(0, 10);
                           <span class="entry-title">${escapeHtml(p.title)}</span>
                         </button>
                         ${p.inProgress ? '<span class="muted-tag">(in progress)</span>' : ''}
-                        ${hasEdits ? '<span class="muted-tag">(edited)</span>' : ''}
+                        ${isConverting ? '<span class="muted-tag">(→ article)</span>' : hasEdits ? '<span class="muted-tag">(edited)</span>' : ''}
                       </div>
                       <div class="entry-actions">
                         ${hasEdits ? `<button type="button" class="entry-delete" data-revert-project="${escapeHtml(p.slug)}">revert</button>` : ''}
@@ -2023,8 +2053,10 @@ const today = new Date().toISOString().slice(0, 10);
             <ul class="entries-list">
               ${posts
                 .map((p) => {
-                  const hasEdits = Boolean(draftMap[postDraftId(p.slug)]);
-                  const isActive = activeKind === 'article' && p.slug === editingSlug;
+                  const localEdit = draftMap[postDraftId(p.slug)];
+                  const hasEdits = Boolean(localEdit);
+                  const isConverting = Boolean(localEdit && localEdit.kind === 'project');
+                  const isActive = (editingKind || activeKind) === 'article' && p.slug === editingSlug;
                   const iconKey = p.icon && ICON_PATHS[p.icon] ? p.icon : 'doc';
                   const color = p.iconColor || DEFAULT_COLORS[iconKey] || '#15803d';
                   const fill = sanitizeFillHex(p.iconFill) || 'none';
@@ -2037,7 +2069,7 @@ const today = new Date().toISOString().slice(0, 10);
                           <span class="entry-title">${escapeHtml(p.title)}</span>
                         </button>
                         ${p.status === 'draft' ? '<span class="muted-tag">(draft)</span>' : ''}
-                        ${hasEdits ? '<span class="muted-tag">(edited)</span>' : ''}
+                        ${isConverting ? '<span class="muted-tag">(→ project)</span>' : hasEdits ? '<span class="muted-tag">(edited)</span>' : ''}
                       </div>
                       <div class="entry-actions">
                         ${hasEdits ? `<button type="button" class="entry-delete" data-revert-slug="${escapeHtml(p.slug)}">revert</button>` : ''}
@@ -2097,7 +2129,7 @@ const today = new Date().toISOString().slice(0, 10);
           if (!window.confirm(`Discard local edits to project "${slug}"?`)) return;
           removeDraftById(projectDraftId(slug));
           const found = projects.find((p) => p.slug === slug);
-          if (found && activeKind === 'project' && editingSlug === slug) {
+          if (found && (editingKind || activeKind) === 'project' && editingSlug === slug) {
             loadProjectIntoEditor(found, { ignoreLocalDraft: true });
           } else {
             renderEntriesList();
@@ -2133,7 +2165,7 @@ const today = new Date().toISOString().slice(0, 10);
           if (!window.confirm(`Discard local unsaved edits to "${slug}"?`)) return;
           removeDraftById(postDraftId(slug));
           const found = posts.find((p) => p.slug === slug);
-          if (found && activeKind === 'article' && editingSlug === slug) {
+          if (found && (editingKind || activeKind) === 'article' && editingSlug === slug) {
             loadPostIntoEditor(found, { ignoreLocalDraft: true });
           } else {
             renderEntriesList();
@@ -2220,12 +2252,18 @@ const today = new Date().toISOString().slice(0, 10);
       try {
         const rawActive = localStorage.getItem(LS_ACTIVE_KEY);
         if (rawActive) {
-          const active = JSON.parse(rawActive) as { id?: string; kind?: EntryKind; editingSlug?: string | null };
+          const active = JSON.parse(rawActive) as {
+            id?: string;
+            kind?: EntryKind;
+            editingSlug?: string | null;
+            editingKind?: EntryKind | null;
+          };
           if (active.id && draftMap[active.id]) {
             loadDraftIntoEditor(draftMap[active.id], 'Draft restored');
             return;
           }
-          if (active.editingSlug && active.kind === 'project') {
+          const savedKind = active.editingKind || active.kind;
+          if (active.editingSlug && savedKind === 'project') {
             const match = projects.find((p) => p.slug === active.editingSlug);
             if (match) {
               loadProjectIntoEditor(match);
@@ -2377,7 +2415,7 @@ const today = new Date().toISOString().slice(0, 10);
       }
     };
 
-    // Publish either Article or Project
+    // Publish either Article or Project (including moving an existing saved entry across kinds)
     const publishCurrent = async () => {
       const title = normalizeSingleLine(postTitle.value);
       if (!title) {
@@ -2386,7 +2424,16 @@ const today = new Date().toISOString().slice(0, 10);
         return;
       }
 
-      const slug = sanitizeSlug(activeKind === 'article' ? (postSlug.value || title) : (editingSlug || title));
+      const prevEditingSlug = editingSlug;
+      const prevEditingKind = editingKind;
+      const isConverting = Boolean(prevEditingSlug && prevEditingKind && prevEditingKind !== activeKind);
+      const sameKindEditingSlug = isConverting ? null : prevEditingSlug;
+
+      const slug = sanitizeSlug(
+        activeKind === 'article'
+          ? (postSlug.value || title)
+          : (sameKindEditingSlug || postSlug.value || title)
+      );
       if (!slug) {
         showNotice('Add a valid title or slug before publishing.');
         postTitle.focus();
@@ -2395,7 +2442,7 @@ const today = new Date().toISOString().slice(0, 10);
       postSlug.value = slug;
 
       publishBtn.disabled = true;
-      saveStatus.textContent = 'Publishing…';
+      saveStatus.textContent = isConverting ? 'Moving…' : 'Publishing…';
 
       try {
         if (activeKind === 'project') {
@@ -2423,25 +2470,47 @@ const today = new Date().toISOString().slice(0, 10);
               body: JSON.stringify({
                 ...projectEntry,
                 images: [],
-                previousSlug: editingSlug
+                previousSlug: sameKindEditingSlug
               })
             });
             const data = await res.json();
             if (!res.ok) throw new Error(data.error || 'Failed to save project.');
 
+            if (isConverting && prevEditingKind === 'article' && prevEditingSlug) {
+              const delRes = await fetch(`/__writer/posts?slug=${encodeURIComponent(prevEditingSlug)}`, { method: 'DELETE' });
+              const delData = await delRes.json().catch(() => ({}));
+              if (delRes.ok) {
+                posts = delData.posts || posts.filter((p) => p.slug !== prevEditingSlug);
+              }
+            }
+
             removeDraftById(activeDraftId);
-            if (editingSlug) removeDraftById(projectDraftId(editingSlug));
+            if (prevEditingSlug) {
+              removeDraftById(prevEditingKind === 'article' ? postDraftId(prevEditingSlug) : projectDraftId(prevEditingSlug));
+            }
             projects = data.projects || projects;
             editingSlug = data.project.slug;
+            editingKind = 'project';
             activeDraftId = projectDraftId(editingSlug!);
             saveActivePointer();
             renderEntriesList();
             updatePublishButtonLabel();
             saveStatus.textContent = 'Saved';
-            showNotice(`Saved project "${title}" to src/content/projects.json — `, {
-              label: 'view on homepage ↗',
-              href: '/#projects'
-            });
+
+            const url = new URL(window.location.href);
+            url.searchParams.set('project', editingSlug!);
+            url.searchParams.delete('slug');
+            window.history.replaceState({}, '', url);
+
+            showNotice(
+              isConverting
+                ? `Moved "${title}" to projects — `
+                : `Saved project "${title}" to src/content/projects.json — `,
+              {
+                label: 'view on homepage ↗',
+                href: '/#projects'
+              }
+            );
             return;
           }
 
@@ -2460,7 +2529,7 @@ const today = new Date().toISOString().slice(0, 10);
               }
             }
 
-            const idx = list.findIndex((p) => sanitizeSlug(p.slug || p.title) === (editingSlug || slug));
+            const idx = list.findIndex((p) => sanitizeSlug(p.slug || p.title) === (sameKindEditingSlug || slug));
             if (idx >= 0) list[idx] = projectEntry;
             else list.unshift(projectEntry);
 
@@ -2470,14 +2539,28 @@ const today = new Date().toISOString().slice(0, 10);
               cfg.token,
               'src/content/projects.json',
               toBase64Utf8(`${JSON.stringify(list, null, 2)}\n`),
-              `${editingSlug ? 'Update' : 'Add'} project: ${title}`,
+              `${isConverting ? 'Move article to projects' : sameKindEditingSlug ? 'Update project' : 'Add project'}: ${title}`,
               remote?.sha
             );
 
+            if (isConverting && prevEditingKind === 'article' && prevEditingSlug) {
+              await githubDeleteFile(
+                cfg.repo,
+                cfg.branch,
+                cfg.token,
+                `src/data/writing/${prevEditingSlug}.json`,
+                `Move writing entry to projects: ${title}`
+              );
+              posts = posts.filter((p) => p.slug !== prevEditingSlug);
+            }
+
             removeDraftById(activeDraftId);
-            if (editingSlug) removeDraftById(projectDraftId(editingSlug));
+            if (prevEditingSlug) {
+              removeDraftById(prevEditingKind === 'article' ? postDraftId(prevEditingSlug) : projectDraftId(prevEditingSlug));
+            }
             projects = list;
             editingSlug = slug;
+            editingKind = 'project';
             activeDraftId = projectDraftId(slug);
             saveActivePointer();
             renderEntriesList();
@@ -2489,11 +2572,16 @@ const today = new Date().toISOString().slice(0, 10);
             url.searchParams.delete('slug');
             window.history.replaceState({}, '', url);
 
-            showNotice('Project committed to GitHub (live on aurelientrinder.com in ~15s) — ', {
-              label: 'view commit ↗',
-              href: result?.commit?.html_url || `https://github.com/${cfg.repo}`,
-              external: true
-            });
+            showNotice(
+              isConverting
+                ? 'Moved to projects on GitHub (live on aurelientrinder.com in ~15s) — '
+                : 'Project committed to GitHub (live on aurelientrinder.com in ~15s) — ',
+              {
+                label: 'view commit ↗',
+                href: result?.commit?.html_url || `https://github.com/${cfg.repo}`,
+                external: true
+              }
+            );
             return;
           }
 
@@ -2507,7 +2595,7 @@ const today = new Date().toISOString().slice(0, 10);
         // Article publishing
         const payload = {
           slug,
-          previousSlug: editingSlug,
+          previousSlug: sameKindEditingSlug,
           title,
           date: postDate.value || todayIso(),
           summary: normalizeSingleLine(postSummary.value),
@@ -2528,10 +2616,21 @@ const today = new Date().toISOString().slice(0, 10);
           const data = await res.json();
           if (!res.ok) throw new Error(data.error || 'Failed to save entry.');
 
+          if (isConverting && prevEditingKind === 'project' && prevEditingSlug) {
+            const delRes = await fetch(`/__writer/projects?slug=${encodeURIComponent(prevEditingSlug)}`, { method: 'DELETE' });
+            const delData = await delRes.json().catch(() => ({}));
+            if (delRes.ok) {
+              projects = delData.projects || projects.filter((p) => p.slug !== prevEditingSlug);
+            }
+          }
+
           removeDraftById(activeDraftId);
-          if (editingSlug) removeDraftById(postDraftId(editingSlug));
+          if (prevEditingSlug) {
+            removeDraftById(prevEditingKind === 'project' ? projectDraftId(prevEditingSlug) : postDraftId(prevEditingSlug));
+          }
           posts = data.posts || posts;
           editingSlug = data.post.slug;
+          editingKind = 'article';
           activeDraftId = postDraftId(editingSlug!);
           slugManuallyEdited = true;
           saveActivePointer();
@@ -2545,12 +2644,21 @@ const today = new Date().toISOString().slice(0, 10);
           window.history.replaceState({}, '', url);
 
           if (data.post.status === 'published') {
-            showNotice(`Published to src/data/writing/${editingSlug}.json — `, {
-              label: `view /writing/${editingSlug} ↗`,
-              href: `/writing/${editingSlug}`
-            });
+            showNotice(
+              isConverting
+                ? `Moved "${title}" to articles — `
+                : `Published to src/data/writing/${editingSlug}.json — `,
+              {
+                label: `view /writing/${editingSlug} ↗`,
+                href: `/writing/${editingSlug}`
+              }
+            );
           } else {
-            showNotice(`Saved draft to src/data/writing/${editingSlug}.json.`);
+            showNotice(
+              isConverting
+                ? `Moved "${title}" to article draft (src/data/writing/${editingSlug}.json).`
+                : `Saved draft to src/data/writing/${editingSlug}.json.`
+            );
           }
           return;
         }
@@ -2576,23 +2684,50 @@ const today = new Date().toISOString().slice(0, 10);
             cfg.token,
             `src/data/writing/${slug}.json`,
             toBase64Utf8(`${JSON.stringify(fileRecord, null, 2)}\n`),
-            `${editingSlug ? 'Update' : 'Publish'} writing: ${title}`
+            `${isConverting ? 'Move project to writing' : sameKindEditingSlug ? 'Update writing' : 'Publish writing'}: ${title}`
           );
 
-          if (editingSlug && editingSlug !== slug) {
+          if (sameKindEditingSlug && sameKindEditingSlug !== slug) {
             await githubDeleteFile(
               cfg.repo,
               cfg.branch,
               cfg.token,
-              `src/data/writing/${editingSlug}.json`,
-              `Remove renamed writing entry: ${editingSlug}`
+              `src/data/writing/${sameKindEditingSlug}.json`,
+              `Remove renamed writing entry: ${sameKindEditingSlug}`
             );
           }
 
+          if (isConverting && prevEditingKind === 'project' && prevEditingSlug) {
+            const remote = await githubReadFile(cfg.repo, cfg.branch, cfg.token, 'src/content/projects.json');
+            let list: ProjectRecord[] = [...projects];
+            if (remote?.content) {
+              try {
+                const parsed = JSON.parse(fromBase64Utf8(remote.content));
+                if (Array.isArray(parsed)) list = normalizeRemoteProjects(parsed);
+              } catch {
+                // fallback
+              }
+            }
+            const next = list.filter((p) => sanitizeSlug(p.slug || p.title) !== prevEditingSlug);
+            await githubUpsertFile(
+              cfg.repo,
+              cfg.branch,
+              cfg.token,
+              'src/content/projects.json',
+              toBase64Utf8(`${JSON.stringify(next, null, 2)}\n`),
+              `Move project to writing: ${title}`,
+              remote?.sha
+            );
+            projects = next;
+          }
+
           removeDraftById(activeDraftId);
-          if (editingSlug) removeDraftById(postDraftId(editingSlug));
-          posts = [fileRecord, ...posts.filter((p) => p.slug !== slug && p.slug !== editingSlug)];
+          if (prevEditingSlug) {
+            removeDraftById(prevEditingKind === 'project' ? projectDraftId(prevEditingSlug) : postDraftId(prevEditingSlug));
+          }
+          posts = [fileRecord, ...posts.filter((p) => p.slug !== slug && p.slug !== sameKindEditingSlug)];
           editingSlug = slug;
+          editingKind = 'article';
           activeDraftId = postDraftId(slug);
           slugManuallyEdited = true;
           saveActivePointer();
@@ -2605,11 +2740,16 @@ const today = new Date().toISOString().slice(0, 10);
           url.searchParams.delete('project');
           window.history.replaceState({}, '', url);
 
-          showNotice('Published to GitHub (live on aurelientrinder.com in ~15s) — ', {
-            label: 'view commit ↗',
-            href: result?.commit?.html_url || `https://github.com/${cfg.repo}`,
-            external: true
-          });
+          showNotice(
+            isConverting
+              ? 'Moved to articles on GitHub (live on aurelientrinder.com in ~15s) — '
+              : 'Published to GitHub (live on aurelientrinder.com in ~15s) — ',
+            {
+              label: 'view commit ↗',
+              href: result?.commit?.html_url || `https://github.com/${cfg.repo}`,
+              external: true
+            }
+          );
           return;
         }
 
@@ -2643,7 +2783,7 @@ const today = new Date().toISOString().slice(0, 10);
         }
 
         removeDraftById(postDraftId(slug));
-        if (activeKind === 'article' && editingSlug === slug) resetToNewEntry({ preserveCurrent: false, kind: 'article' });
+        if ((editingKind || activeKind) === 'article' && editingSlug === slug) resetToNewEntry({ preserveCurrent: false, kind: 'article' });
         else renderEntriesList();
         showNotice(`Deleted article "${slug}".`);
       } catch (err) {
@@ -2688,7 +2828,7 @@ const today = new Date().toISOString().slice(0, 10);
         }
 
         removeDraftById(projectDraftId(slug));
-        if (activeKind === 'project' && editingSlug === slug) resetToNewEntry({ preserveCurrent: false, kind: 'project' });
+        if ((editingKind || activeKind) === 'project' && editingSlug === slug) resetToNewEntry({ preserveCurrent: false, kind: 'project' });
         else renderEntriesList();
         showNotice(`Deleted project "${slug}".`);
       } catch (err) {
@@ -2815,21 +2955,24 @@ const today = new Date().toISOString().slice(0, 10);
     customFillColor.addEventListener('input', onCustomFillChange);
     customFillColor.addEventListener('change', onCustomFillChange);
 
-    // Kind Switcher (Article / Project)
+    // Kind Switcher (Article / Project) — always switches the current draft or entry in place
     const switchKind = (nextKind: EntryKind) => {
       if (activeKind === nextKind) return;
-      // If editing an existing saved entry, start a clean new draft of the other kind while preserving current edits
-      if (editingSlug) {
-        resetToNewEntry({ preserveCurrent: true, kind: nextKind });
-        return;
-      }
       activeKind = nextKind;
+      if (nextKind === 'article') {
+        if (!postDate.value) postDate.value = todayIso();
+        if (!postSlug.value.trim() && postTitle.value.trim()) {
+          postSlug.value = sanitizeSlug(normalizeSingleLine(postTitle.value));
+        }
+      }
       if (!appearanceManuallyCustomized) {
         selectedEntryIcon = nextKind === 'project' ? 'cog' : 'doc';
         selectedEntryColor = DEFAULT_COLORS[selectedEntryIcon] || '#111111';
         syncAppearanceUi();
       }
       syncKindUi();
+      autoResizeHeaderFields();
+      editorCaret?.sync({ instant: true });
       persistDraftLocally();
       if (isPreviewMode) syncPreview();
     };
