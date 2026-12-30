@@ -1,12 +1,18 @@
 [
   {
+    "slug": "chain-tensionner",
     "title": "Chain Tensionner",
     "description": "Custom chain tensionner assembly for our TIM09 ethanol-powered car — designed, simulated, manufactured and tested.",
     "fullDescription": "I designed, simulated, manufactured and tested a chain tensionner assembly design for our TIM09 ethanol-powered car. Our previous chain tensionner was a makeshift attempt at a short-term fix that was sufficient at the time, but lacked intentional purpose, was too heavy and not properly designed or fabricated.\n\nI therefore chose an elegant, simple, lightweight and cheap design that was extensively tested in FEM analysis using SimScale, and then manufactured it almost entirely myself. Some of the parts were fabricated on the lathe in materials such as Brass and Aluminium, while others were draped in carbon fiber and vacuum-sealed.",
-    "image": "/projects/tensionner_final.jpg",
+    "content": "<p>I designed, simulated, manufactured and tested a chain tensionner assembly design for our TIM09 ethanol-powered car. Our previous chain tensionner was a makeshift attempt at a short-term fix that was sufficient at the time, but lacked intentional purpose, was too heavy and not properly designed or fabricated.</p><p>I therefore chose an elegant, simple, lightweight and cheap design that was extensively tested in FEM analysis using SimScale, and then manufactured it almost entirely myself. Some of the parts were fabricated on the lathe in materials such as Brass and Aluminium, while others were draped in carbon fiber and vacuum-sealed.</p><figure><img src=\"/projects/tensionner_final.jpg\" alt=\"Chain Tensionner\"></figure>",
+    "image": null,
     "tags": [],
     "demo": null,
-    "github": null
+    "github": null,
+    "icon": "nut",
+    "iconColor": "#b45309",
+    "iconFill": "#ffedd5",
+    "inProgress": false
   },
   {
     "title": "Connecting Rod",
@@ -18,7 +24,11 @@
     ],
     "tags": [],
     "demo": null,
-    "github": null
+    "github": null,
+    "slug": "connecting-rod",
+    "icon": "wrench",
+    "iconColor": "#b45309",
+    "inProgress": false
   },
   {
     "title": "Intake Bellmouth",
@@ -27,7 +37,11 @@
     "image": "/projects/bellmouth.png",
     "tags": [],
     "demo": null,
-    "github": null
+    "github": null,
+    "slug": "intake-bellmouth",
+    "icon": "wind",
+    "iconColor": "#0369a1",
+    "inProgress": false
   },
   {
     "title": "Frein à Cliquet",
@@ -36,6 +50,10 @@
     "image": null,
     "tags": [],
     "demo": null,
-    "github": null
+    "github": null,
+    "slug": "frein-a-cliquet",
+    "icon": "disc",
+    "iconColor": "#9f1239",
+    "inProgress": true
   }
 ]
