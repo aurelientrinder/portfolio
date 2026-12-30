@@ -1545,6 +1545,17 @@ const today = new Date().toISOString().slice(0, 10);
     cursor: wait;
   }
 
+  @keyframes panelReveal {
+    from {
+      opacity: 0;
+      transform: translateY(-4px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
   /* Notice Bar */
   .notice-bar {
     display: flex;
@@ -1559,6 +1570,7 @@ const today = new Date().toISOString().slice(0, 10);
     border-radius: 3px;
     padding: 0.6rem 0.8rem;
     margin-bottom: 1.25rem;
+    animation: panelReveal 0.24s var(--ease);
   }
 
   .notice-bar[hidden] {
@@ -1598,6 +1610,7 @@ const today = new Date().toISOString().slice(0, 10);
     border-radius: 4px;
     padding: 1rem 1.1rem;
     margin-bottom: 1.75rem;
+    animation: panelReveal 0.24s var(--ease);
   }
 
   .drawer-panel[hidden] {
@@ -1969,6 +1982,7 @@ const today = new Date().toISOString().slice(0, 10);
     display: flex;
     flex-direction: column;
     gap: 0.6rem;
+    animation: panelReveal 0.2s var(--ease);
   }
 
   .inline-popover[hidden] {

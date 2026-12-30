@@ -17,9 +17,9 @@
   --font-sans: var(--font-main);
   --font-mono: var(--font-main);
 
-  /* Column & Rhythm */
-  --column-width: 620px;
-  --ease: cubic-bezier(0.2, 0, 0, 1);
+  /* Column & Rhythm (+20% wider: 620px → 744px) */
+  --column-width: 744px;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 *,
@@ -34,8 +34,9 @@ html {
   background: var(--bg);
   color: var(--ink);
   font-family: var(--font-main);
-  font-size: 16px;
-  line-height: 1.68;
+  /* +20% larger base typography: 16px → 19.2px */
+  font-size: 19.2px;
+  line-height: 1.66;
   scroll-behavior: smooth;
   scrollbar-gutter: stable;
   -webkit-font-smoothing: antialiased;
@@ -72,7 +73,7 @@ button {
 .column {
   max-width: var(--column-width);
   margin: 0 auto;
-  padding: 5rem 1.5rem 6rem;
+  padding: 4.8rem 1.5rem 5.8rem;
 }
 
 .mono {
@@ -82,6 +83,23 @@ button {
 
 .sans {
   font-family: var(--font-main);
+}
+
+/* Whisper-quiet page entrance */
+@keyframes settleIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.settle {
+  opacity: 0;
+  animation: settleIn 0.55s var(--ease) var(--delay, 0ms) forwards;
 }
 
 /* Curated Icon-Only Micro-Colors (text stays pure black) */
@@ -130,7 +148,10 @@ a.ilink {
   text-decoration-thickness: 1px;
   text-underline-offset: 3px;
   white-space: nowrap;
-  transition: text-decoration-color 0.15s var(--ease);
+  transition:
+    text-decoration-color 0.2s var(--ease),
+    text-underline-offset 0.22s var(--ease),
+    opacity 0.15s var(--ease);
 }
 
 a.ilink.writing-link {
@@ -142,6 +163,11 @@ a.ilink:hover {
   color: var(--ink);
   background: transparent;
   text-decoration-color: var(--ink);
+  text-underline-offset: 4px;
+}
+
+a.ilink:active {
+  opacity: 0.72;
 }
 
 a.ilink .ilink-icon {
@@ -153,11 +179,53 @@ a.ilink .ilink-icon {
   vertical-align: -0.14em;
   margin-right: 0.28em;
   color: var(--icon-color, var(--ink));
-  transition: transform 0.15s var(--ease);
+  transform-origin: center;
+  transition: transform 0.32s var(--ease);
 }
 
+/* Tailored, barely-there physical micro-motions per icon */
 a.ilink:hover .ilink-icon {
-  transform: translateY(-0.5px);
+  transform: translateY(-0.8px);
+}
+
+a.ilink[data-icon='globe']:hover .ilink-icon {
+  transform: rotate(14deg) scale(1.04);
+}
+
+a.ilink[data-icon='mail']:hover .ilink-icon {
+  transform: translateY(-1.2px) rotate(-3deg);
+}
+
+a.ilink[data-icon='linkedin']:hover .ilink-icon {
+  transform: scale(1.08);
+}
+
+a.ilink[data-icon='doc']:hover .ilink-icon {
+  transform: translateY(-1px) rotate(-4deg);
+}
+
+a.ilink[data-icon='pen']:hover .ilink-icon {
+  transform: rotate(-14deg) translate(0.5px, -0.5px);
+}
+
+a.ilink[data-icon='wrench']:hover .ilink-icon {
+  transform: rotate(-18deg);
+}
+
+a.ilink[data-icon='cog']:hover .ilink-icon {
+  transform: rotate(45deg);
+}
+
+a.ilink[data-icon='wind']:hover .ilink-icon {
+  transform: translateX(2px);
+}
+
+a.ilink[data-icon='code']:hover .ilink-icon {
+  transform: scale(1.07);
+}
+
+a.ilink[data-icon='spark']:hover .ilink-icon {
+  transform: rotate(22deg) scale(1.06);
 }
 
 a.ilink .ilink-ext {
@@ -167,12 +235,12 @@ a.ilink .ilink-ext {
   margin-left: 0.16em;
   color: var(--ink-muted);
   vertical-align: 0.1em;
-  transition: transform 0.15s var(--ease), color 0.15s var(--ease);
+  transition: transform 0.24s var(--ease), color 0.2s var(--ease);
 }
 
 a.ilink:hover .ilink-ext {
   color: var(--ink);
-  transform: translate(1px, -1px);
+  transform: translate(1.5px, -1.5px);
 }
 
 /* Shared Rich-Text Prose (Reader + WYSIWYG Editor) */
@@ -307,19 +375,38 @@ a.ilink:hover .ilink-ext {
   text-decoration-color: var(--underline);
   text-underline-offset: 3px;
   text-decoration-thickness: 1px;
-  transition: text-decoration-color 0.15s var(--ease);
+  transition: text-decoration-color 0.2s var(--ease), text-underline-offset 0.22s var(--ease);
 }
 
 .prose a:not(.ilink):hover {
   text-decoration-color: var(--ink);
+  text-underline-offset: 4px;
 }
 
 @media (max-width: 600px) {
   html {
-    font-size: 15.5px;
+    font-size: 18px;
   }
 
   .column {
     padding: 3rem 1.2rem 4.5rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .settle {
+    opacity: 1;
+    animation: none;
+  }
+
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
   }
 }

@@ -29,23 +29,28 @@ const stats = estimateReadingTime(post.content);
   title={`${post.title} — Aurélien Trinder`}
   description={post.summary || `${post.title} — writing by Aurélien Trinder.`}
 >
+  <!-- Hairline 1.5px reading progress thread (appears quietly on scroll) -->
+  <div class="read-progress" id="readProgress" aria-hidden="true"></div>
+
   <div class="column">
     <main>
-      <div class="post-top-bar mono">
-        <a href="/#writing" class="back-link">← Back</a>
+      <div class="post-top-bar mono settle" style="--delay: 0ms;">
+        <a href="/#writing" class="back-link">
+          <span class="back-arrow" aria-hidden="true">←</span> Back
+        </a>
         <div class="post-meta">
           <time datetime={post.date}>{post.date}</time>
           <span aria-hidden="true">·</span>
           <span>{stats.label}</span>
           <span aria-hidden="true">·</span>
           <a href={`/write?slug=${encodeURIComponent(post.slug)}`} class="edit-link" data-icon="pen">
-            <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" set:html={INLINE_ICON_PATHS.pen} />
+            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" set:html={INLINE_ICON_PATHS.pen} />
             Edit
           </a>
         </div>
       </div>
 
-      <article class="post-article">
+      <article class="post-article settle" style="--delay: 60ms;">
         <header class="post-header">
           <h1 class="post-title">{post.title}</h1>
           {post.summary && <p class="post-summary">{post.summary}</p>}
@@ -55,7 +60,7 @@ const stats = estimateReadingTime(post.content);
       </article>
 
       {(prevPost || nextPost) && (
-        <nav class="post-pager mono" aria-label="Adjacent posts">
+        <nav class="post-pager mono settle" aria-label="Adjacent posts" style="--delay: 110ms;">
           <div>
             {prevPost && (
               <a href={`/writing/${prevPost.slug}`}>← {prevPost.title}</a>
@@ -72,7 +77,42 @@ const stats = estimateReadingTime(post.content);
   </div>
 </Layout>
 
+<script>
+  const bar = document.getElementById('readProgress');
+  if (bar) {
+    const updateProgress = () => {
+      const scrollable = document.documentElement.scrollHeight - window.innerHeight;
+      if (scrollable <= 20) {
+        bar.style.opacity = '0';
+        bar.style.transform = 'scaleX(0)';
+        return;
+      }
+      const ratio = Math.min(1, Math.max(0, window.scrollY / scrollable));
+      bar.style.opacity = window.scrollY > 12 ? '1' : '0';
+      bar.style.transform = `scaleX(${ratio})`;
+    };
+    window.addEventListener('scroll', updateProgress, { passive: true });
+    window.addEventListener('resize', updateProgress, { passive: true });
+    updateProgress();
+  }
+</script>
+
 <style>
+  .read-progress {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 1.5px;
+    background: var(--ink);
+    transform-origin: left center;
+    transform: scaleX(0);
+    opacity: 0;
+    pointer-events: none;
+    z-index: 100;
+    transition: opacity 0.25s var(--ease);
+  }
+
   .post-top-bar {
     display: flex;
     align-items: center;
@@ -85,14 +125,25 @@ const stats = estimateReadingTime(post.content);
   }
 
   .back-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.28rem;
     color: var(--ink-muted);
     text-decoration: none;
+    transition: color 0.18s var(--ease);
+  }
+
+  .back-arrow {
+    display: inline-block;
+    transition: transform 0.24s var(--ease);
   }
 
   .back-link:hover {
     color: var(--ink);
-    text-decoration: underline;
-    text-underline-offset: 3px;
+  }
+
+  .back-link:hover .back-arrow {
+    transform: translateX(-2.5px);
   }
 
   .post-meta {
@@ -111,15 +162,22 @@ const stats = estimateReadingTime(post.content);
     text-decoration-color: var(--underline);
     text-underline-offset: 3px;
     text-decoration-thickness: 1px;
+    transition: text-decoration-color 0.2s var(--ease), text-underline-offset 0.22s var(--ease);
   }
 
   .edit-link svg {
     color: var(--icon-color, var(--ink));
+    transition: transform 0.3s var(--ease);
   }
 
   .edit-link:hover {
     color: var(--ink);
     text-decoration-color: var(--ink);
+    text-underline-offset: 4px;
+  }
+
+  .edit-link:hover svg {
+    transform: rotate(-14deg) translate(0.5px, -0.5px);
   }
 
   .post-header {
@@ -129,17 +187,16 @@ const stats = estimateReadingTime(post.content);
   }
 
   .post-title {
-    font-family: var(--font-serif);
-    font-size: 1.9rem;
-    font-weight: 500;
+    font-size: 1.68rem;
+    font-weight: 600;
     letter-spacing: -0.025em;
     line-height: 1.22;
     color: var(--ink);
   }
 
   .post-summary {
-    margin-top: 0.65rem;
-    font-size: 1.02rem;
+    margin-top: 0.6rem;
+    font-size: 0.98rem;
     line-height: 1.58;
     color: var(--ink-secondary);
     font-style: italic;
@@ -152,12 +209,13 @@ const stats = estimateReadingTime(post.content);
     display: flex;
     justify-content: space-between;
     gap: 1.5rem;
-    font-size: 0.76rem;
+    font-size: 0.78rem;
   }
 
   .post-pager a {
     color: var(--ink-muted);
     text-decoration: none;
+    transition: color 0.18s var(--ease);
   }
 
   .post-pager a:hover {

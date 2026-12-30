@@ -35,11 +35,11 @@ const normalizedProjects = projects.map((project, idx) => {
   <div class="column">
     <main>
       <!-- Continuous Text-First Flow -->
-      <header class="intro" id="about">
+      <header class="intro settle" id="about" style="--delay: 0ms;">
         <h1 class="intro-heading">Aurélien Trinder</h1>
       </header>
 
-      <div class="prose">
+      <div class="prose settle" style="--delay: 55ms;">
         <p>
           I'm a mechanical engineering student driven by the pursuit of technical excellence and the wonders of discovery. Currently, I'm a volunteer engineer at <InlineLink href="https://www.timupsinsa.com/" icon="globe" external={true}>TIMUPSINSA</InlineLink>, where my team and I are developing two competition vehicles: an ethanol-powered combustion prototype and a fully electric car.
         </p>
@@ -52,7 +52,7 @@ const normalizedProjects = projects.map((project, idx) => {
       </div>
 
       <!-- Natural Textual Transition into Projects -->
-      <section class="flow-block" id="projects" aria-label="Projects">
+      <section class="flow-block settle" id="projects" aria-label="Projects" style="--delay: 115ms;">
         <p class="transition-line">
           A few of the mechanical systems I've been designing, simulating, and building lately:
         </p>
@@ -74,8 +74,8 @@ const normalizedProjects = projects.map((project, idx) => {
                       <svg
                         class="entry-icon"
                         viewBox="0 0 24 24"
-                        width="14"
-                        height="14"
+                        width="15"
+                        height="15"
                         fill="none"
                         stroke="currentColor"
                         stroke-width="1.8"
@@ -91,8 +91,8 @@ const normalizedProjects = projects.map((project, idx) => {
                       <svg
                         class="entry-icon"
                         viewBox="0 0 24 24"
-                        width="14"
-                        height="14"
+                        width="15"
+                        height="15"
                         fill="none"
                         stroke="currentColor"
                         stroke-width="1.8"
@@ -110,49 +110,53 @@ const normalizedProjects = projects.map((project, idx) => {
                 <p class="project-desc">{project.description}</p>
 
                 {project.hasDetails && (
-                  <div class="project-body" id={panelId} hidden>
-                    <div class="prose project-prose">
-                      {project.paragraphs.map((p) => (
-                        <p>{p}</p>
-                      ))}
+                  <div class="project-drawer" id={panelId} data-open="false" inert>
+                    <div class="project-drawer-inner">
+                      <div class="project-body">
+                        <div class="prose project-prose">
+                          {project.paragraphs.map((p) => (
+                            <p>{p}</p>
+                          ))}
+                        </div>
+
+                        {project.images.length > 0 && (
+                          <div class={`project-gallery ${project.images.length > 1 ? 'multi' : ''}`}>
+                            {project.images.map((src, imgIdx) => (
+                              <figure class="project-figure" style={`--fig-delay: ${60 + imgIdx * 50}ms;`}>
+                                <button
+                                  type="button"
+                                  class="lightbox-trigger"
+                                  data-lightbox-src={src}
+                                  data-lightbox-caption={`Fig. ${String(idx + 1).padStart(2, '0')}${project.images.length > 1 ? `.${imgIdx + 1}` : ''} — ${project.title}`}
+                                  aria-label={`Inspect ${project.title} image ${imgIdx + 1}`}
+                                >
+                                  <img
+                                    src={src}
+                                    alt={`${project.title}${project.images.length > 1 ? ` — View ${imgIdx + 1}` : ''}`}
+                                    loading="lazy"
+                                    decoding="async"
+                                  />
+                                </button>
+                                <figcaption class="mono">
+                                  Fig. {String(idx + 1).padStart(2, '0')}{project.images.length > 1 ? `.${imgIdx + 1}` : ''} — {project.title}
+                                </figcaption>
+                              </figure>
+                            ))}
+                          </div>
+                        )}
+
+                        {(project.demo || project.github) && (
+                          <div class="project-links">
+                            {project.demo && (
+                              <InlineLink href={project.demo} icon="globe" external={true}>Live Demo</InlineLink>
+                            )}
+                            {project.github && (
+                              <InlineLink href={project.github} icon="code" external={true}>Source Code</InlineLink>
+                            )}
+                          </div>
+                        )}
+                      </div>
                     </div>
-
-                    {project.images.length > 0 && (
-                      <div class={`project-gallery ${project.images.length > 1 ? 'multi' : ''}`}>
-                        {project.images.map((src, imgIdx) => (
-                          <figure class="project-figure">
-                            <button
-                              type="button"
-                              class="lightbox-trigger"
-                              data-lightbox-src={src}
-                              data-lightbox-caption={`Fig. ${String(idx + 1).padStart(2, '0')}${project.images.length > 1 ? `.${imgIdx + 1}` : ''} — ${project.title}`}
-                              aria-label={`Inspect ${project.title} image ${imgIdx + 1}`}
-                            >
-                              <img
-                                src={src}
-                                alt={`${project.title}${project.images.length > 1 ? ` — View ${imgIdx + 1}` : ''}`}
-                                loading="lazy"
-                                decoding="async"
-                              />
-                            </button>
-                            <figcaption class="mono">
-                              Fig. {String(idx + 1).padStart(2, '0')}{project.images.length > 1 ? `.${imgIdx + 1}` : ''} — {project.title}
-                            </figcaption>
-                          </figure>
-                        ))}
-                      </div>
-                    )}
-
-                    {(project.demo || project.github) && (
-                      <div class="project-links">
-                        {project.demo && (
-                          <InlineLink href={project.demo} icon="globe" external={true}>Live Demo</InlineLink>
-                        )}
-                        {project.github && (
-                          <InlineLink href={project.github} icon="code" external={true}>Source Code</InlineLink>
-                        )}
-                      </div>
-                    )}
                   </div>
                 )}
               </li>
@@ -162,7 +166,7 @@ const normalizedProjects = projects.map((project, idx) => {
       </section>
 
       <!-- Natural Textual Transition into Writing -->
-      <section class="flow-block" id="writing" aria-label="Writing">
+      <section class="flow-block settle" id="writing" aria-label="Writing" style="--delay: 175ms;">
         <p class="transition-line">
           Occasionally I write down workshop notes and technical observations (<InlineLink href="/write" icon="pen">write</InlineLink>):
         </p>
@@ -202,15 +206,21 @@ const normalizedProjects = projects.map((project, idx) => {
 
 <script>
   document.addEventListener('DOMContentLoaded', () => {
-    // Text-only project toggles (only the title link is clickable)
+    // Silky smooth text-only project disclosure
     document.querySelectorAll<HTMLButtonElement>('.project-link[aria-controls]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const panelId = btn.getAttribute('aria-controls');
-        const panel = panelId ? document.getElementById(panelId) : null;
-        if (!panel) return;
-        const expanded = btn.getAttribute('aria-expanded') === 'true';
-        btn.setAttribute('aria-expanded', String(!expanded));
-        panel.hidden = expanded;
+        const drawer = panelId ? document.getElementById(panelId) : null;
+        if (!drawer) return;
+
+        const willOpen = btn.getAttribute('aria-expanded') !== 'true';
+        btn.setAttribute('aria-expanded', String(willOpen));
+        drawer.setAttribute('data-open', String(willOpen));
+        if (willOpen) {
+          drawer.removeAttribute('inert');
+        } else {
+          drawer.setAttribute('inert', '');
+        }
       });
     });
 
@@ -261,11 +271,11 @@ const normalizedProjects = projects.map((project, idx) => {
 
 <style>
   .intro {
-    margin-bottom: 1.45rem;
+    margin-bottom: 1.4rem;
   }
 
   .intro-heading {
-    font-size: 1.55rem;
+    font-size: 1.52rem;
     font-weight: 600;
     letter-spacing: -0.025em;
     line-height: 1.25;
@@ -273,14 +283,14 @@ const normalizedProjects = projects.map((project, idx) => {
   }
 
   .flow-block {
-    margin-top: 2.65rem;
+    margin-top: 2.5rem;
   }
 
   .transition-line {
     font-size: 0.98rem;
-    line-height: 1.68;
+    line-height: 1.66;
     color: var(--ink);
-    margin-bottom: 1.35rem;
+    margin-bottom: 1.3rem;
   }
 
   /* Unboxed Projects List — only the text link is clickable */
@@ -288,7 +298,22 @@ const normalizedProjects = projects.map((project, idx) => {
     list-style: none;
     display: flex;
     flex-direction: column;
-    gap: 1.35rem;
+    gap: 1.3rem;
+  }
+
+  .project-item {
+    transition: opacity 0.28s var(--ease);
+  }
+
+  /* Quiet focus-dimming on sibling items when hovering a project link */
+  @media (hover: hover) {
+    .project-list:has(.project-link:hover) .project-item:not(:has(.project-link:hover)) {
+      opacity: 0.62;
+    }
+
+    .writing-list:has(.writing-link:hover) .writing-item:not(:has(.writing-link:hover)) {
+      opacity: 0.62;
+    }
   }
 
   .project-head {
@@ -309,6 +334,11 @@ const normalizedProjects = projects.map((project, idx) => {
     color: var(--ink);
     cursor: pointer;
     text-align: left;
+    transition: opacity 0.15s var(--ease);
+  }
+
+  .project-link:active {
+    opacity: 0.72;
   }
 
   .project-link-text {
@@ -316,12 +346,15 @@ const normalizedProjects = projects.map((project, idx) => {
     text-decoration-color: var(--underline);
     text-decoration-thickness: 1px;
     text-underline-offset: 3px;
-    transition: text-decoration-color 0.15s var(--ease);
+    transition:
+      text-decoration-color 0.2s var(--ease),
+      text-underline-offset 0.22s var(--ease);
   }
 
   .project-link:hover .project-link-text,
   .project-link[aria-expanded='true'] .project-link-text {
     text-decoration-color: var(--ink);
+    text-underline-offset: 4px;
   }
 
   .project-static-title {
@@ -344,33 +377,75 @@ const normalizedProjects = projects.map((project, idx) => {
   .entry-icon {
     color: var(--icon-color, var(--ink));
     flex-shrink: 0;
-    transition: transform 0.15s var(--ease);
+    transform-origin: center;
+    transition: transform 0.36s var(--ease);
   }
 
-  .project-link:hover .entry-icon {
-    transform: translateY(-0.5px);
+  /* Mechanical icon micro-motions on hover & expanded state */
+  .project-link[data-icon='cog']:hover .entry-icon {
+    transform: rotate(52deg);
+  }
+
+  .project-link[data-icon='cog'][aria-expanded='true'] .entry-icon {
+    transform: rotate(90deg);
+  }
+
+  .project-link[data-icon='wrench']:hover .entry-icon {
+    transform: rotate(-18deg);
+  }
+
+  .project-link[data-icon='wrench'][aria-expanded='true'] .entry-icon {
+    transform: rotate(-28deg);
+  }
+
+  .project-link[data-icon='wind']:hover .entry-icon {
+    transform: translateX(2.5px);
+  }
+
+  .project-link[data-icon='wind'][aria-expanded='true'] .entry-icon {
+    transform: translateX(3px);
   }
 
   .project-desc {
-    margin-top: 0.25rem;
+    margin-top: 0.22rem;
     padding-left: 1.24rem;
-    font-size: 0.94rem;
-    line-height: 1.62;
+    font-size: 0.93rem;
+    line-height: 1.6;
     color: var(--ink-secondary);
   }
 
-  .project-body {
-    margin-top: 0.9rem;
-    padding-left: 1.24rem;
+  /* Smooth Grid-Row Accordion Disclosure */
+  .project-drawer {
+    display: grid;
+    grid-template-rows: 0fr;
+    opacity: 0;
+    transition:
+      grid-template-rows 0.38s var(--ease),
+      opacity 0.32s var(--ease);
   }
 
-  .project-body[hidden] {
-    display: none;
+  .project-drawer[data-open='true'] {
+    grid-template-rows: 1fr;
+    opacity: 1;
+  }
+
+  .project-drawer-inner {
+    overflow: hidden;
+  }
+
+  .project-body {
+    padding: 0.85rem 0 0.2rem 1.24rem;
+    transform: translateY(-4px);
+    transition: transform 0.38s var(--ease);
+  }
+
+  .project-drawer[data-open='true'] .project-body {
+    transform: translateY(0);
   }
 
   .project-prose {
-    font-size: 0.94rem;
-    line-height: 1.68;
+    font-size: 0.93rem;
+    line-height: 1.66;
     color: var(--ink-secondary);
   }
 
@@ -378,7 +453,7 @@ const normalizedProjects = projects.map((project, idx) => {
     display: grid;
     grid-template-columns: 1fr;
     gap: 0.9rem;
-    margin-top: 1.15rem;
+    margin-top: 1.1rem;
   }
 
   .project-gallery.multi {
@@ -387,6 +462,16 @@ const normalizedProjects = projects.map((project, idx) => {
 
   .project-figure {
     margin: 0;
+    opacity: 0;
+    transform: translateY(5px);
+    transition:
+      opacity 0.4s var(--ease) var(--fig-delay, 60ms),
+      transform 0.42s var(--ease) var(--fig-delay, 60ms);
+  }
+
+  .project-drawer[data-open='true'] .project-figure {
+    opacity: 1;
+    transform: translateY(0);
   }
 
   .lightbox-trigger {
@@ -398,7 +483,7 @@ const normalizedProjects = projects.map((project, idx) => {
     overflow: hidden;
     background: var(--surface);
     cursor: zoom-in;
-    transition: border-color 0.16s var(--ease);
+    transition: border-color 0.22s var(--ease);
   }
 
   .lightbox-trigger:hover {
@@ -410,11 +495,16 @@ const normalizedProjects = projects.map((project, idx) => {
     width: 100%;
     aspect-ratio: 16 / 10;
     object-fit: cover;
+    transition: transform 0.55s var(--ease);
+  }
+
+  .lightbox-trigger:hover img {
+    transform: scale(1.018);
   }
 
   .project-figure figcaption {
     margin-top: 0.4rem;
-    font-size: 0.76rem;
+    font-size: 0.74rem;
     color: var(--ink-muted);
   }
 
@@ -435,13 +525,14 @@ const normalizedProjects = projects.map((project, idx) => {
 
   .writing-item {
     display: grid;
-    grid-template-columns: 6rem minmax(0, 1fr);
+    grid-template-columns: 6.2rem minmax(0, 1fr);
     gap: 0.85rem;
     align-items: baseline;
+    transition: opacity 0.28s var(--ease);
   }
 
   .writing-date {
-    font-size: 0.82rem;
+    font-size: 0.8rem;
     color: var(--ink-muted);
     white-space: nowrap;
   }
@@ -453,8 +544,8 @@ const normalizedProjects = projects.map((project, idx) => {
 
   .writing-summary {
     margin-top: 0.22rem;
-    font-size: 0.92rem;
-    line-height: 1.58;
+    font-size: 0.91rem;
+    line-height: 1.56;
     color: var(--ink-secondary);
   }
 
@@ -463,12 +554,14 @@ const normalizedProjects = projects.map((project, idx) => {
     color: var(--ink-secondary);
   }
 
-  /* Monochrome Lightbox */
+  /* Monochrome Lightbox with Soft Scale & Backdrop Blur */
   .lightbox {
     position: fixed;
     inset: 0;
     z-index: 1000;
-    background: rgba(255, 255, 255, 0.96);
+    background: rgba(255, 255, 255, 0.94);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -476,7 +569,7 @@ const normalizedProjects = projects.map((project, idx) => {
     padding: 2rem;
     opacity: 0;
     visibility: hidden;
-    transition: opacity 0.18s var(--ease), visibility 0.18s var(--ease);
+    transition: opacity 0.24s var(--ease), visibility 0.24s var(--ease);
   }
 
   .lightbox.open {
@@ -493,16 +586,28 @@ const normalizedProjects = projects.map((project, idx) => {
     color: var(--ink);
     font-size: 0.82rem;
     text-decoration: underline;
+    text-decoration-color: var(--underline);
     text-underline-offset: 3px;
     cursor: pointer;
+    transition: text-decoration-color 0.18s var(--ease);
+  }
+
+  .lightbox-close:hover {
+    text-decoration-color: var(--ink);
   }
 
   .lightbox-figure {
-    max-width: min(960px, 100%);
+    max-width: min(1040px, 100%);
     max-height: calc(100vh - 6rem);
     display: flex;
     flex-direction: column;
     align-items: center;
+    transform: scale(0.975) translateY(4px);
+    transition: transform 0.3s var(--ease);
+  }
+
+  .lightbox.open .lightbox-figure {
+    transform: scale(1) translateY(0);
   }
 
   .lightbox-figure img {
@@ -516,7 +621,7 @@ const normalizedProjects = projects.map((project, idx) => {
 
   .lightbox-figure figcaption {
     margin-top: 0.75rem;
-    font-size: 0.8rem;
+    font-size: 0.78rem;
     color: var(--ink-muted);
     text-align: center;
   }
