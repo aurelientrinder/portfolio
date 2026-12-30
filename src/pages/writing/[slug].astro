@@ -2,6 +2,7 @@
 import Layout from '../../layouts/Layout.astro';
 import { DEFAULT_ICON_COLOR, INLINE_ICON_PATHS } from '../../lib/icons';
 import { estimateReadingTime, getAllPosts, type WritingPost } from '../../lib/writing';
+import { formatPostDate } from '../../lib/date';
 
 export function getStaticPaths() {
   const posts = getAllPosts({ includeDrafts: false });
@@ -25,6 +26,7 @@ const { post, prevPost, nextPost } = Astro.props;
 const stats = estimateReadingTime(post.content);
 const iconName = post.icon || 'doc';
 const iconColor = post.iconColor || DEFAULT_ICON_COLOR[iconName];
+const formattedDate = formatPostDate(post.date);
 ---
 
 <Layout
@@ -36,12 +38,12 @@ const iconColor = post.iconColor || DEFAULT_ICON_COLOR[iconName];
 
   <div class="column">
     <main>
-      <div class="post-top-bar mono settle" style="--delay: 0ms;">
+      <div class="post-top-bar settle" style="--delay: 0ms;">
         <a href="/#writing" class="back-link">
           <span class="back-arrow" aria-hidden="true">←</span> Back
         </a>
         <div class="post-meta">
-          <time datetime={post.date}>{post.date}</time>
+          <time datetime={post.date}>{formattedDate}</time>
           <span aria-hidden="true">·</span>
           <span>{stats.label}</span>
         </div>

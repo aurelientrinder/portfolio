@@ -465,6 +465,7 @@ const today = new Date().toISOString().slice(0, 10);
     type SpellCheckerController,
     type SpellSettingLang
   } from '../lib/spell-checker';
+  import { formatPostDate } from '../lib/date';
 
   type EntryKind = 'article' | 'project';
 
@@ -2692,7 +2693,7 @@ const today = new Date().toISOString().slice(0, 10);
       const mins = Math.max(1, Math.round(words / 220));
 
       previewSurface.innerHTML = `
-        <p class="preview-meta mono">${escapeHtml(date)} · ${mins} min read</p>
+        <p class="preview-meta">${escapeHtml(formatPostDate(date))} · ${mins} min read</p>
         <h1 class="preview-title">
           <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="preview-title-icon" style="color: ${escapeHtml(selectedEntryColor)};">${svgPath}</svg>
           <span>${escapeHtml(title)}</span>

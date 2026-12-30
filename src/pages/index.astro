@@ -4,6 +4,7 @@ import InlineLink from '../components/InlineLink.astro';
 import { INLINE_ICON_PATHS } from '../lib/icons';
 import { getAllProjects } from '../lib/projects';
 import { getAllPosts } from '../lib/writing';
+import { formatPostDateParts } from '../lib/date';
 
 const posts = getAllPosts({ includeDrafts: false });
 const projects = getAllProjects();
@@ -182,20 +183,31 @@ const normalizedProjects = projects.map((project) => {
 
         {posts.length > 0 ? (
           <ul class="writing-list">
-            {posts.map((post) => (
-              <li class="writing-item">
-                <time class="writing-date mono" datetime={post.date}>{post.date}</time>
-                <div class="writing-main">
-                  <InlineLink
-                    href={`/writing/${post.slug}`}
-                    icon={post.icon || 'doc'}
-                    iconColor={post.iconColor}
-                    class="writing-link"
-                  >{post.title}</InlineLink>
-                  {post.summary && <p class="writing-summary">{post.summary}</p>}
-                </div>
-              </li>
-            ))}
+            {posts.map((post) => {
+              const formattedDate = formatPostDateParts(post.date);
+              return (
+                <li class="writing-item">
+                  <time class="writing-date" datetime={post.date}>
+                    <span class="writing-date-line">{formattedDate.line1}</span>
+                    {formattedDate.line2 && (
+                      <>
+                        {' '}
+                        <span class="writing-date-line">{formattedDate.line2}</span>
+                      </>
+                    )}
+                  </time>
+                  <div class="writing-main">
+                    <InlineLink
+                      href={`/writing/${post.slug}`}
+                      icon={post.icon || 'doc'}
+                      iconColor={post.iconColor}
+                      class="writing-link"
+                    >{post.title}</InlineLink>
+                    {post.summary && <p class="writing-summary">{post.summary}</p>}
+                  </div>
+                </li>
+              );
+            })}
           </ul>
         ) : (
           <p class="empty-writing">No notes published yet.</p>
@@ -582,15 +594,20 @@ const normalizedProjects = projects.map((project) => {
 
   .writing-item {
     display: grid;
-    grid-template-columns: 6.2rem minmax(0, 1fr);
+    grid-template-columns: 8.15rem minmax(0, 1fr);
     gap: 0.85rem;
     align-items: baseline;
     transition: opacity 0.28s var(--ease);
   }
 
   .writing-date {
-    font-size: 0.8rem;
-    color: var(--ink-muted);
+    font-size: 0.86rem;
+    line-height: 1.42;
+    color: var(--ink);
+  }
+
+  .writing-date-line {
+    display: block;
     white-space: nowrap;
   }
 
@@ -680,6 +697,11 @@ const normalizedProjects = projects.map((project) => {
     .writing-item {
       grid-template-columns: 1fr;
       gap: 0.15rem;
+    }
+
+    .writing-date-line {
+      display: inline;
+      white-space: normal;
     }
 
     .project-gallery.multi {
