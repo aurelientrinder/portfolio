@@ -321,6 +321,85 @@ export const DEFAULT_ICON_COLOR: Record<Exclude<InlineIconName, 'none'>, string>
   linkedin: '#0a66c2'
 };
 
+export const DARK_ICON_COLOR_MAP: Record<string, string> = {
+  '#111111': '#ededed',
+  '#1d4ed8': '#60a5fa',
+  '#2563eb': '#60a5fa',
+  '#0a66c2': '#4da3ff',
+  '#0369a1': '#38bdf8',
+  '#0f766e': '#2dd4bf',
+  '#0e7490': '#22d3ee',
+  '#15803d': '#4ade80',
+  '#b45309': '#f59e0b',
+  '#a16207': '#facc15',
+  '#c2410c': '#fb923c',
+  '#9f1239': '#fb7185',
+  '#4338ca': '#818cf8',
+  '#52525b': '#a1a1aa'
+};
+
+export const DARK_ICON_FILL_MAP: Record<string, string> = {
+  '#e4e4e7': '#27272a',
+  '#dbeafe': '#172a4a',
+  '#ccfbf1': '#123330',
+  '#dcfce7': '#133422',
+  '#fef3c7': '#3b2e12',
+  '#ffedd5': '#3b2111',
+  '#ffe4e6': '#3b1521',
+  '#e0e7ff': '#1e214a',
+  '#111111': '#ededed',
+  '#1d4ed8': '#3b82f6',
+  '#0369a1': '#0ea5e9',
+  '#0f766e': '#14b8a6',
+  '#15803d': '#22c55e',
+  '#b45309': '#d97706',
+  '#c2410c': '#ea580c',
+  '#9f1239': '#e11d48',
+  '#4338ca': '#6366f1',
+  '#52525b': '#71717a'
+};
+
+function parseHexRgb(hex: string): [number, number, number] | null {
+  const clean = hex.trim().toLowerCase();
+  if (!/^#[0-9a-f]{6}$/.test(clean)) return null;
+  return [
+    parseInt(clean.slice(1, 3), 16),
+    parseInt(clean.slice(3, 5), 16),
+    parseInt(clean.slice(5, 7), 16)
+  ];
+}
+
+function rgbToHex(r: number, g: number, b: number): string {
+  const toByte = (n: number) => Math.max(0, Math.min(255, Math.round(n))).toString(16).padStart(2, '0');
+  return `#${toByte(r)}${toByte(g)}${toByte(b)}`;
+}
+
+export function getDarkIconColor(hex: string): string {
+  const key = hex.trim().toLowerCase();
+  if (key in DARK_ICON_COLOR_MAP) return DARK_ICON_COLOR_MAP[key];
+  const rgb = parseHexRgb(key);
+  if (!rgb) return hex;
+  const [r, g, b] = rgb;
+  const lum = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+  if (lum >= 0.42) return key;
+  // Blend low-luminance custom strokes toward crisp light gray so they stay legible on #111111
+  const mix = Math.min(0.68, (0.5 - lum) * 1.35);
+  return rgbToHex(r + (237 - r) * mix, g + (237 - g) * mix, b + (237 - b) * mix);
+}
+
+export function getDarkIconFill(hex: string | undefined): string {
+  if (!hex || hex === 'none' || hex === 'transparent') return 'none';
+  const key = hex.trim().toLowerCase();
+  if (key in DARK_ICON_FILL_MAP) return DARK_ICON_FILL_MAP[key];
+  const rgb = parseHexRgb(key);
+  if (!rgb) return hex;
+  const [r, g, b] = rgb;
+  const lum = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+  if (lum <= 0.72) return key;
+  // Convert bright custom pastel tints into deep muted dark-surface tints
+  return rgbToHex(17 + (r - 17) * 0.24, 17 + (g - 17) * 0.24, 17 + (b - 17) * 0.24);
+}
+
 export function sanitizeIconName(raw: unknown, fallback: Exclude<InlineIconName, 'none'> = 'doc'): Exclude<InlineIconName, 'none'> {
   if (typeof raw === 'string' && raw in INLINE_ICON_PATHS) {
     return raw as Exclude<InlineIconName, 'none'>;

@@ -1,7 +1,7 @@
 ---
 import Layout from '../layouts/Layout.astro';
 import InlineLink from '../components/InlineLink.astro';
-import { INLINE_ICON_PATHS } from '../lib/icons';
+import { getDarkIconColor, getDarkIconFill, INLINE_ICON_PATHS } from '../lib/icons';
 import { getAllProjects } from '../lib/projects';
 import { getAllPosts } from '../lib/writing';
 import { formatPostDateParts } from '../lib/date';
@@ -26,6 +26,9 @@ const normalizedProjects = projects.map((project) => {
 
   return {
     ...project,
+    iconColorDark: getDarkIconColor(project.iconColor),
+    iconFillLight: project.iconFill || 'none',
+    iconFillDark: getDarkIconFill(project.iconFill),
     images,
     paragraphs,
     hasRichBody,
@@ -42,7 +45,7 @@ const normalizedProjects = projects.map((project) => {
         <h1 class="intro-heading">Aurélien Trinder</h1>
       </header>
 
-      <div class="prose settle" style="--delay: 55ms;">
+      <div class="prose intro-prose settle" style="--delay: 55ms;">
         <p>
           I'm a mechanical engineering student driven by the pursuit of technical excellence and the wonders of discovery. Currently, I'm a volunteer engineer at <InlineLink href="https://www.timupsinsa.com/" icon="globe" external={true}>TIMUPSINSA</InlineLink>, where my team and I are developing two competition vehicles: an ethanol-powered combustion prototype and a fully electric car.
         </p>
@@ -63,6 +66,7 @@ const normalizedProjects = projects.map((project) => {
         <ul class="project-list">
           {normalizedProjects.map((project, idx) => {
             const panelId = `project-panel-${idx}`;
+            const iconVars = `--icon-light: ${project.iconColor}; --icon-dark: ${project.iconColorDark}; --fill-light: ${project.iconFillLight}; --fill-dark: ${project.iconFillDark};`;
             return (
               <li class="project-item">
                 <div class="project-head">
@@ -71,7 +75,9 @@ const normalizedProjects = projects.map((project) => {
                       type="button"
                       class="project-link"
                       data-icon={project.icon}
-                      style={`--icon-color: ${project.iconColor}; --icon-fill: ${project.iconFill || 'none'};`}
+                      data-adaptive-stroke=""
+                      data-adaptive-fill=""
+                      style={iconVars}
                       aria-expanded="false"
                       aria-controls={panelId}
                     >
@@ -95,7 +101,9 @@ const normalizedProjects = projects.map((project) => {
                     <span
                       class="project-static-title"
                       data-icon={project.icon}
-                      style={`--icon-color: ${project.iconColor}; --icon-fill: ${project.iconFill || 'none'};`}
+                      data-adaptive-stroke=""
+                      data-adaptive-fill=""
+                      style={iconVars}
                     >
                       <svg
                         class="entry-icon"
@@ -341,18 +349,42 @@ const normalizedProjects = projects.map((project) => {
     gap: 1.3rem;
   }
 
-  .project-item {
+  .intro-heading,
+  .intro-prose > p,
+  .transition-line,
+  .project-item,
+  .writing-item,
+  .empty-writing {
     transition: opacity 0.28s var(--ease);
   }
 
-  /* Quiet focus-dimming on sibling items when hovering a project link */
+  /* Quiet focus-dimming on sibling items when hovering a project or writing link */
   @media (hover: hover) {
-    .project-list:has(.project-link:hover) .project-item:not(:has(.project-link:hover)) {
-      opacity: 0.62;
+    main:not(:has(.project-link[aria-expanded='true']))
+      .project-list:has(.project-link:hover)
+      .project-item:not(:has(.project-link:hover)) {
+      opacity: var(--dim-opacity);
     }
 
     .writing-list:has(.writing-link:hover) .writing-item:not(:has(.writing-link:hover)) {
-      opacity: 0.62;
+      opacity: var(--dim-opacity);
+    }
+  }
+
+  /* Propagate subtle focus-dimming to the rest of the page while a project is expanded */
+  main:has(.project-link[aria-expanded='true']) .intro-heading,
+  main:has(.project-link[aria-expanded='true']) .intro-prose > p,
+  main:has(.project-link[aria-expanded='true']) .transition-line,
+  main:has(.project-link[aria-expanded='true']) .project-item:not(:has(.project-link[aria-expanded='true'])),
+  main:has(.project-link[aria-expanded='true']) .writing-item,
+  main:has(.project-link[aria-expanded='true']) .empty-writing {
+    opacity: var(--dim-opacity);
+  }
+
+  @media (hover: hover) {
+    main:has(.project-link[aria-expanded='true']) .project-item:has(.project-link:hover),
+    main:has(.project-link[aria-expanded='true']) .writing-item:has(.writing-link:hover) {
+      opacity: 1;
     }
   }
 
@@ -696,7 +728,7 @@ const normalizedProjects = projects.map((project) => {
     position: fixed;
     inset: 0;
     z-index: 1000;
-    background: rgba(255, 255, 255, 0.94);
+    background: var(--backdrop);
     backdrop-filter: blur(6px);
     -webkit-backdrop-filter: blur(6px);
     display: flex;

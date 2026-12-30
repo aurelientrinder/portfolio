@@ -46,7 +46,7 @@ const today = new Date().toISOString().slice(0, 10);
   title="Write — Aurélien Trinder"
   description="Minimalist writing studio for Aurélien Trinder."
   noindex={true}
-  manifest="/write-manifest.json?v=2"
+  manifest="/write-manifest.json?v=3"
 >
   <div class="column writer-column">
     <!-- Boxless Text-Only Control Line -->
@@ -541,6 +541,7 @@ const today = new Date().toISOString().slice(0, 10);
     type SpellSettingLang
   } from '../lib/spell-checker';
   import { formatPostDate } from '../lib/date';
+  import { getDarkIconColor, getDarkIconFill } from '../lib/icons';
 
   type EntryKind = 'article' | 'project';
 
@@ -1005,13 +1006,22 @@ const today = new Date().toISOString().slice(0, 10);
     const syncAppearanceUi = () => {
       const pathMarkup = ICON_PATHS[selectedEntryIcon] || ICON_PATHS.doc || '';
       const fillCss = selectedEntryFill || 'none';
+      const darkStroke = getDarkIconColor(selectedEntryColor);
+      const darkFill = getDarkIconFill(selectedEntryFill);
       titleIconSvg.innerHTML = pathMarkup;
-      titleIconBtn.style.setProperty('--picker-color', selectedEntryColor);
-      titleIconBtn.style.setProperty('--icon-fill', fillCss);
-      titleIconSvg.style.setProperty('--icon-fill', fillCss);
+      titleIconBtn.setAttribute('data-adaptive-stroke', '');
+      titleIconBtn.setAttribute('data-adaptive-fill', '');
+      titleIconBtn.style.setProperty('--icon-light', selectedEntryColor);
+      titleIconBtn.style.setProperty('--icon-dark', darkStroke);
+      titleIconBtn.style.setProperty('--fill-light', fillCss);
+      titleIconBtn.style.setProperty('--fill-dark', darkFill);
       titleIconBtn.setAttribute('data-icon', selectedEntryIcon);
-      entryIconPicker.style.setProperty('--picker-color', selectedEntryColor);
-      entryIconPicker.style.setProperty('--icon-fill', fillCss);
+      entryIconPicker.setAttribute('data-adaptive-stroke', '');
+      entryIconPicker.setAttribute('data-adaptive-fill', '');
+      entryIconPicker.style.setProperty('--icon-light', selectedEntryColor);
+      entryIconPicker.style.setProperty('--icon-dark', darkStroke);
+      entryIconPicker.style.setProperty('--fill-light', fillCss);
+      entryIconPicker.style.setProperty('--fill-dark', darkFill);
 
       entryIconPicker.querySelectorAll<HTMLButtonElement>('[data-entry-icon]').forEach((btn) => {
         btn.classList.toggle('selected', btn.dataset.entryIcon === selectedEntryIcon);
@@ -1130,6 +1140,22 @@ const today = new Date().toISOString().slice(0, 10);
       });
       clone.querySelectorAll('[contenteditable]').forEach((el) => el.removeAttribute('contenteditable'));
       clone.querySelectorAll('script, style').forEach((el) => el.remove());
+
+      // Strip browser-injected inline styles (e.g. white backgrounds from contenteditable edits)
+      clone.querySelectorAll<HTMLElement>('[style]').forEach((el) => {
+        el.style.removeProperty('background');
+        el.style.removeProperty('background-color');
+        el.style.removeProperty('color');
+        el.style.removeProperty('caret-color');
+        el.style.removeProperty('font-size');
+        el.style.removeProperty('font-family');
+        if (!el.getAttribute('style')?.trim()) el.removeAttribute('style');
+      });
+      clone.querySelectorAll<HTMLSpanElement>('span:not([class]):not([style]):not([aria-hidden])').forEach((span) => {
+        if (span.attributes.length === 0) {
+          span.replaceWith(...Array.from(span.childNodes));
+        }
+      });
 
       // Strip editor-only zero-width caret anchors
       const textWalker = document.createTreeWalker(clone, NodeFilter.SHOW_TEXT);
@@ -1985,11 +2011,13 @@ const today = new Date().toISOString().slice(0, 10);
                   const isActive = d.id === activeDraftId;
                   const svgInner = ICON_PATHS[d.icon] || ICON_PATHS.pen || '';
                   const fill = sanitizeFillHex(d.iconFill) || 'none';
+                  const darkColor = getDarkIconColor(d.iconColor);
+                  const darkFill = getDarkIconFill(d.iconFill);
                   return `
                     <li class="entry-row ${isActive ? 'active' : ''}">
                       <span class="entry-date mono">${escapeHtml(d.kind === 'project' ? 'project' : d.date || todayIso())}</span>
                       <div class="entry-body">
-                        <button type="button" class="entry-open" data-open-draft="${escapeHtml(d.id)}" style="--icon-color: ${escapeHtml(d.iconColor)}; --icon-fill: ${escapeHtml(fill)};">
+                        <button type="button" class="entry-open" data-open-draft="${escapeHtml(d.id)}" data-adaptive-stroke="" data-adaptive-fill="" style="--icon-light: ${escapeHtml(d.iconColor)}; --icon-dark: ${escapeHtml(darkColor)}; --fill-light: ${escapeHtml(fill)}; --fill-dark: ${escapeHtml(darkFill)};">
                           <svg class="entry-doc-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${svgInner}</svg>
                           <span class="entry-title">${escapeHtml(displayTitle)}</span>
                         </button>
@@ -2021,11 +2049,13 @@ const today = new Date().toISOString().slice(0, 10);
                   const svgInner = ICON_PATHS[p.icon] || ICON_PATHS.cog || '';
                   const color = p.iconColor || DEFAULT_COLORS[p.icon] || '#b45309';
                   const fill = sanitizeFillHex(p.iconFill) || 'none';
+                  const darkColor = getDarkIconColor(color);
+                  const darkFill = getDarkIconFill(p.iconFill);
                   return `
                     <li class="entry-row ${isActive ? 'active' : ''}">
                       <span class="entry-date mono">project</span>
                       <div class="entry-body">
-                        <button type="button" class="entry-open" data-open-project="${escapeHtml(p.slug)}" style="--icon-color: ${escapeHtml(color)}; --icon-fill: ${escapeHtml(fill)};">
+                        <button type="button" class="entry-open" data-open-project="${escapeHtml(p.slug)}" data-adaptive-stroke="" data-adaptive-fill="" style="--icon-light: ${escapeHtml(color)}; --icon-dark: ${escapeHtml(darkColor)}; --fill-light: ${escapeHtml(fill)}; --fill-dark: ${escapeHtml(darkFill)};">
                           <svg class="entry-doc-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${svgInner}</svg>
                           <span class="entry-title">${escapeHtml(p.title)}</span>
                         </button>
@@ -2060,11 +2090,13 @@ const today = new Date().toISOString().slice(0, 10);
                   const iconKey = p.icon && ICON_PATHS[p.icon] ? p.icon : 'doc';
                   const color = p.iconColor || DEFAULT_COLORS[iconKey] || '#15803d';
                   const fill = sanitizeFillHex(p.iconFill) || 'none';
+                  const darkColor = getDarkIconColor(color);
+                  const darkFill = getDarkIconFill(p.iconFill);
                   return `
                     <li class="entry-row ${isActive ? 'active' : ''}">
                       <span class="entry-date mono">${escapeHtml(p.date)}</span>
                       <div class="entry-body">
-                        <button type="button" class="entry-open" data-open-slug="${escapeHtml(p.slug)}" style="--icon-color: ${escapeHtml(color)}; --icon-fill: ${escapeHtml(fill)};">
+                        <button type="button" class="entry-open" data-open-slug="${escapeHtml(p.slug)}" data-adaptive-stroke="" data-adaptive-fill="" style="--icon-light: ${escapeHtml(color)}; --icon-dark: ${escapeHtml(darkColor)}; --fill-light: ${escapeHtml(fill)}; --fill-dark: ${escapeHtml(darkFill)};">
                           <svg class="entry-doc-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON_PATHS[iconKey] || ''}</svg>
                           <span class="entry-title">${escapeHtml(p.title)}</span>
                         </button>
@@ -3786,13 +3818,15 @@ const today = new Date().toISOString().slice(0, 10);
       const bodyHtml = getCleanHtml();
       const svgPath = ICON_PATHS[selectedEntryIcon] || ICON_PATHS.doc || '';
       const fillCss = selectedEntryFill || 'none';
+      const darkStroke = getDarkIconColor(selectedEntryColor);
+      const darkFill = getDarkIconFill(selectedEntryFill);
 
       if (activeKind === 'project') {
         const inProgress = projectProgressSelect.value === 'in-progress';
         previewSurface.innerHTML = `
           <p class="preview-meta mono">Project preview · homepage layout</p>
           <div class="preview-project-head">
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="color: ${escapeHtml(selectedEntryColor)}; --icon-fill: ${escapeHtml(fillCss)}; flex-shrink: 0;">${svgPath}</svg>
+            <svg class="preview-project-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" data-adaptive-stroke="" data-adaptive-fill="" style="--icon-light: ${escapeHtml(selectedEntryColor)}; --icon-dark: ${escapeHtml(darkStroke)}; --fill-light: ${escapeHtml(fillCss)}; --fill-dark: ${escapeHtml(darkFill)};">${svgPath}</svg>
             <span class="preview-project-title">${escapeHtml(title)}</span>
             ${inProgress ? '<span class="muted-tag">(in progress)</span>' : ''}
           </div>
@@ -3812,7 +3846,7 @@ const today = new Date().toISOString().slice(0, 10);
       previewSurface.innerHTML = `
         <p class="preview-meta">${escapeHtml(formatPostDate(date))} · ${mins} min read</p>
         <h1 class="preview-title">
-          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="preview-title-icon" style="color: ${escapeHtml(selectedEntryColor)}; --icon-fill: ${escapeHtml(fillCss)};">${svgPath}</svg>
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="preview-title-icon" data-adaptive-stroke="" data-adaptive-fill="" style="--icon-light: ${escapeHtml(selectedEntryColor)}; --icon-dark: ${escapeHtml(darkStroke)}; --fill-light: ${escapeHtml(fillCss)}; --fill-dark: ${escapeHtml(darkFill)};">${svgPath}</svg>
           <span>${escapeHtml(title)}</span>
         </h1>
         ${summary ? `<p class="preview-summary">${escapeHtml(summary)}</p>` : ''}
@@ -4943,7 +4977,7 @@ const today = new Date().toISOString().slice(0, 10);
   }
 
   .line-input::placeholder {
-    color: #b0b0b0;
+    color: var(--placeholder-input);
   }
 
   .line-input:focus {
@@ -4960,7 +4994,7 @@ const today = new Date().toISOString().slice(0, 10);
   }
 
   .dot-sep {
-    color: #cccccc;
+    color: var(--sep);
     user-select: none;
   }
 
@@ -4986,7 +5020,7 @@ const today = new Date().toISOString().slice(0, 10);
     border: none;
     padding: 0 0.1rem;
     margin-left: -0.1rem;
-    color: var(--picker-color, #15803d);
+    color: var(--icon-color, var(--ink));
     cursor: pointer;
     transform-origin: center;
     transition: transform 0.28s var(--ease), opacity 0.16s var(--ease);
@@ -5023,7 +5057,7 @@ const today = new Date().toISOString().slice(0, 10);
   }
 
   .title-input::placeholder {
-    color: #c2c2c2;
+    color: var(--placeholder);
   }
 
   .title-input:focus {
@@ -5093,7 +5127,7 @@ const today = new Date().toISOString().slice(0, 10);
     background: transparent;
     border: none;
     padding: 0;
-    color: var(--picker-color, var(--ink));
+    color: var(--icon-color, var(--ink));
     opacity: 0.52;
     cursor: pointer;
     transition: opacity 0.16s var(--ease), transform 0.22s var(--ease);
@@ -5136,12 +5170,13 @@ const today = new Date().toISOString().slice(0, 10);
     border: none;
     padding: 0;
     background: var(--swatch);
+    box-shadow: inset 0 0 0 1px var(--swatch-ring);
     cursor: pointer;
     transition: transform 0.22s var(--ease), box-shadow 0.2s var(--ease);
   }
 
   .color-dot-choice.tint-swatch {
-    box-shadow: inset 0 0 0 1px rgba(17, 17, 17, 0.16);
+    box-shadow: inset 0 0 0 1px var(--swatch-ring);
   }
 
   .color-dot-choice:hover {
@@ -5150,12 +5185,17 @@ const today = new Date().toISOString().slice(0, 10);
 
   .color-dot-choice.selected {
     transform: scale(1.15);
-    box-shadow: 0 0 0 2px var(--bg), 0 0 0 3.5px var(--swatch);
+    box-shadow:
+      inset 0 0 0 1px var(--swatch-ring-strong),
+      0 0 0 2px var(--bg),
+      0 0 0 3.5px var(--swatch);
   }
 
-  .color-dot-choice.tint-swatch.selected {
+  .color-dot-choice.tint-swatch.selected,
+  .color-dot-choice[data-entry-color='#111111'].selected,
+  .color-dot-choice[data-entry-fill='#111111'].selected {
     box-shadow:
-      inset 0 0 0 1px rgba(17, 17, 17, 0.22),
+      inset 0 0 0 1px var(--swatch-ring-strong),
       0 0 0 2px var(--bg),
       0 0 0 3.5px var(--ink);
   }
@@ -5187,7 +5227,7 @@ const today = new Date().toISOString().slice(0, 10);
   }
 
   .swatch-sep {
-    color: #cccccc;
+    color: var(--sep);
     font-size: 0.78rem;
     line-height: 1;
     user-select: none;
@@ -5234,7 +5274,7 @@ const today = new Date().toISOString().slice(0, 10);
 
   .custom-color-choice.selected {
     border-style: solid;
-    border-color: rgba(17, 17, 17, 0.22);
+    border-color: var(--swatch-ring-strong);
     transform: scale(1.15);
     box-shadow: 0 0 0 2px var(--bg), 0 0 0 3.5px var(--ink);
   }
@@ -5262,7 +5302,7 @@ const today = new Date().toISOString().slice(0, 10);
   }
 
   .summary-input::placeholder {
-    color: #c2c2c2;
+    color: var(--placeholder);
   }
 
   .summary-input:focus {
@@ -5312,7 +5352,7 @@ const today = new Date().toISOString().slice(0, 10);
   }
 
   .kind-slash {
-    color: #cccccc;
+    color: var(--sep);
     user-select: none;
   }
 
@@ -5338,6 +5378,11 @@ const today = new Date().toISOString().slice(0, 10);
     padding: 0;
     cursor: pointer;
     transition: color 0.16s var(--ease), border-color 0.16s var(--ease);
+  }
+
+  .meta-line select option {
+    background: var(--bg);
+    color: var(--ink);
   }
 
   .meta-line input:hover,
@@ -5375,7 +5420,7 @@ const today = new Date().toISOString().slice(0, 10);
     position: sticky;
     top: 0;
     z-index: 20;
-    background: rgba(255, 255, 255, 0.94);
+    background: var(--backdrop);
     backdrop-filter: blur(8px);
     -webkit-backdrop-filter: blur(8px);
     padding: 0.55rem 0 0.75rem;
@@ -5430,7 +5475,7 @@ const today = new Date().toISOString().slice(0, 10);
 
   .tb-dot {
     line-height: 1.35;
-    color: #d4d4d4;
+    color: var(--sep-subtle);
     user-select: none;
   }
 
@@ -5611,7 +5656,7 @@ const today = new Date().toISOString().slice(0, 10);
   :global(.spell-line) {
     position: absolute;
     height: 1.5px;
-    background: #dc2626;
+    background: var(--spell-red);
     opacity: 0.84;
     border-radius: 0.5px;
     pointer-events: none;
@@ -5642,7 +5687,7 @@ const today = new Date().toISOString().slice(0, 10);
 
   .editor-surface:empty::before {
     content: attr(data-placeholder);
-    color: #c2c2c2;
+    color: var(--placeholder);
     pointer-events: none;
   }
 
@@ -5709,7 +5754,7 @@ const today = new Date().toISOString().slice(0, 10);
     align-items: center;
     gap: 0.45rem;
     padding: 0.2rem 0.55rem;
-    background: rgba(255, 255, 255, 0.94);
+    background: var(--backdrop);
     backdrop-filter: blur(6px);
     -webkit-backdrop-filter: blur(6px);
     border: 1px solid var(--rule);
@@ -5745,7 +5790,7 @@ const today = new Date().toISOString().slice(0, 10);
   }
 
   :global(.fig-tool-icon) {
-    color: #0e7490;
+    color: var(--fig-tool-icon);
     flex-shrink: 0;
     transition: transform 0.22s var(--ease);
   }
@@ -5766,13 +5811,13 @@ const today = new Date().toISOString().slice(0, 10);
   }
 
   :global(.fig-tool-btn.danger:hover) {
-    color: #b91c1c;
-    text-decoration-color: #b91c1c;
+    color: var(--danger);
+    text-decoration-color: var(--danger);
   }
 
   :global(.fig-dot) {
     line-height: 1.35;
-    color: #cccccc;
+    color: var(--sep);
     user-select: none;
   }
 
@@ -5786,7 +5831,7 @@ const today = new Date().toISOString().slice(0, 10);
     border: 1px solid var(--rule);
     border-radius: 3px;
     padding: 0.6rem 0.75rem;
-    box-shadow: 0 10px 28px rgba(17, 17, 17, 0.08);
+    box-shadow: var(--shadow-popover);
     font-size: 0.76rem;
     line-height: 1.45;
     color: var(--ink);
@@ -5807,7 +5852,7 @@ const today = new Date().toISOString().slice(0, 10);
 
   :global(.spell-pop-word) {
     font-weight: 500;
-    color: #b91c1c;
+    color: var(--danger);
     word-break: break-word;
   }
 
@@ -5857,7 +5902,7 @@ const today = new Date().toISOString().slice(0, 10);
     gap: 0.6rem;
     padding-top: 0.42rem;
     margin-bottom: 0.42rem;
-    border-top: 1px solid #f0f0f0;
+    border-top: 1px solid var(--rule-subtle);
   }
 
   :global(.spell-pop-lang-hint .spell-pop-muted) {
@@ -5869,7 +5914,7 @@ const today = new Date().toISOString().slice(0, 10);
     flex-direction: column;
     gap: 0.32rem;
     padding-top: 0.45rem;
-    border-top: 1px solid #f0f0f0;
+    border-top: 1px solid var(--rule-subtle);
   }
 
   :global(.spell-pop-ignore-row) {
@@ -5916,7 +5961,7 @@ const today = new Date().toISOString().slice(0, 10);
 
   :global(.spell-dot) {
     line-height: 1.4;
-    color: #d4d4d4;
+    color: var(--sep-subtle);
     user-select: none;
   }
 
@@ -5972,7 +6017,7 @@ const today = new Date().toISOString().slice(0, 10);
   }
 
   :global(.dict-word-del:hover) {
-    color: #b91c1c;
+    color: var(--danger);
   }
 
   /* Preview Surface */
@@ -6002,8 +6047,13 @@ const today = new Date().toISOString().slice(0, 10);
     color: var(--ink);
   }
 
-  :global(.preview-title-icon) {
+  :global(.preview-title-icon),
+  :global(.preview-project-icon) {
     flex-shrink: 0;
+    color: var(--icon-color, var(--ink));
+  }
+
+  :global(.preview-title-icon) {
     width: 0.85em;
     height: 0.85em;
     margin-top: 0.18em;

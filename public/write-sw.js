@@ -1,8 +1,16 @@
-const CACHE_NAME = 'portfolio-write-v2';
+const CACHE_NAME = 'portfolio-write-v3';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(['/write', '/write-manifest.json', '/favicon.svg?v=2']))
+    caches.open(CACHE_NAME).then((cache) =>
+      cache.addAll([
+        '/write',
+        '/write-manifest.json?v=3',
+        '/favicon.svg?v=3',
+        '/favicon-light.svg?v=3',
+        '/favicon-dark.svg?v=3'
+      ])
+    )
   );
   self.skipWaiting();
 });

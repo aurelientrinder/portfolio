@@ -23,10 +23,42 @@ const {
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content={description} />
     {noindex && <meta name="robots" content="noindex, nofollow" />}
-    <meta name="theme-color" content="#ffffff" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#111111" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-light.png?v=3" media="(prefers-color-scheme: light)" data-favicon="png" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-dark.png?v=3" media="(prefers-color-scheme: dark)" data-favicon="png" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=3" data-favicon="svg" />
+    <link rel="mask-icon" href="/favicon-light.svg?v=3" color="#111111" />
+    <script is:inline>
+      (() => {
+        if (!window.matchMedia || /firefox/i.test(navigator.userAgent)) return;
+        const mq = window.matchMedia('(prefers-color-scheme: dark)');
+        const sync = (dark) => {
+          const mode = dark ? 'dark' : 'light';
+          document.head.querySelectorAll('link[data-favicon]').forEach((el) => el.remove());
+
+          const png = document.createElement('link');
+          png.rel = 'icon';
+          png.type = 'image/png';
+          png.setAttribute('sizes', '32x32');
+          png.href = `/favicon-${mode}.png?v=3`;
+          png.dataset.favicon = 'png';
+          document.head.appendChild(png);
+
+          const svg = document.createElement('link');
+          svg.rel = 'icon';
+          svg.type = 'image/svg+xml';
+          svg.href = `/favicon-${mode}.svg?v=3`;
+          svg.dataset.favicon = 'svg';
+          document.head.appendChild(svg);
+        };
+        sync(mq.matches);
+        if (mq.addEventListener) mq.addEventListener('change', (e) => sync(e.matches));
+      })();
+    </script>
     {manifest && <link rel="manifest" href={manifest} />}
-    {manifest && <link rel="apple-touch-icon" href="/write-icon-192.png" />}
+    {manifest && <link rel="apple-touch-icon" href="/write-icon-192.png?v=3" />}
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link

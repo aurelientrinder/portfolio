@@ -1,6 +1,6 @@
 ---
 import Layout from '../../layouts/Layout.astro';
-import { DEFAULT_ICON_COLOR, INLINE_ICON_PATHS } from '../../lib/icons';
+import { DEFAULT_ICON_COLOR, getDarkIconColor, getDarkIconFill, INLINE_ICON_PATHS } from '../../lib/icons';
 import { estimateReadingTime, getAllPosts, type WritingPost } from '../../lib/writing';
 import { formatPostDate } from '../../lib/date';
 
@@ -26,6 +26,9 @@ const { post, prevPost, nextPost } = Astro.props;
 const stats = estimateReadingTime(post.content);
 const iconName = post.icon || 'doc';
 const iconColor = post.iconColor || DEFAULT_ICON_COLOR[iconName];
+const iconColorDark = getDarkIconColor(iconColor);
+const iconFillLight = post.iconFill || 'none';
+const iconFillDark = getDarkIconFill(post.iconFill);
 const formattedDate = formatPostDate(post.date);
 ---
 
@@ -63,7 +66,9 @@ const formattedDate = formatPostDate(post.date);
               stroke-linecap="round"
               stroke-linejoin="round"
               aria-hidden="true"
-              style={`color: ${iconColor}; --icon-fill: ${post.iconFill || 'none'};`}
+              data-adaptive-stroke=""
+              data-adaptive-fill=""
+              style={`--icon-light: ${iconColor}; --icon-dark: ${iconColorDark}; --fill-light: ${iconFillLight}; --fill-dark: ${iconFillDark};`}
               set:html={INLINE_ICON_PATHS[iconName]}
             />
             <span>{post.title}</span>
@@ -194,6 +199,7 @@ const formattedDate = formatPostDate(post.date);
     width: 0.85em;
     height: 0.85em;
     margin-top: 0.18em;
+    color: var(--icon-color, var(--ink));
   }
 
   .post-summary {
