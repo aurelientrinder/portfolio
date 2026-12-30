@@ -1,6 +1,5 @@
 ---
 import Layout from '../../layouts/Layout.astro';
-import InlineLink from '../../components/InlineLink.astro';
 import { INLINE_ICON_PATHS } from '../../lib/icons';
 import { estimateReadingTime, getAllPosts, type WritingPost } from '../../lib/writing';
 
@@ -24,7 +23,6 @@ interface Props {
 
 const { post, prevPost, nextPost } = Astro.props;
 const stats = estimateReadingTime(post.content);
-const year = new Date().getFullYear();
 ---
 
 <Layout
@@ -32,26 +30,19 @@ const year = new Date().getFullYear();
   description={post.summary || `${post.title} — writing by Aurélien Trinder.`}
 >
   <div class="column">
-    <header class="site-header">
-      <a href="/" class="site-title">aurelientrinder.com</a>
-      <nav class="site-nav" aria-label="Primary">
-        <a href="/#projects">Projects</a>
-        <a href="/#writing" aria-current="page">Writing</a>
-        <a href={`/write?slug=${encodeURIComponent(post.slug)}`}>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" set:html={INLINE_ICON_PATHS.pen} />
-          Edit
-        </a>
-      </nav>
-    </header>
-
     <main>
       <div class="post-top-bar mono">
-        <a href="/#writing" class="back-link">← All writing</a>
-        <span class="post-meta">
+        <a href="/#writing" class="back-link">← Back</a>
+        <div class="post-meta">
           <time datetime={post.date}>{post.date}</time>
           <span aria-hidden="true">·</span>
           <span>{stats.label}</span>
-        </span>
+          <span aria-hidden="true">·</span>
+          <a href={`/write?slug=${encodeURIComponent(post.slug)}`} class="edit-link" data-icon="pen">
+            <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" set:html={INLINE_ICON_PATHS.pen} />
+            Edit
+          </a>
+        </div>
       </div>
 
       <article class="post-article">
@@ -78,17 +69,6 @@ const year = new Date().getFullYear();
         </nav>
       )}
     </main>
-
-    <footer class="site-footer">
-      <span>© {year} Aurélien Trinder</span>
-      <div class="footer-links">
-        <InlineLink href="/" icon="arrow">Home</InlineLink>
-        <a href={`/write?slug=${encodeURIComponent(post.slug)}`}>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" set:html={INLINE_ICON_PATHS.pen} />
-          Edit entry
-        </a>
-      </div>
-    </footer>
   </div>
 </Layout>
 
@@ -101,7 +81,7 @@ const year = new Date().getFullYear();
     flex-wrap: wrap;
     font-size: 0.76rem;
     color: var(--ink-muted);
-    margin-bottom: 1.85rem;
+    margin-bottom: 2rem;
   }
 
   .back-link {
@@ -119,6 +99,25 @@ const year = new Date().getFullYear();
     display: inline-flex;
     align-items: center;
     gap: 0.45rem;
+    flex-wrap: wrap;
+  }
+
+  .edit-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    color: var(--ink-muted);
+    text-decoration: none;
+  }
+
+  .edit-link svg {
+    color: var(--link-accent);
+  }
+
+  .edit-link:hover {
+    color: var(--link-accent);
+    text-decoration: underline;
+    text-underline-offset: 3px;
   }
 
   .post-header {

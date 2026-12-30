@@ -1,38 +1,22 @@
-/* Local Variable Monospace Font */
-@font-face {
-  font-family: 'Google Sans Code';
-  src: url('/fonts/GoogleSansCode-VariableFont_wght.ttf') format('truetype');
-  font-weight: 300 800;
-  font-style: normal;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: 'Google Sans Code';
-  src: url('/fonts/GoogleSansCode-Italic-VariableFont_wght.ttf') format('truetype');
-  font-weight: 300 800;
-  font-style: italic;
-  font-display: swap;
-}
-
 :root {
   color-scheme: light;
 
-  /* Strict Early-2000s Black-on-White Palette */
+  /* Early-2000s Minimal Black-on-White Palette */
   --bg: #ffffff;
   --surface: #fafafa;
   --surface-hover: #f2f2f2;
   --ink: #111111;
-  --ink-secondary: #3f3f3f;
+  --ink-secondary: #404040;
   --ink-muted: #707070;
   --rule: #e6e6e6;
   --rule-strong: #111111;
   --underline: #c6c6c6;
 
-  /* Typography */
-  --font-serif: 'Newsreader', Georgia, 'Times New Roman', Times, serif;
-  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif;
-  --font-mono: 'Google Sans Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  /* Unified Typography — Public Sans Everywhere */
+  --font-main: 'Public Sans', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif;
+  --font-serif: var(--font-main);
+  --font-sans: var(--font-main);
+  --font-mono: var(--font-main);
 
   /* Column & Rhythm */
   --column-width: 650px;
@@ -50,9 +34,9 @@
 html {
   background: var(--bg);
   color: var(--ink);
-  font-family: var(--font-serif);
-  font-size: 17px;
-  line-height: 1.68;
+  font-family: var(--font-main);
+  font-size: 16px;
+  line-height: 1.65;
   scroll-behavior: smooth;
   scrollbar-gutter: stable;
   -webkit-font-smoothing: antialiased;
@@ -64,6 +48,14 @@ body {
   min-height: 100vh;
   background: var(--bg);
   color: var(--ink);
+  font-family: var(--font-main);
+}
+
+input,
+textarea,
+select,
+button {
+  font-family: var(--font-main);
 }
 
 ::selection {
@@ -85,86 +77,60 @@ body {
 }
 
 .mono {
-  font-family: var(--font-mono);
+  font-family: var(--font-main);
   font-variant-numeric: tabular-nums;
 }
 
 .sans {
-  font-family: var(--font-sans);
+  font-family: var(--font-main);
 }
 
-/* Classic Site Header inside Column */
-.site-header {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 1rem;
-  flex-wrap: wrap;
-  padding-bottom: 1.35rem;
-  border-bottom: 1px solid var(--rule);
-  margin-bottom: 2.5rem;
-}
+/* Curated Micro-Accents for Inline Icons & Links */
+[data-icon='globe'],
+[data-icon-choice='globe'] { --link-accent: #1d4ed8; }
+[data-icon='arrow'],
+[data-icon-choice='arrow'],
+[data-icon='link'],
+[data-icon-choice='link'] { --link-accent: #2563eb; }
+[data-icon='linkedin'],
+[data-icon-choice='linkedin'] { --link-accent: #0a66c2; }
+[data-icon='mail'],
+[data-icon-choice='mail'] { --link-accent: #c2410c; }
+[data-icon='wrench'],
+[data-icon-choice='wrench'],
+[data-icon='cog'],
+[data-icon-choice='cog'] { --link-accent: #b45309; }
+[data-icon='wind'],
+[data-icon-choice='wind'] { --link-accent: #0369a1; }
+[data-icon='disc'],
+[data-icon-choice='disc'] { --link-accent: #9f1239; }
+[data-icon='doc'],
+[data-icon-choice='doc'] { --link-accent: #15803d; }
+[data-icon='pen'],
+[data-icon-choice='pen'] { --link-accent: #4338ca; }
+[data-icon='book'],
+[data-icon-choice='book'] { --link-accent: #881337; }
+[data-icon='code'],
+[data-icon-choice='code'] { --link-accent: #0f766e; }
+[data-icon='photo'],
+[data-icon-choice='photo'] { --link-accent: #0e7490; }
+[data-icon='spark'],
+[data-icon-choice='spark'] { --link-accent: #a16207; }
 
-.site-title {
-  font-family: var(--font-mono);
-  font-size: 0.82rem;
-  font-weight: 500;
-  letter-spacing: -0.01em;
-  color: var(--ink);
-  text-decoration: none;
-}
-
-.site-title:hover {
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  text-decoration-thickness: 1px;
-}
-
-.site-nav {
-  display: flex;
-  align-items: center;
-  gap: 1.15rem;
-  flex-wrap: wrap;
-  font-family: var(--font-mono);
-  font-size: 0.78rem;
-}
-
-.site-nav a {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.32rem;
-  color: var(--ink-muted);
-  text-decoration: none;
-  padding: 0.1rem 0.25rem;
-  margin: 0 -0.25rem;
-  border-radius: 3px;
-  transition: color 0.15s var(--ease), background-color 0.15s var(--ease);
-}
-
-.site-nav a:hover,
-.site-nav a[aria-current='page'] {
-  color: var(--ink);
-  background: var(--surface-hover);
-}
-
-.site-nav a svg {
-  width: 12px;
-  height: 12px;
-  flex-shrink: 0;
-}
-
-/* Modern Inline Clickable Links with Tiny Inline Icons */
+/* Modern Inline Clickable Links with Colored Tiny Inline Icons */
 a.ilink {
+  --link-accent: #1d4ed8;
   display: inline-flex;
   align-items: baseline;
-  color: var(--ink);
+  color: color-mix(in srgb, var(--link-accent) 28%, var(--ink));
+  background-color: color-mix(in srgb, var(--link-accent) 5.5%, transparent);
   text-decoration: underline;
-  text-decoration-color: var(--underline);
+  text-decoration-color: color-mix(in srgb, var(--link-accent) 42%, transparent);
   text-decoration-thickness: 1px;
   text-underline-offset: 3px;
-  border-radius: 3px;
-  padding: 0.02em 0.18em;
-  margin: 0 -0.14em;
+  border-radius: 4px;
+  padding: 0.02em 0.3em 0.04em 0.26em;
+  margin: 0 0.04em;
   white-space: nowrap;
   transition:
     background-color 0.16s var(--ease),
@@ -175,42 +141,45 @@ a.ilink {
 a.ilink.writing-link {
   display: inline;
   white-space: normal;
+  background-color: transparent;
+  padding: 0.04em 0.22em;
+  margin: 0 -0.22em;
 }
 
 a.ilink:hover {
-  background-color: var(--surface-hover);
-  text-decoration-color: var(--ink);
+  color: var(--link-accent);
+  background-color: color-mix(in srgb, var(--link-accent) 11%, transparent);
+  text-decoration-color: var(--link-accent);
 }
 
 a.ilink .ilink-icon {
   display: inline-block;
   flex-shrink: 0;
-  width: 0.78em;
-  height: 0.78em;
+  width: 0.84em;
+  height: 0.84em;
   align-self: center;
-  vertical-align: -0.12em;
-  margin-right: 0.26em;
-  color: var(--ink-muted);
-  transition: color 0.16s var(--ease), transform 0.16s var(--ease);
+  vertical-align: -0.14em;
+  margin-right: 0.3em;
+  color: var(--link-accent);
+  transition: transform 0.16s var(--ease), opacity 0.16s var(--ease);
 }
 
 a.ilink:hover .ilink-icon {
-  color: var(--ink);
+  transform: scale(1.06);
 }
 
 a.ilink .ilink-ext {
   display: inline-block;
-  font-family: var(--font-sans);
-  font-size: 0.72em;
+  font-size: 0.75em;
   line-height: 1;
-  margin-left: 0.16em;
-  color: var(--ink-muted);
-  vertical-align: 0.12em;
+  margin-left: 0.18em;
+  color: color-mix(in srgb, var(--link-accent) 72%, var(--ink-muted));
+  vertical-align: 0.1em;
   transition: transform 0.16s var(--ease), color 0.16s var(--ease);
 }
 
 a.ilink:hover .ilink-ext {
-  color: var(--ink);
+  color: var(--link-accent);
   transform: translate(1px, -1px);
 }
 
@@ -218,7 +187,7 @@ a.ilink:hover .ilink-ext {
 .section-rule {
   border: 0;
   border-top: 1px solid var(--rule);
-  margin: 2.6rem 0;
+  margin: 2.5rem 0;
 }
 
 .section-bar {
@@ -230,44 +199,48 @@ a.ilink:hover .ilink-ext {
 }
 
 .section-heading {
-  font-family: var(--font-mono);
-  font-size: 0.74rem;
-  font-weight: 500;
+  font-family: var(--font-main);
+  font-size: 0.76rem;
+  font-weight: 600;
   text-transform: uppercase;
-  letter-spacing: 0.09em;
+  letter-spacing: 0.08em;
   color: var(--ink-muted);
 }
 
 .section-action {
   display: inline-flex;
   align-items: center;
-  gap: 0.3rem;
-  font-family: var(--font-mono);
-  font-size: 0.74rem;
-  color: var(--ink-muted);
+  gap: 0.32rem;
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: color-mix(in srgb, var(--link-accent, var(--ink-muted)) 38%, var(--ink-muted));
   text-decoration: none;
-  padding: 0.12rem 0.35rem;
-  margin: 0 -0.35rem;
-  border-radius: 3px;
+  padding: 0.14rem 0.42rem;
+  margin: 0 -0.42rem;
+  border-radius: 4px;
   transition: color 0.15s var(--ease), background-color 0.15s var(--ease);
 }
 
+.section-action svg {
+  color: var(--link-accent, currentColor);
+}
+
 .section-action:hover {
-  color: var(--ink);
-  background: var(--surface-hover);
+  color: var(--link-accent, var(--ink));
+  background: color-mix(in srgb, var(--link-accent, var(--ink)) 8%, transparent);
 }
 
 /* Shared Rich-Text Prose (Reader + WYSIWYG Editor) */
 .prose {
   color: var(--ink);
-  font-family: var(--font-serif);
-  font-size: 1.02rem;
-  line-height: 1.72;
+  font-family: var(--font-main);
+  font-size: 0.98rem;
+  line-height: 1.68;
   word-wrap: break-word;
 }
 
 .prose p {
-  margin-bottom: 1.15rem;
+  margin-bottom: 1.1rem;
 }
 
 .prose p:last-child {
@@ -275,21 +248,20 @@ a.ilink:hover .ilink-ext {
 }
 
 .prose h2 {
-  font-family: var(--font-serif);
-  font-size: 1.32rem;
+  font-size: 1.25rem;
   font-weight: 600;
-  letter-spacing: -0.015em;
+  letter-spacing: -0.02em;
   line-height: 1.3;
-  margin: 2.1rem 0 0.75rem;
+  margin: 2rem 0 0.7rem;
   color: var(--ink);
 }
 
 .prose h3 {
-  font-family: var(--font-serif);
-  font-size: 1.1rem;
+  font-size: 1.06rem;
   font-weight: 600;
+  letter-spacing: -0.015em;
   line-height: 1.35;
-  margin: 1.6rem 0 0.55rem;
+  margin: 1.55rem 0 0.5rem;
   color: var(--ink);
 }
 
@@ -304,7 +276,7 @@ a.ilink:hover .ilink-ext {
 
 .prose ul,
 .prose ol {
-  margin: 0.9rem 0 1.25rem 1.35rem;
+  margin: 0.85rem 0 1.2rem 1.35rem;
 }
 
 .prose li {
@@ -313,9 +285,9 @@ a.ilink:hover .ilink-ext {
 }
 
 .prose blockquote {
-  margin: 1.4rem 0;
-  padding: 0.15rem 0 0.15rem 1.1rem;
-  border-left: 1.5px solid var(--ink);
+  margin: 1.35rem 0;
+  padding: 0.15rem 0 0.15rem 1.05rem;
+  border-left: 2px solid var(--ink);
   color: var(--ink-secondary);
   font-style: italic;
 }
@@ -329,24 +301,25 @@ a.ilink:hover .ilink-ext {
 }
 
 .prose code {
-  font-family: var(--font-mono);
-  font-size: 0.84em;
+  font-family: var(--font-main);
+  font-size: 0.9em;
+  font-weight: 500;
   background: var(--surface-hover);
   border: 1px solid var(--rule);
   border-radius: 3px;
-  padding: 0.1em 0.32em;
+  padding: 0.08em 0.34em;
 }
 
 .prose pre {
-  font-family: var(--font-mono);
-  font-size: 0.82rem;
+  font-family: var(--font-main);
+  font-size: 0.86rem;
   line-height: 1.55;
   background: var(--surface);
   border: 1px solid var(--rule);
   border-radius: 4px;
   padding: 0.9rem 1.05rem;
   overflow-x: auto;
-  margin: 1.35rem 0;
+  margin: 1.3rem 0;
 }
 
 .prose pre code {
@@ -354,16 +327,17 @@ a.ilink:hover .ilink-ext {
   border: none;
   padding: 0;
   font-size: inherit;
+  font-weight: 400;
 }
 
 .prose hr {
   border: 0;
   border-top: 1px solid var(--rule);
-  margin: 2rem 0;
+  margin: 1.9rem 0;
 }
 
 .prose figure {
-  margin: 1.65rem 0;
+  margin: 1.6rem 0;
 }
 
 .prose img {
@@ -376,76 +350,34 @@ a.ilink:hover .ilink-ext {
 }
 
 .prose figcaption {
-  margin-top: 0.5rem;
-  font-family: var(--font-mono);
-  font-size: 0.72rem;
+  margin-top: 0.45rem;
+  font-size: 0.78rem;
   color: var(--ink-muted);
 }
 
 .prose a:not(.ilink) {
-  color: var(--ink);
+  color: #1d4ed8;
   text-decoration: underline;
-  text-decoration-color: var(--underline);
+  text-decoration-color: rgba(29, 78, 216, 0.38);
   text-underline-offset: 3px;
   text-decoration-thickness: 1px;
+  border-radius: 3px;
+  padding: 0 0.14em;
+  margin: 0 -0.14em;
+  transition: background-color 0.15s var(--ease), text-decoration-color 0.15s var(--ease);
 }
 
 .prose a:not(.ilink):hover {
-  text-decoration-color: var(--ink);
-  background: var(--surface-hover);
-}
-
-/* Site Footer */
-.site-footer {
-  margin-top: 4rem;
-  padding-top: 1.25rem;
-  border-top: 1px solid var(--rule);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  flex-wrap: wrap;
-  font-family: var(--font-mono);
-  font-size: 0.74rem;
-  color: var(--ink-muted);
-}
-
-.footer-links {
-  display: flex;
-  align-items: center;
-  gap: 0.95rem;
-  flex-wrap: wrap;
-}
-
-.footer-links a {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.28rem;
-  color: var(--ink-muted);
-  text-decoration: none;
-}
-
-.footer-links a:hover {
-  color: var(--ink);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
-.footer-links a svg {
-  width: 12px;
-  height: 12px;
+  text-decoration-color: #1d4ed8;
+  background: rgba(29, 78, 216, 0.08);
 }
 
 @media (max-width: 600px) {
   html {
-    font-size: 16px;
+    font-size: 15.5px;
   }
 
   .column {
-    padding: 2.5rem 1.15rem 4rem;
-  }
-
-  .site-header {
-    margin-bottom: 2rem;
+    padding: 2.75rem 1.15rem 4rem;
   }
 }

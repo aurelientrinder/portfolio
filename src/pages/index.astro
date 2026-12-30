@@ -6,7 +6,6 @@ import { INLINE_ICON_PATHS, type InlineIconName } from '../lib/icons';
 import { estimateReadingTime, getAllPosts } from '../lib/writing';
 
 const posts = getAllPosts({ includeDrafts: false });
-const year = new Date().getFullYear();
 
 const projectIcons: InlineIconName[] = ['cog', 'wrench', 'wind', 'disc'];
 
@@ -34,23 +33,6 @@ const normalizedProjects = projects.map((project, idx) => {
 
 <Layout title="Aurélien Trinder">
   <div class="column">
-    <!-- Minimal Early-2000s Header -->
-    <header class="site-header">
-      <a href="/" class="site-title">aurelientrinder.com</a>
-      <nav class="site-nav" aria-label="Primary">
-        <a href="#projects">Projects</a>
-        <a href="#writing">Writing</a>
-        <a href="/write">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" set:html={INLINE_ICON_PATHS.pen} />
-          Write
-        </a>
-        <a href="mailto:trinder.aurelien@gmail.com">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" set:html={INLINE_ICON_PATHS.mail} />
-          Email
-        </a>
-      </nav>
-    </header>
-
     <main>
       <!-- Text-First Intro -->
       <section class="intro" id="about" aria-labelledby="page-heading">
@@ -83,7 +65,7 @@ const normalizedProjects = projects.map((project, idx) => {
           {normalizedProjects.map((project, idx) => (
             <li class="project-item">
               {project.hasDetails ? (
-                <details class="project-details">
+                <details class="project-details" data-icon={project.icon}>
                   <summary class="project-summary">
                     <div class="project-head">
                       <span class="project-title-wrap">
@@ -94,7 +76,7 @@ const normalizedProjects = projects.map((project, idx) => {
                           height="14"
                           fill="none"
                           stroke="currentColor"
-                          stroke-width="1.7"
+                          stroke-width="1.75"
                           stroke-linecap="round"
                           stroke-linejoin="round"
                           aria-hidden="true"
@@ -171,7 +153,7 @@ const normalizedProjects = projects.map((project, idx) => {
                   </div>
                 </details>
               ) : (
-                <div class="project-static">
+                <div class="project-static" data-icon={project.icon}>
                   <div class="project-head">
                     <span class="project-title-wrap">
                       <svg
@@ -181,7 +163,7 @@ const normalizedProjects = projects.map((project, idx) => {
                         height="14"
                         fill="none"
                         stroke="currentColor"
-                        stroke-width="1.7"
+                        stroke-width="1.75"
                         stroke-linecap="round"
                         stroke-linejoin="round"
                         aria-hidden="true"
@@ -205,9 +187,9 @@ const normalizedProjects = projects.map((project, idx) => {
       <section id="writing" aria-labelledby="writing-heading">
         <div class="section-bar">
           <h2 class="section-heading" id="writing-heading">Writing</h2>
-          <a href="/write" class="section-action">
+          <a href="/write" class="section-action" data-icon="pen">
             <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" set:html={INLINE_ICON_PATHS.pen} />
-            New entry
+            Write
           </a>
         </div>
 
@@ -236,25 +218,6 @@ const normalizedProjects = projects.map((project, idx) => {
         )}
       </section>
     </main>
-
-    <!-- Minimal Footer -->
-    <footer class="site-footer">
-      <span>© {year} Aurélien Trinder</span>
-      <div class="footer-links">
-        <a href="mailto:trinder.aurelien@gmail.com">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" set:html={INLINE_ICON_PATHS.mail} />
-          Email
-        </a>
-        <a href="https://www.linkedin.com/in/aurelientrinder/" target="_blank" rel="noopener noreferrer">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" set:html={INLINE_ICON_PATHS.linkedin} />
-          LinkedIn
-        </a>
-        <a href="/write">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" set:html={INLINE_ICON_PATHS.pen} />
-          Write
-        </a>
-      </div>
-    </footer>
   </div>
 
   <!-- Minimalist Monochrome Image Lightbox -->
@@ -398,35 +361,37 @@ const normalizedProjects = projects.map((project, idx) => {
   }
 
   .entry-icon {
-    color: var(--ink-muted);
+    color: var(--link-accent, var(--ink-muted));
     flex-shrink: 0;
-    transition: color 0.15s var(--ease);
+    transition: transform 0.15s var(--ease), color 0.15s var(--ease);
   }
 
   .project-summary:hover .entry-icon,
   .project-details[open] .entry-icon {
-    color: var(--ink);
+    transform: scale(1.06);
   }
 
   .project-title {
     font-family: var(--font-serif);
     font-size: 1.05rem;
     font-weight: 500;
-    color: var(--ink);
+    color: color-mix(in srgb, var(--link-accent, var(--ink)) 20%, var(--ink));
     text-decoration: underline;
-    text-decoration-color: var(--underline);
+    text-decoration-color: color-mix(in srgb, var(--link-accent, var(--underline)) 42%, transparent);
     text-decoration-thickness: 1px;
     text-underline-offset: 3px;
-    transition: text-decoration-color 0.15s var(--ease);
+    transition: text-decoration-color 0.15s var(--ease), color 0.15s var(--ease);
   }
 
   .project-title.static {
+    color: var(--ink);
     text-decoration: none;
   }
 
   .project-summary:hover .project-title,
   .project-details[open] .project-title {
-    text-decoration-color: var(--ink);
+    color: var(--link-accent, var(--ink));
+    text-decoration-color: var(--link-accent, var(--ink));
   }
 
   .inline-meta {
