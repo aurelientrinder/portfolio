@@ -26,8 +26,8 @@
     "github": null,
     "icon": "wrench",
     "iconColor": "#9f1239",
-    "iconFill": "#ffe4e6",
-    "inProgress": false
+    "inProgress": false,
+    "iconFill": "#ffe4e6"
   },
   {
     "title": "Intake Bellmouth",
@@ -43,6 +43,7 @@
     "inProgress": false
   },
   {
+    "slug": "frein-a-cliquet",
     "title": "Frein à Cliquet",
     "description": "Ratchet brake mechanism designed for the TIMX project.",
     "fullDescription": "",
@@ -50,9 +51,9 @@
     "tags": [],
     "demo": null,
     "github": null,
-    "slug": "frein-a-cliquet",
     "icon": "disc",
-    "iconColor": "#9f1239",
+    "iconColor": "#0369a1",
+    "iconFill": "#dbeafe",
     "inProgress": true
   }
 ]
