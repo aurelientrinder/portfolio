@@ -17,8 +17,8 @@
   --font-sans: var(--font-main);
   --font-mono: var(--font-main);
 
-  /* Column & Rhythm (+20% wider: 620px → 744px) */
-  --column-width: 744px;
+  /* Column & Rhythm (+10% wider: 744px → 818px) */
+  --column-width: 818px;
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
