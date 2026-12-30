@@ -22,101 +22,142 @@ const today = new Date().toISOString().slice(0, 10);
 
 <Layout
   title="Write — Aurélien Trinder"
-  description="Minimalist writing interface for Aurélien Trinder's portfolio."
+  description="Minimalist writing studio for Aurélien Trinder."
 >
   <div class="column writer-column">
-    <!-- Top Writer Bar -->
-    <header class="writer-header">
-      <div class="writer-header-left mono">
-        <a href="/" class="header-link">← Home</a>
-        <span class="sep" aria-hidden="true">/</span>
-        <button type="button" id="entriesToggle" class="header-btn" aria-expanded="false">
-          Entries (<span id="entriesCount">0</span>)
+    <!-- Boxless Text-Only Control Line -->
+    <header class="writer-bar settle" style="--delay: 0ms;">
+      <div class="bar-group">
+        <a href="/" class="text-action back-home">
+          <span class="back-arrow" aria-hidden="true">←</span>
+          <span>Home</span>
+        </a>
+
+        <button
+          type="button"
+          id="entriesToggle"
+          class="text-action"
+          data-icon="doc"
+          aria-expanded="false"
+          aria-controls="entriesDrawer"
+        >
+          <svg class="act-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" set:html={INLINE_ICON_PATHS.doc} />
+          <span class="act-label">Entries (<span id="entriesCount">0</span>)</span>
         </button>
       </div>
 
-      <div class="writer-header-right mono">
-        <span id="saveStatus" class="status-text" aria-live="polite">Ready</span>
-        <button type="button" id="newPostBtn" class="header-btn">New</button>
-        <button type="button" id="previewToggle" class="header-btn" aria-pressed="false">Preview</button>
-        <button type="button" id="settingsToggle" class="header-btn" aria-expanded="false">Settings</button>
-        <button type="button" id="publishBtn" class="publish-btn">Publish</button>
+      <div class="bar-group">
+        <span id="saveStatus" class="status-note" aria-live="polite"></span>
+
+        <button type="button" id="newPostBtn" class="text-action">
+          <span class="act-label">New</span>
+        </button>
+
+        <button type="button" id="previewToggle" class="text-action" aria-pressed="false">
+          <span class="act-label">Preview</span>
+        </button>
+
+        <button
+          type="button"
+          id="settingsToggle"
+          class="text-action"
+          data-icon="cog"
+          aria-expanded="false"
+          aria-controls="settingsDrawer"
+        >
+          <svg class="act-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" set:html={INLINE_ICON_PATHS.cog} />
+          <span class="act-label">Settings</span>
+        </button>
+
+        <button type="button" id="publishBtn" class="text-action publish-action" data-icon="pen">
+          <svg class="act-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" set:html={INLINE_ICON_PATHS.pen} />
+          <span class="act-label" id="publishLabel">Publish</span>
+        </button>
       </div>
     </header>
 
-    <!-- Notification Banner -->
-    <div id="noticeBar" class="notice-bar mono" hidden>
+    <!-- Quiet Inline Notice (No Box) -->
+    <p id="noticeBar" class="notice-line" hidden>
       <span id="noticeText"></span>
-      <div class="notice-actions">
-        <a id="noticeLink" href="#" hidden></a>
-        <button type="button" id="noticeDismiss" class="notice-dismiss" aria-label="Dismiss notice">×</button>
+      <a id="noticeLink" class="inline-plain-link" href="#" hidden></a>
+      <button type="button" id="noticeDismiss" class="inline-dismiss" aria-label="Dismiss">×</button>
+    </p>
+
+    <!-- Smooth Boxless Entries Drawer -->
+    <div id="entriesDrawer" class="smooth-drawer" data-open="false" inert>
+      <div class="smooth-drawer-inner">
+        <section class="drawer-content" aria-label="Saved entries">
+          <p class="drawer-lead">
+            Saved entries <span id="modeBadge" class="muted-tag"></span>
+          </p>
+          <ul id="entriesList" class="entries-list"></ul>
+        </section>
       </div>
     </div>
 
-    <!-- Collapsible Entries List Drawer -->
-    <section id="entriesPanel" class="drawer-panel" hidden aria-label="Saved entries">
-      <div class="drawer-head mono">
-        <span>All entries</span>
-        <span id="modeBadge" class="mode-badge">Checking storage…</span>
-      </div>
-      <ul id="entriesList" class="entries-list"></ul>
-    </section>
-
-    <!-- Collapsible Settings & Export Panel -->
-    <section id="settingsPanel" class="drawer-panel" hidden aria-label="Publishing settings">
-      <div class="drawer-head mono">
-        <span>Publishing &amp; Export</span>
-        <span id="ghStateBadge" class="mode-badge">Not connected</span>
-      </div>
-
-      <div class="settings-grid">
-        <div class="settings-block">
-          <p class="settings-help sans">
-            In local dev (<code>npm run dev</code>), Publish writes straight to <code>src/data/writing/</code>. On your live Vercel site, connect a GitHub fine-grained token (scoped to <code>aurelientrinder/portfolio</code> → <em>Contents: Read &amp; Write</em>) to publish directly from any browser.
+    <!-- Smooth Boxless Settings & Export Drawer -->
+    <div id="settingsDrawer" class="smooth-drawer" data-open="false" inert>
+      <div class="smooth-drawer-inner">
+        <section class="drawer-content" aria-label="Publishing settings">
+          <p class="drawer-lead">
+            Publishing &amp; export <span id="ghStateBadge" class="muted-tag"></span>
           </p>
-          <div class="settings-row">
-            <label class="field-label mono" for="ghRepoInput">Repository</label>
-            <input id="ghRepoInput" type="text" class="text-input mono" value="aurelientrinder/portfolio" />
-          </div>
-          <div class="settings-row">
-            <label class="field-label mono" for="ghBranchInput">Branch</label>
-            <input id="ghBranchInput" type="text" class="text-input mono" value="main" />
-          </div>
-          <div class="settings-row">
-            <label class="field-label mono" for="ghTokenInput">GitHub Token</label>
-            <input
-              id="ghTokenInput"
-              type="password"
-              class="text-input mono"
-              placeholder="github_pat_..."
-              autocomplete="off"
-            />
-          </div>
-          <div class="settings-actions mono">
-            <button type="button" id="saveSettingsBtn" class="small-btn solid">Save in browser</button>
-            <button type="button" id="clearTokenBtn" class="small-btn">Disconnect</button>
-          </div>
-        </div>
 
-        <div class="settings-block export-block">
-          <div class="field-label mono">Portable Export</div>
-          <div class="settings-actions mono">
-            <button type="button" id="copyMdBtn" class="small-btn">Copy Markdown</button>
-            <button type="button" id="downloadMdBtn" class="small-btn">Download .md</button>
-            <button type="button" id="downloadJsonBtn" class="small-btn">Download .json</button>
+          <p class="settings-copy">
+            In local dev, Publish writes straight to your repository. On the live Vercel site, connect a GitHub fine-grained token (scoped to <em>aurelientrinder/portfolio</em>, Contents: Read &amp; Write) to publish directly from this browser.
+          </p>
+
+          <div class="settings-fields">
+            <label class="inline-field">
+              <span class="field-k">Repository</span>
+              <input id="ghRepoInput" type="text" class="line-input" value="aurelientrinder/portfolio" />
+            </label>
+            <label class="inline-field">
+              <span class="field-k">Branch</span>
+              <input id="ghBranchInput" type="text" class="line-input" value="main" />
+            </label>
+            <label class="inline-field">
+              <span class="field-k">GitHub token</span>
+              <input
+                id="ghTokenInput"
+                type="password"
+                class="line-input"
+                placeholder="github_pat_…"
+                autocomplete="off"
+              />
+            </label>
           </div>
-        </div>
+
+          <div class="settings-links">
+            <button type="button" id="saveSettingsBtn" class="text-action strong-action">
+              <span class="act-label">Save in browser</span>
+            </button>
+            <button type="button" id="clearTokenBtn" class="text-action muted-action">
+              <span class="act-label">Disconnect</span>
+            </button>
+            <span class="dot-sep" aria-hidden="true">·</span>
+            <button type="button" id="copyMdBtn" class="text-action muted-action">
+              <span class="act-label">Copy Markdown</span>
+            </button>
+            <button type="button" id="downloadMdBtn" class="text-action muted-action">
+              <span class="act-label">Download .md</span>
+            </button>
+            <button type="button" id="downloadJsonBtn" class="text-action muted-action">
+              <span class="act-label">Download .json</span>
+            </button>
+          </div>
+        </section>
       </div>
-    </section>
+    </div>
 
-    <!-- Document Metadata -->
-    <main id="writerMain">
-      <div class="meta-block">
+    <!-- Main Distraction-Free Document Canvas -->
+    <main id="writerMain" class="settle" style="--delay: 65ms;">
+      <div class="doc-header">
         <input
           id="postTitle"
           type="text"
           class="title-input"
-          placeholder="Untitled entry"
+          placeholder="Untitled"
           autocomplete="off"
           aria-label="Post title"
         />
@@ -125,119 +166,128 @@ const today = new Date().toISOString().slice(0, 10);
           id="postSummary"
           type="text"
           class="summary-input"
-          placeholder="Optional one-line summary for the homepage list…"
+          placeholder="Optional one-line summary…"
           autocomplete="off"
           aria-label="Post summary"
         />
 
-        <div class="meta-strip mono">
-          <label class="meta-field">
-            <span>date</span>
-            <input id="postDate" type="date" value={today} />
+        <div class="meta-line mono">
+          <input id="postDate" type="date" value={today} aria-label="Publish date" />
+          <span class="dot-sep" aria-hidden="true">·</span>
+          <label class="slug-wrap">
+            <span>/writing/</span><input id="postSlug" type="text" placeholder="entry-slug" autocomplete="off" />
           </label>
-
-          <label class="meta-field slug-field">
-            <span>/writing/</span>
-            <input id="postSlug" type="text" placeholder="entry-slug" autocomplete="off" />
-          </label>
-
-          <label class="meta-field">
-            <span>status</span>
-            <select id="postStatus">
-              <option value="published">published</option>
-              <option value="draft">draft</option>
-            </select>
-          </label>
+          <span class="dot-sep" aria-hidden="true">·</span>
+          <select id="postStatus" aria-label="Post status">
+            <option value="published">published</option>
+            <option value="draft">draft</option>
+          </select>
         </div>
       </div>
 
-      <!-- Minimal Sticky Rich-Text Toolbar -->
+      <!-- Sticky Boxless Text Toolbar -->
       <div class="toolbar-wrap" id="toolbarWrap">
-        <div class="toolbar sans" role="toolbar" aria-label="Formatting">
-          <button type="button" class="tb-btn" data-cmd="bold" title="Bold (⌘B)"><strong>B</strong></button>
-          <button type="button" class="tb-btn" data-cmd="italic" title="Italic (⌘I)"><em>I</em></button>
-          <button type="button" class="tb-btn" data-cmd="strikeThrough" title="Strikethrough"><s>S</s></button>
-          <button type="button" class="tb-btn mono" data-action="code" title="Inline code (⌘E)">&lt;/&gt;</button>
+        <div class="toolbar" role="toolbar" aria-label="Formatting">
+          <button type="button" class="tb-item" data-cmd="bold" title="Bold (⌘B)"><strong>B</strong></button>
+          <button type="button" class="tb-item" data-cmd="italic" title="Italic (⌘I)"><em>I</em></button>
+          <button type="button" class="tb-item" data-cmd="strikeThrough" title="Strikethrough"><s>S</s></button>
+          <button type="button" class="tb-item" data-action="code" title="Inline code (⌘E)">code</button>
 
-          <span class="tb-sep" aria-hidden="true"></span>
+          <span class="tb-dot" aria-hidden="true">·</span>
 
-          <button type="button" class="tb-btn mono" data-block="H2" title="Heading 2">H2</button>
-          <button type="button" class="tb-btn mono" data-block="H3" title="Heading 3">H3</button>
-          <button type="button" class="tb-btn" data-cmd="insertUnorderedList" title="Bullet list">• List</button>
-          <button type="button" class="tb-btn" data-cmd="insertOrderedList" title="Numbered list">1. List</button>
-          <button type="button" class="tb-btn" data-block="BLOCKQUOTE" title="Blockquote">“Quote”</button>
-          <button type="button" class="tb-btn" data-cmd="insertHorizontalRule" title="Divider line">—</button>
+          <button type="button" class="tb-item" data-block="H2" title="Heading 2">H2</button>
+          <button type="button" class="tb-item" data-block="H3" title="Heading 3">H3</button>
+          <button type="button" class="tb-item" data-cmd="insertUnorderedList" title="Bullet list">list</button>
+          <button type="button" class="tb-item" data-cmd="insertOrderedList" title="Numbered list">1.</button>
+          <button type="button" class="tb-item" data-block="BLOCKQUOTE" title="Blockquote">quote</button>
+          <button type="button" class="tb-item" data-cmd="insertHorizontalRule" title="Divider">—</button>
 
-          <span class="tb-sep" aria-hidden="true"></span>
+          <span class="tb-dot" aria-hidden="true">·</span>
 
-          <button type="button" class="tb-btn tb-icon-btn" id="openLinkPopover" title="Insert inline link with icon (⌘K)">
-            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" set:html={INLINE_ICON_PATHS.link} />
-            <span>Link</span>
+          <button type="button" class="tb-item tb-with-icon" id="openLinkPopover" data-icon="link" title="Insert inline link with icon (⌘K)">
+            <svg class="act-icon" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" set:html={INLINE_ICON_PATHS.link} />
+            <span>link</span>
           </button>
 
-          <button type="button" class="tb-btn tb-icon-btn" id="openImagePopover" title="Insert image">
-            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" set:html={INLINE_ICON_PATHS.photo} />
-            <span>Image</span>
+          <button type="button" class="tb-item tb-with-icon" id="openImagePopover" data-icon="photo" title="Insert image">
+            <svg class="act-icon" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" set:html={INLINE_ICON_PATHS.photo} />
+            <span>image</span>
           </button>
         </div>
 
-        <!-- Inline Link + Icon Popover -->
-        <div id="linkPopover" class="inline-popover" hidden>
-          <div class="popover-row">
-            <input id="linkUrlInput" type="url" class="text-input mono" placeholder="https://example.com or /#projects" />
-            <input id="linkTextInput" type="text" class="text-input" placeholder="Link label" />
-          </div>
+        <!-- Inline Boxless Link + Colored Icon Bar -->
+        <div id="linkDrawer" class="smooth-drawer" data-open="false" inert>
+          <div class="smooth-drawer-inner">
+            <div class="inline-panel">
+              <div class="panel-inputs">
+                <input id="linkUrlInput" type="url" class="line-input" placeholder="https://example.com or /#projects" />
+                <input id="linkTextInput" type="text" class="line-input" placeholder="Link text" />
+              </div>
 
-          <div class="icon-picker-row">
-            <span class="mono picker-label">icon</span>
-            <div class="icon-picker" id="iconPicker" role="radiogroup" aria-label="Inline link icon">
-              {pickerIcons.map((name) => (
-                <button
-                  type="button"
-                  class={`icon-choice ${name === 'globe' ? 'selected' : ''}`}
-                  data-icon-choice={name}
-                  title={name === 'none' ? 'No icon' : name}
-                  aria-label={name === 'none' ? 'No icon' : `${name} icon`}
-                >
-                  {name === 'none' ? (
-                    <span class="mono" style="font-size: 0.68rem;">∅</span>
-                  ) : (
-                    <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" set:html={INLINE_ICON_PATHS[name]} />
-                  )}
-                </button>
-              ))}
-            </div>
-          </div>
+              <div class="panel-row">
+                <div class="icon-picker" id="iconPicker" role="radiogroup" aria-label="Inline icon">
+                  {pickerIcons.map((name) => (
+                    <button
+                      type="button"
+                      class={`icon-choice ${name === 'globe' ? 'selected' : ''}`}
+                      data-icon-choice={name}
+                      title={name === 'none' ? 'No icon' : name}
+                      aria-label={name === 'none' ? 'No icon' : `${name} icon`}
+                    >
+                      {name === 'none' ? (
+                        <span class="none-glyph">∅</span>
+                      ) : (
+                        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" set:html={INLINE_ICON_PATHS[name]} />
+                      )}
+                    </button>
+                  ))}
+                </div>
 
-          <div class="popover-footer mono">
-            <label class="checkbox-label">
-              <input id="linkExtCheck" type="checkbox" checked />
-              <span>external (↗)</span>
-            </label>
-            <div class="popover-actions">
-              <button type="button" id="cancelLinkBtn" class="small-btn">Cancel</button>
-              <button type="button" id="insertLinkBtn" class="small-btn solid">Insert link</button>
+                <div class="panel-actions">
+                  <label class="ext-check">
+                    <input id="linkExtCheck" type="checkbox" checked />
+                    <span>↗</span>
+                  </label>
+                  <button type="button" id="cancelLinkBtn" class="text-action muted-action">
+                    <span class="act-label">Cancel</span>
+                  </button>
+                  <button type="button" id="insertLinkBtn" class="text-action strong-action">
+                    <span class="act-label">Insert</span>
+                  </button>
+                </div>
+              </div>
             </div>
           </div>
         </div>
 
-        <!-- Inline Image Popover -->
-        <div id="imagePopover" class="inline-popover" hidden>
-          <div class="popover-row">
-            <input id="imageUrlInput" type="text" class="text-input mono" placeholder="Image URL (/projects/...) or upload file" />
-            <label class="small-btn upload-label mono">
-              Upload file
-              <input id="imageFileInput" type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden />
-            </label>
-          </div>
-          <div class="popover-row">
-            <input id="imageCaptionInput" type="text" class="text-input" placeholder="Alt text (optional, describes the image)" />
-          </div>
-          <div class="popover-footer mono">
-            <span id="uploadStatus" class="status-text"></span>
-            <div class="popover-actions">
-              <button type="button" id="cancelImageBtn" class="small-btn">Cancel</button>
-              <button type="button" id="insertImageBtn" class="small-btn solid">Insert image</button>
+        <!-- Inline Boxless Image Bar -->
+        <div id="imageDrawer" class="smooth-drawer" data-open="false" inert>
+          <div class="smooth-drawer-inner">
+            <div class="inline-panel">
+              <div class="panel-inputs">
+                <input id="imageUrlInput" type="text" class="line-input" placeholder="Image URL (/projects/…) or choose a file" />
+                <input id="imageCaptionInput" type="text" class="line-input" placeholder="Alt text (optional)" />
+              </div>
+
+              <div class="panel-row">
+                <div class="panel-actions">
+                  <label class="text-action" data-icon="photo">
+                    <svg class="act-icon" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" set:html={INLINE_ICON_PATHS.photo} />
+                    <span class="act-label">Choose file</span>
+                    <input id="imageFileInput" type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden />
+                  </label>
+                  <span id="uploadStatus" class="status-note"></span>
+                </div>
+
+                <div class="panel-actions">
+                  <button type="button" id="cancelImageBtn" class="text-action muted-action">
+                    <span class="act-label">Cancel</span>
+                  </button>
+                  <button type="button" id="insertImageBtn" class="text-action strong-action">
+                    <span class="act-label">Insert</span>
+                  </button>
+                </div>
+              </div>
             </div>
           </div>
         </div>
@@ -255,20 +305,19 @@ const today = new Date().toISOString().slice(0, 10);
         spellcheck="true"
       ></div>
 
-      <!-- Live Reader Preview (toggled) -->
+      <!-- Live Reader Preview (Pixel-matched to /writing/[slug]) -->
       <article id="previewSurface" class="preview-surface" hidden>
-        <div class="preview-meta mono" id="previewMeta"></div>
+        <p class="preview-meta mono" id="previewMeta"></p>
         <h1 class="preview-title" id="previewTitle"></h1>
         <p class="preview-summary" id="previewSummary" hidden></p>
-        <hr class="preview-rule" />
-        <div class="prose" id="previewBody"></div>
+        <div class="prose preview-body" id="previewBody"></div>
       </article>
 
-      <!-- Bottom Word Count & Shortcuts Bar -->
-      <footer class="writer-footer mono">
+      <!-- Quiet Word Count Line (No Divider Bar) -->
+      <p class="writer-meta-bottom mono">
         <span id="wordCount">0 words · 1 min read</span>
         <span class="shortcuts-hint">⌘B bold · ⌘I italic · ⌘K link · ⌘S publish</span>
-      </footer>
+      </p>
     </main>
   </div>
 
@@ -318,16 +367,26 @@ const today = new Date().toISOString().slice(0, 10);
     return btoa(binary);
   };
 
+  const setDrawerOpen = (drawer: HTMLElement, open: boolean, toggleBtn?: HTMLElement | null) => {
+    drawer.setAttribute('data-open', String(open));
+    if (open) {
+      drawer.removeAttribute('inert');
+    } else {
+      drawer.setAttribute('inert', '');
+    }
+    toggleBtn?.setAttribute('aria-expanded', String(open));
+  };
+
   document.addEventListener('DOMContentLoaded', async () => {
     // Elements
     const entriesToggle = document.getElementById('entriesToggle') as HTMLButtonElement;
     const entriesCount = document.getElementById('entriesCount') as HTMLSpanElement;
-    const entriesPanel = document.getElementById('entriesPanel') as HTMLElement;
+    const entriesDrawer = document.getElementById('entriesDrawer') as HTMLElement;
     const entriesList = document.getElementById('entriesList') as HTMLUListElement;
     const modeBadge = document.getElementById('modeBadge') as HTMLSpanElement;
 
     const settingsToggle = document.getElementById('settingsToggle') as HTMLButtonElement;
-    const settingsPanel = document.getElementById('settingsPanel') as HTMLElement;
+    const settingsDrawer = document.getElementById('settingsDrawer') as HTMLElement;
     const ghStateBadge = document.getElementById('ghStateBadge') as HTMLSpanElement;
     const ghRepoInput = document.getElementById('ghRepoInput') as HTMLInputElement;
     const ghBranchInput = document.getElementById('ghBranchInput') as HTMLInputElement;
@@ -342,6 +401,7 @@ const today = new Date().toISOString().slice(0, 10);
     const newPostBtn = document.getElementById('newPostBtn') as HTMLButtonElement;
     const previewToggle = document.getElementById('previewToggle') as HTMLButtonElement;
     const publishBtn = document.getElementById('publishBtn') as HTMLButtonElement;
+    const publishLabel = document.getElementById('publishLabel') as HTMLSpanElement;
     const saveStatus = document.getElementById('saveStatus') as HTMLSpanElement;
 
     const noticeBar = document.getElementById('noticeBar') as HTMLElement;
@@ -364,9 +424,9 @@ const today = new Date().toISOString().slice(0, 10);
     const previewBody = document.getElementById('previewBody') as HTMLElement;
     const wordCount = document.getElementById('wordCount') as HTMLSpanElement;
 
-    // Popovers
+    // Inline Popover Drawers
     const openLinkPopover = document.getElementById('openLinkPopover') as HTMLButtonElement;
-    const linkPopover = document.getElementById('linkPopover') as HTMLElement;
+    const linkDrawer = document.getElementById('linkDrawer') as HTMLElement;
     const linkUrlInput = document.getElementById('linkUrlInput') as HTMLInputElement;
     const linkTextInput = document.getElementById('linkTextInput') as HTMLInputElement;
     const linkExtCheck = document.getElementById('linkExtCheck') as HTMLInputElement;
@@ -375,7 +435,7 @@ const today = new Date().toISOString().slice(0, 10);
     const iconPicker = document.getElementById('iconPicker') as HTMLElement;
 
     const openImagePopover = document.getElementById('openImagePopover') as HTMLButtonElement;
-    const imagePopover = document.getElementById('imagePopover') as HTMLElement;
+    const imageDrawer = document.getElementById('imageDrawer') as HTMLElement;
     const imageUrlInput = document.getElementById('imageUrlInput') as HTMLInputElement;
     const imageFileInput = document.getElementById('imageFileInput') as HTMLInputElement;
     const imageCaptionInput = document.getElementById('imageCaptionInput') as HTMLInputElement;
@@ -392,7 +452,6 @@ const today = new Date().toISOString().slice(0, 10);
     let savedRange: Range | null = null;
     let selectedLinkIcon = 'globe';
 
-    // Load GitHub config from localStorage
     const loadGhConfig = () => {
       try {
         const raw = localStorage.getItem(LS_GH_KEY);
@@ -413,11 +472,7 @@ const today = new Date().toISOString().slice(0, 10);
       ghRepoInput.value = cfg.repo;
       ghBranchInput.value = cfg.branch;
       ghTokenInput.value = cfg.token;
-      if (cfg.token) {
-        ghStateBadge.textContent = `Connected (${cfg.repo})`;
-      } else {
-        ghStateBadge.textContent = 'Not connected';
-      }
+      ghStateBadge.textContent = cfg.token ? `· connected (${cfg.repo})` : '· not connected';
     };
 
     syncGhUi();
@@ -440,15 +495,11 @@ const today = new Date().toISOString().slice(0, 10);
       noticeBar.hidden = true;
     });
 
-    // Clean semantic HTML serialization from contenteditable
     const getCleanHtml = () => {
       const clone = editorSurface.cloneNode(true) as HTMLDivElement;
-
-      // Remove editor-only attributes
       clone.querySelectorAll('[contenteditable]').forEach((el) => el.removeAttribute('contenteditable'));
       clone.querySelectorAll('script, style').forEach((el) => el.remove());
 
-      // Normalize bare <div> children from browser enter-key behavior into <p>
       Array.from(clone.childNodes).forEach((node) => {
         if (node.nodeType === Node.TEXT_NODE && node.textContent?.trim()) {
           const p = document.createElement('p');
@@ -462,7 +513,6 @@ const today = new Date().toISOString().slice(0, 10);
         }
       });
 
-      // Trim completely empty trailing paragraphs
       while (clone.lastElementChild?.tagName === 'P') {
         const html = clone.lastElementChild.innerHTML.replace(/<br\s*\/?>/gi, '').trim();
         if (html === '' && clone.children.length > 1) {
@@ -498,7 +548,7 @@ const today = new Date().toISOString().slice(0, 10);
           })
         );
       } catch {
-        // ignore storage quota errors
+        // ignore quota errors
       }
     };
 
@@ -512,15 +562,14 @@ const today = new Date().toISOString().slice(0, 10);
 
     const updatePublishButtonLabel = () => {
       if (postStatus.value === 'draft') {
-        publishBtn.textContent = 'Save draft';
+        publishLabel.textContent = 'Save draft';
       } else if (editingSlug) {
-        publishBtn.textContent = 'Update';
+        publishLabel.textContent = 'Update';
       } else {
-        publishBtn.textContent = 'Publish';
+        publishLabel.textContent = 'Publish';
       }
     };
 
-    // Load post into editor
     const loadPostIntoEditor = (post: PostRecord) => {
       editingSlug = post.slug;
       slugManuallyEdited = true;
@@ -531,16 +580,14 @@ const today = new Date().toISOString().slice(0, 10);
       postStatus.value = post.status || 'published';
       editorSurface.innerHTML = post.content || '<p><br></p>';
 
-      // Keep inline SVG icons non-editable inside contenteditable for smooth cursor navigation
       editorSurface.querySelectorAll('a.ilink svg, a.ilink .ilink-ext').forEach((el) => {
         el.setAttribute('contenteditable', 'false');
       });
 
       updateWordCount();
       updatePublishButtonLabel();
-      saveStatus.textContent = `Editing ${post.slug}`;
+      saveStatus.textContent = '';
 
-      // Update query string quietly
       const url = new URL(window.location.href);
       url.searchParams.set('slug', post.slug);
       window.history.replaceState({}, '', url);
@@ -561,7 +608,7 @@ const today = new Date().toISOString().slice(0, 10);
       clearLocalDraft();
       updateWordCount();
       updatePublishButtonLabel();
-      saveStatus.textContent = 'New entry';
+      saveStatus.textContent = '';
 
       const url = new URL(window.location.href);
       url.searchParams.delete('slug');
@@ -575,7 +622,7 @@ const today = new Date().toISOString().slice(0, 10);
     const renderEntriesList = () => {
       entriesCount.textContent = String(posts.length);
       if (posts.length === 0) {
-        entriesList.innerHTML = '<li class="entries-empty mono">No saved entries yet.</li>';
+        entriesList.innerHTML = '<li class="entries-empty">No saved entries yet.</li>';
         return;
       }
 
@@ -583,13 +630,16 @@ const today = new Date().toISOString().slice(0, 10);
         .map(
           (p) => `
           <li class="entry-row ${p.slug === editingSlug ? 'active' : ''}">
-            <button type="button" class="entry-open" data-open-slug="${escapeHtml(p.slug)}">
-              <span class="entry-date mono">${escapeHtml(p.date)}</span>
-              <span class="entry-title">${escapeHtml(p.title)}</span>
-              ${p.status === 'draft' ? '<span class="entry-draft mono">draft</span>' : ''}
-            </button>
-            <div class="entry-actions mono">
-              ${p.status === 'published' ? `<a href="/writing/${encodeURIComponent(p.slug)}" class="entry-view">view ↗</a>` : ''}
+            <span class="entry-date mono">${escapeHtml(p.date)}</span>
+            <div class="entry-body">
+              <button type="button" class="entry-open" data-open-slug="${escapeHtml(p.slug)}" data-icon="doc">
+                <svg class="entry-doc-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON_PATHS.doc || ''}</svg>
+                <span class="entry-title">${escapeHtml(p.title)}</span>
+              </button>
+              ${p.status === 'draft' ? '<span class="muted-tag">(draft)</span>' : ''}
+            </div>
+            <div class="entry-actions">
+              ${p.status === 'published' ? `<a href="/writing/${encodeURIComponent(p.slug)}" class="entry-link">view ↗</a>` : ''}
               <button type="button" class="entry-delete" data-delete-slug="${escapeHtml(p.slug)}" aria-label="Delete ${escapeHtml(p.title)}">delete</button>
             </div>
           </li>
@@ -602,8 +652,7 @@ const today = new Date().toISOString().slice(0, 10);
           const found = posts.find((p) => p.slug === btn.dataset.openSlug);
           if (found) {
             loadPostIntoEditor(found);
-            entriesPanel.hidden = true;
-            entriesToggle.setAttribute('aria-expanded', 'false');
+            setDrawerOpen(entriesDrawer, false, entriesToggle);
           }
         });
       });
@@ -618,13 +667,12 @@ const today = new Date().toISOString().slice(0, 10);
       });
     };
 
-    // Detect backend mode & load existing posts
     const initializePosts = async () => {
       try {
         const statusRes = await fetch('/__writer/status', { cache: 'no-store' });
         if (statusRes.ok) {
           localApiAvailable = true;
-          modeBadge.textContent = 'Local dev (instant save)';
+          modeBadge.textContent = '· local dev';
           const listRes = await fetch('/__writer/posts', { cache: 'no-store' });
           if (listRes.ok) {
             const data = await listRes.json();
@@ -637,7 +685,7 @@ const today = new Date().toISOString().slice(0, 10);
 
       if (!localApiAvailable) {
         const cfg = loadGhConfig();
-        modeBadge.textContent = cfg.token ? 'GitHub direct publish' : 'Browser draft mode';
+        modeBadge.textContent = cfg.token ? '· GitHub connected' : '· browser drafts';
         try {
           const res = await fetch('/writing/index.json', { cache: 'no-store' });
           if (res.ok) {
@@ -651,7 +699,6 @@ const today = new Date().toISOString().slice(0, 10);
 
       renderEntriesList();
 
-      // Open post from ?slug=... if provided
       const params = new URLSearchParams(window.location.search);
       const requestedSlug = params.get('slug');
       if (requestedSlug) {
@@ -662,7 +709,6 @@ const today = new Date().toISOString().slice(0, 10);
         }
       }
 
-      // Otherwise restore unsaved draft if one exists
       try {
         const rawDraft = localStorage.getItem(LS_DRAFT_KEY);
         if (rawDraft) {
@@ -678,7 +724,7 @@ const today = new Date().toISOString().slice(0, 10);
             editorSurface.innerHTML = d.content || '';
             updateWordCount();
             updatePublishButtonLabel();
-            saveStatus.textContent = 'Restored local draft';
+            saveStatus.textContent = 'Draft restored';
             return;
           }
         }
@@ -690,7 +736,6 @@ const today = new Date().toISOString().slice(0, 10);
       updatePublishButtonLabel();
     };
 
-    // GitHub Contents API helper for static live deployment
     const githubUpsertFile = async (
       repo: string,
       branch: string,
@@ -765,7 +810,6 @@ const today = new Date().toISOString().slice(0, 10);
       }
     };
 
-    // Publish / Save handler
     const publishCurrentPost = async () => {
       const title = postTitle.value.trim() || 'Untitled';
       const slug = sanitizeSlug(postSlug.value || title);
@@ -813,17 +857,16 @@ const today = new Date().toISOString().slice(0, 10);
           window.history.replaceState({}, '', url);
 
           if (data.post.status === 'published') {
-            showNotice(`Published to src/data/writing/${editingSlug}.json`, {
-              label: `View /writing/${editingSlug} ↗`,
+            showNotice(`Published to src/data/writing/${editingSlug}.json — `, {
+              label: `view /writing/${editingSlug} ↗`,
               href: `/writing/${editingSlug}`
             });
           } else {
-            showNotice(`Saved draft to src/data/writing/${editingSlug}.json`);
+            showNotice(`Saved draft to src/data/writing/${editingSlug}.json.`);
           }
           return;
         }
 
-        // Production GitHub publishing
         const cfg = loadGhConfig();
         if (cfg.token) {
           const fileRecord: PostRecord = {
@@ -860,22 +903,21 @@ const today = new Date().toISOString().slice(0, 10);
           clearLocalDraft();
           renderEntriesList();
           updatePublishButtonLabel();
-          saveStatus.textContent = 'Published to GitHub';
+          saveStatus.textContent = 'Published';
 
-          showNotice('Committed to GitHub — Vercel will redeploy in ~15 seconds.', {
-            label: 'View commit ↗',
+          showNotice('Committed to GitHub (Vercel deploys shortly) — ', {
+            label: 'view commit ↗',
             href: result?.commit?.html_url || `https://github.com/${cfg.repo}`,
             external: true
           });
           return;
         }
 
-        // Offline / browser-only fallback
         persistDraftLocally();
-        saveStatus.textContent = 'Saved in browser';
-        settingsPanel.hidden = false;
-        settingsToggle.setAttribute('aria-expanded', 'true');
-        showNotice('Saved locally in this browser. Add a GitHub token in Settings to publish live, or export Markdown/JSON.');
+        saveStatus.textContent = 'Draft saved';
+        setDrawerOpen(settingsDrawer, true, settingsToggle);
+        setDrawerOpen(entriesDrawer, false, entriesToggle);
+        showNotice('Saved in this browser. Add a GitHub token in Settings to publish live, or export Markdown/JSON.');
       } catch (err) {
         saveStatus.textContent = 'Error';
         showNotice(err instanceof Error ? err.message : 'Could not save post.');
@@ -920,7 +962,7 @@ const today = new Date().toISOString().slice(0, 10);
       }
     };
 
-    // --- Selection Helpers for Popovers ---
+    // Selection helpers for inline popovers
     const captureSelection = () => {
       const sel = window.getSelection();
       if (sel && sel.rangeCount > 0 && editorSurface.contains(sel.anchorNode)) {
@@ -945,9 +987,9 @@ const today = new Date().toISOString().slice(0, 10);
       }
     };
 
-    // --- Toolbar Commands ---
+    // Toolbar formatting
     const updateActiveToolbarStates = () => {
-      document.querySelectorAll<HTMLButtonElement>('.tb-btn[data-cmd]').forEach((btn) => {
+      document.querySelectorAll<HTMLButtonElement>('.tb-item[data-cmd]').forEach((btn) => {
         const cmd = btn.dataset.cmd!;
         if (cmd === 'insertHorizontalRule') return;
         try {
@@ -958,12 +1000,12 @@ const today = new Date().toISOString().slice(0, 10);
       });
 
       const currentBlock = (document.queryCommandValue('formatBlock') || '').replace(/[<>]/g, '').toUpperCase();
-      document.querySelectorAll<HTMLButtonElement>('.tb-btn[data-block]').forEach((btn) => {
+      document.querySelectorAll<HTMLButtonElement>('.tb-item[data-block]').forEach((btn) => {
         btn.classList.toggle('active', currentBlock === btn.dataset.block);
       });
     };
 
-    document.querySelectorAll<HTMLButtonElement>('.tb-btn[data-cmd]').forEach((btn) => {
+    document.querySelectorAll<HTMLButtonElement>('.tb-item[data-cmd]').forEach((btn) => {
       btn.addEventListener('mousedown', (e) => e.preventDefault());
       btn.addEventListener('click', () => {
         editorSurface.focus();
@@ -973,7 +1015,7 @@ const today = new Date().toISOString().slice(0, 10);
       });
     });
 
-    document.querySelectorAll<HTMLButtonElement>('.tb-btn[data-block]').forEach((btn) => {
+    document.querySelectorAll<HTMLButtonElement>('.tb-item[data-block]').forEach((btn) => {
       btn.addEventListener('mousedown', (e) => e.preventDefault());
       btn.addEventListener('click', () => {
         editorSurface.focus();
@@ -1012,25 +1054,26 @@ const today = new Date().toISOString().slice(0, 10);
       persistDraftLocally();
     };
 
-    document.querySelector<HTMLButtonElement>('.tb-btn[data-action="code"]')?.addEventListener('mousedown', (e) => e.preventDefault());
-    document.querySelector<HTMLButtonElement>('.tb-btn[data-action="code"]')?.addEventListener('click', toggleInlineCode);
+    document.querySelector<HTMLButtonElement>('.tb-item[data-action="code"]')?.addEventListener('mousedown', (e) => e.preventDefault());
+    document.querySelector<HTMLButtonElement>('.tb-item[data-action="code"]')?.addEventListener('click', toggleInlineCode);
 
-    // --- Link + Inline Icon Popover ---
+    // Inline Link + Icon Bar
     const openLinkDialog = () => {
       captureSelection();
-      imagePopover.hidden = true;
-      linkPopover.hidden = false;
+      setDrawerOpen(imageDrawer, false);
+      setDrawerOpen(linkDrawer, true);
       const selectedText = savedRange ? savedRange.toString().trim() : '';
       linkTextInput.value = selectedText;
       linkUrlInput.value = '';
       linkExtCheck.checked = true;
-      linkUrlInput.focus();
+      setTimeout(() => linkUrlInput.focus(), 40);
     };
 
     openLinkPopover.addEventListener('mousedown', (e) => e.preventDefault());
     openLinkPopover.addEventListener('click', () => {
-      if (!linkPopover.hidden) {
-        linkPopover.hidden = true;
+      const isOpen = linkDrawer.getAttribute('data-open') === 'true';
+      if (isOpen) {
+        setDrawerOpen(linkDrawer, false);
       } else {
         openLinkDialog();
       }
@@ -1096,14 +1139,14 @@ const today = new Date().toISOString().slice(0, 10);
       sel.removeAllRanges();
       sel.addRange(range);
 
-      linkPopover.hidden = true;
+      setDrawerOpen(linkDrawer, false);
       updateWordCount();
       persistDraftLocally();
     };
 
     insertLinkBtn.addEventListener('click', insertInlineIconLink);
     cancelLinkBtn.addEventListener('click', () => {
-      linkPopover.hidden = true;
+      setDrawerOpen(linkDrawer, false);
       editorSurface.focus();
     });
 
@@ -1113,30 +1156,31 @@ const today = new Date().toISOString().slice(0, 10);
           e.preventDefault();
           insertInlineIconLink();
         } else if (e.key === 'Escape') {
-          linkPopover.hidden = true;
+          setDrawerOpen(linkDrawer, false);
           editorSurface.focus();
         }
       });
     });
 
-    // --- Image Popover & Upload ---
+    // Inline Image Bar
     openImagePopover.addEventListener('mousedown', (e) => e.preventDefault());
     openImagePopover.addEventListener('click', () => {
-      if (!imagePopover.hidden) {
-        imagePopover.hidden = true;
+      const isOpen = imageDrawer.getAttribute('data-open') === 'true';
+      if (isOpen) {
+        setDrawerOpen(imageDrawer, false);
         return;
       }
       captureSelection();
-      linkPopover.hidden = true;
-      imagePopover.hidden = false;
+      setDrawerOpen(linkDrawer, false);
+      setDrawerOpen(imageDrawer, true);
       imageUrlInput.value = '';
       imageCaptionInput.value = '';
       uploadStatus.textContent = '';
-      imageUrlInput.focus();
+      setTimeout(() => imageUrlInput.focus(), 40);
     });
 
     cancelImageBtn.addEventListener('click', () => {
-      imagePopover.hidden = true;
+      setDrawerOpen(imageDrawer, false);
       editorSurface.focus();
     });
 
@@ -1162,7 +1206,7 @@ const today = new Date().toISOString().slice(0, 10);
           const data = await res.json();
           if (!res.ok) throw new Error(data.error || 'Upload failed.');
           imageUrlInput.value = data.url;
-          uploadStatus.textContent = `Uploaded → ${data.url}`;
+          uploadStatus.textContent = `Uploaded ${data.url}`;
         } else {
           const cfg = loadGhConfig();
           if (cfg.token) {
@@ -1178,10 +1222,10 @@ const today = new Date().toISOString().slice(0, 10);
               `Upload image ${cleanName}`
             );
             imageUrlInput.value = `/writing/${cleanName}`;
-            uploadStatus.textContent = `Committed → /writing/${cleanName}`;
+            uploadStatus.textContent = `Committed /writing/${cleanName}`;
           } else {
             imageUrlInput.value = dataUrl;
-            uploadStatus.textContent = 'Embedded inline (connect GitHub for file upload)';
+            uploadStatus.textContent = 'Embedded inline';
           }
         }
       } catch (err) {
@@ -1197,7 +1241,7 @@ const today = new Date().toISOString().slice(0, 10);
         imageUrlInput.focus();
         return;
       }
-      const caption = imageCaptionInput.value.trim();
+      const altText = imageCaptionInput.value.trim();
 
       restoreSelection();
       const sel = window.getSelection();
@@ -1208,7 +1252,7 @@ const today = new Date().toISOString().slice(0, 10);
       const fig = document.createElement('figure');
       const img = document.createElement('img');
       img.src = src;
-      img.alt = caption || postTitle.value.trim() || 'Image';
+      img.alt = altText || postTitle.value.trim() || 'Image';
       fig.appendChild(img);
 
       const nextP = document.createElement('p');
@@ -1221,14 +1265,14 @@ const today = new Date().toISOString().slice(0, 10);
       sel.removeAllRanges();
       sel.addRange(range);
 
-      imagePopover.hidden = true;
+      setDrawerOpen(imageDrawer, false);
       updateWordCount();
       persistDraftLocally();
     });
 
-    // --- Preview Mode ---
+    // Live Preview
     const syncPreview = () => {
-      const title = postTitle.value.trim() || 'Untitled entry';
+      const title = postTitle.value.trim() || 'Untitled';
       const summary = postSummary.value.trim();
       const date = postDate.value || todayIso();
       const text = (editorSurface.textContent || '').trim();
@@ -1254,7 +1298,7 @@ const today = new Date().toISOString().slice(0, 10);
 
     previewToggle.addEventListener('click', () => togglePreview());
 
-    // --- Clean Paste Handler (strip noisy external styling) ---
+    // Clean paste handler
     editorSurface.addEventListener('paste', (e) => {
       e.preventDefault();
       const text = e.clipboardData?.getData('text/plain') || '';
@@ -1271,7 +1315,6 @@ const today = new Date().toISOString().slice(0, 10);
       persistDraftLocally();
     });
 
-    // --- Editor Keyboard Shortcuts & Input ---
     editorSurface.addEventListener('input', () => {
       updateWordCount();
       saveStatus.textContent = 'Unsaved';
@@ -1297,7 +1340,6 @@ const today = new Date().toISOString().slice(0, 10);
       }
     });
 
-    // --- Metadata Inputs ---
     postTitle.addEventListener('input', () => {
       if (!slugManuallyEdited) {
         postSlug.value = sanitizeSlug(postTitle.value);
@@ -1320,21 +1362,17 @@ const today = new Date().toISOString().slice(0, 10);
       });
     });
 
-    // --- Drawers & Buttons ---
+    // Top Drawer Toggles
     entriesToggle.addEventListener('click', () => {
-      const willOpen = entriesPanel.hidden;
-      entriesPanel.hidden = !willOpen;
-      settingsPanel.hidden = true;
-      entriesToggle.setAttribute('aria-expanded', String(willOpen));
-      settingsToggle.setAttribute('aria-expanded', 'false');
+      const willOpen = entriesDrawer.getAttribute('data-open') !== 'true';
+      setDrawerOpen(entriesDrawer, willOpen, entriesToggle);
+      setDrawerOpen(settingsDrawer, false, settingsToggle);
     });
 
     settingsToggle.addEventListener('click', () => {
-      const willOpen = settingsPanel.hidden;
-      settingsPanel.hidden = !willOpen;
-      entriesPanel.hidden = true;
-      settingsToggle.setAttribute('aria-expanded', String(willOpen));
-      entriesToggle.setAttribute('aria-expanded', 'false');
+      const willOpen = settingsDrawer.getAttribute('data-open') !== 'true';
+      setDrawerOpen(settingsDrawer, willOpen, settingsToggle);
+      setDrawerOpen(entriesDrawer, false, entriesToggle);
     });
 
     saveSettingsBtn.addEventListener('click', () => {
@@ -1348,7 +1386,7 @@ const today = new Date().toISOString().slice(0, 10);
       );
       syncGhUi();
       if (!localApiAvailable) {
-        modeBadge.textContent = ghTokenInput.value.trim() ? 'GitHub direct publish' : 'Browser draft mode';
+        modeBadge.textContent = ghTokenInput.value.trim() ? '· GitHub connected' : '· browser drafts';
       }
       showNotice('Publishing settings saved in this browser.');
     });
@@ -1357,11 +1395,11 @@ const today = new Date().toISOString().slice(0, 10);
       const cfg = loadGhConfig();
       localStorage.setItem(LS_GH_KEY, JSON.stringify({ ...cfg, token: '' }));
       syncGhUi();
-      if (!localApiAvailable) modeBadge.textContent = 'Browser draft mode';
+      if (!localApiAvailable) modeBadge.textContent = '· browser drafts';
       showNotice('Disconnected GitHub token.');
     });
 
-    // --- Markdown & JSON Export ---
+    // Markdown & JSON Export
     const htmlToSimpleMarkdown = (html: string) => {
       const div = document.createElement('div');
       div.innerHTML = html;
@@ -1395,8 +1433,8 @@ const today = new Date().toISOString().slice(0, 10);
           case 'HR': return `---\n\n`;
           case 'FIGURE': {
             const img = el.querySelector('img');
-            const cap = el.querySelector('figcaption')?.textContent?.trim() || '';
-            return img ? `![${cap}](${img.getAttribute('src') || ''})\n\n` : '';
+            const alt = img?.getAttribute('alt') || '';
+            return img ? `![${alt}](${img.getAttribute('src') || ''})\n\n` : '';
           }
           case 'BR': return '\n';
           case 'SVG': return '';
@@ -1454,377 +1492,382 @@ const today = new Date().toISOString().slice(0, 10);
 
 <style>
   .writer-column {
-    padding-top: 2.75rem;
+    padding-top: 3.4rem;
   }
 
-  /* Writer Header */
-  .writer-header {
+  /* Boxless Text-Only Control Line */
+  .writer-bar {
     display: flex;
-    align-items: center;
+    align-items: baseline;
     justify-content: space-between;
     gap: 1rem;
     flex-wrap: wrap;
-    padding-bottom: 1rem;
-    border-bottom: 1px solid var(--rule);
-    margin-bottom: 1.5rem;
-    font-size: 0.76rem;
+    margin-bottom: 2.25rem;
+    font-size: 0.78rem;
   }
 
-  .writer-header-left,
-  .writer-header-right {
-    display: flex;
-    align-items: center;
-    gap: 0.55rem;
+  .bar-group {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 1.15rem;
     flex-wrap: wrap;
   }
 
-  .sep {
-    color: var(--rule);
-  }
-
-  .header-link {
+  .text-action {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    background: transparent;
+    border: none;
+    padding: 0;
+    margin: 0;
+    font-size: inherit;
+    font-weight: 400;
     color: var(--ink-muted);
     text-decoration: none;
-  }
-
-  .header-link:hover {
-    color: var(--ink);
-    text-decoration: underline;
-    text-underline-offset: 3px;
-  }
-
-  .header-btn {
-    background: transparent;
-    border: 1px solid transparent;
-    color: var(--ink-muted);
-    font: inherit;
-    padding: 0.25rem 0.5rem;
-    border-radius: 3px;
     cursor: pointer;
-    transition: color 0.14s var(--ease), background-color 0.14s var(--ease), border-color 0.14s var(--ease);
+    transition: color 0.18s var(--ease), opacity 0.15s var(--ease);
   }
 
-  .header-btn:hover,
-  .header-btn.active,
-  .header-btn[aria-expanded='true'] {
-    color: var(--ink);
-    background: var(--surface-hover);
-    border-color: var(--rule);
+  .text-action:active {
+    opacity: 0.7;
   }
 
-  .status-text {
-    font-size: 0.72rem;
-    color: var(--ink-muted);
-    margin-right: 0.25rem;
-  }
-
-  .publish-btn {
-    font: inherit;
-    font-weight: 500;
-    background: var(--ink);
-    color: var(--bg);
-    border: 1px solid var(--ink);
-    border-radius: 3px;
-    padding: 0.3rem 0.75rem;
-    cursor: pointer;
-    transition: opacity 0.15s var(--ease);
-  }
-
-  .publish-btn:hover {
-    opacity: 0.84;
-  }
-
-  .publish-btn:disabled {
-    opacity: 0.5;
+  .text-action:disabled {
+    opacity: 0.45;
     cursor: wait;
   }
 
-  @keyframes panelReveal {
-    from {
-      opacity: 0;
-      transform: translateY(-4px);
-    }
-    to {
-      opacity: 1;
-      transform: translateY(0);
-    }
+  .text-action .act-label {
+    text-decoration: underline;
+    text-decoration-color: transparent;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+    transition:
+      text-decoration-color 0.2s var(--ease),
+      text-underline-offset 0.22s var(--ease);
   }
 
-  /* Notice Bar */
-  .notice-bar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
-    flex-wrap: wrap;
+  .text-action:hover,
+  .text-action.active,
+  .text-action[aria-expanded='true'] {
+    color: var(--ink);
+  }
+
+  .text-action:hover .act-label,
+  .text-action.active .act-label,
+  .text-action[aria-expanded='true'] .act-label {
+    text-decoration-color: var(--ink);
+    text-underline-offset: 4px;
+  }
+
+  .publish-action,
+  .strong-action {
+    color: var(--ink);
+    font-weight: 500;
+  }
+
+  .publish-action .act-label,
+  .strong-action .act-label {
+    text-decoration-color: var(--underline);
+  }
+
+  .muted-action {
+    color: var(--ink-muted);
+  }
+
+  /* Back arrow nudge */
+  .back-home .back-arrow {
+    display: inline-block;
+    transition: transform 0.24s var(--ease);
+  }
+
+  .back-home:hover .back-arrow {
+    transform: translateX(-2.5px);
+  }
+
+  /* Icon-only color & physical micro-motions */
+  .act-icon {
+    color: var(--icon-color, currentColor);
+    flex-shrink: 0;
+    transform-origin: center;
+    transition: transform 0.32s var(--ease);
+  }
+
+  [data-icon='doc']:hover .act-icon {
+    transform: translateY(-1px) rotate(-4deg);
+  }
+
+  [data-icon='cog']:hover .act-icon,
+  [data-icon='cog'][aria-expanded='true'] .act-icon {
+    transform: rotate(52deg);
+  }
+
+  [data-icon='pen']:hover .act-icon {
+    transform: rotate(-14deg) translate(0.5px, -0.5px);
+  }
+
+  [data-icon='link']:hover .act-icon,
+  [data-icon='photo']:hover .act-icon {
+    transform: translateY(-1px);
+  }
+
+  .status-note {
     font-size: 0.74rem;
-    background: var(--surface);
-    border: 1px solid var(--rule);
-    border-left: 2px solid var(--ink);
-    border-radius: 3px;
-    padding: 0.6rem 0.8rem;
-    margin-bottom: 1.25rem;
-    animation: panelReveal 0.24s var(--ease);
+    color: var(--ink-muted);
   }
 
-  .notice-bar[hidden] {
+  /* Quiet Inline Notice (Zero Box) */
+  .notice-line {
+    font-size: 0.8rem;
+    color: var(--ink-secondary);
+    margin: -1.15rem 0 1.85rem;
+    animation: settleIn 0.28s var(--ease);
+  }
+
+  .notice-line[hidden] {
     display: none;
   }
 
-  .notice-actions {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.75rem;
-  }
-
-  .notice-bar a {
+  .inline-plain-link {
     color: var(--ink);
     text-decoration: underline;
+    text-decoration-color: var(--underline);
     text-underline-offset: 3px;
+    transition: text-decoration-color 0.18s var(--ease);
   }
 
-  .notice-dismiss {
-    background: none;
+  .inline-plain-link:hover {
+    text-decoration-color: var(--ink);
+  }
+
+  .inline-dismiss {
+    background: transparent;
     border: none;
     color: var(--ink-muted);
-    font-size: 1rem;
-    line-height: 1;
+    font-size: 0.95rem;
+    margin-left: 0.45rem;
     cursor: pointer;
-    padding: 0 0.15rem;
+    vertical-align: -0.04em;
+    transition: color 0.15s var(--ease);
   }
 
-  .notice-dismiss:hover {
+  .inline-dismiss:hover {
     color: var(--ink);
   }
 
-  /* Collapsible Drawers (Entries / Settings) */
-  .drawer-panel {
-    background: var(--surface);
-    border: 1px solid var(--rule);
-    border-radius: 4px;
-    padding: 1rem 1.1rem;
-    margin-bottom: 1.75rem;
-    animation: panelReveal 0.24s var(--ease);
+  /* Smooth Boxless Accordion Drawers */
+  .smooth-drawer {
+    display: grid;
+    grid-template-rows: 0fr;
+    opacity: 0;
+    transition:
+      grid-template-rows 0.34s var(--ease),
+      opacity 0.28s var(--ease);
   }
 
-  .drawer-panel[hidden] {
-    display: none;
+  .smooth-drawer[data-open='true'] {
+    grid-template-rows: 1fr;
+    opacity: 1;
   }
 
-  .drawer-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
-    font-size: 0.74rem;
+  .smooth-drawer-inner {
+    overflow: hidden;
+  }
+
+  .drawer-content {
+    padding: 0.15rem 0 2.25rem;
+    transform: translateY(-4px);
+    transition: transform 0.34s var(--ease);
+  }
+
+  .smooth-drawer[data-open='true'] .drawer-content {
+    transform: translateY(0);
+  }
+
+  .drawer-lead {
+    font-size: 0.82rem;
+    font-weight: 500;
+    color: var(--ink);
+    margin-bottom: 0.85rem;
+  }
+
+  .muted-tag {
+    font-size: 0.78rem;
+    font-weight: 400;
     color: var(--ink-muted);
-    padding-bottom: 0.65rem;
-    margin-bottom: 0.75rem;
-    border-bottom: 1px solid var(--rule);
+    margin-left: 0.25rem;
   }
 
-  .mode-badge {
-    font-size: 0.68rem;
-    color: var(--ink);
-    border: 1px solid var(--rule);
-    background: var(--bg);
-    padding: 0.1rem 0.45rem;
-    border-radius: 3px;
-  }
-
+  /* Entries List (matches homepage unboxed writing list) */
   .entries-list {
     list-style: none;
     display: flex;
     flex-direction: column;
-    gap: 0.25rem;
+    gap: 0.65rem;
   }
 
   .entries-empty {
-    font-size: 0.76rem;
+    font-size: 0.84rem;
     color: var(--ink-muted);
-    padding: 0.35rem 0;
   }
 
   :global(.entry-row) {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
+    display: grid;
+    grid-template-columns: 6rem minmax(0, 1fr) auto;
     gap: 0.75rem;
-    padding: 0.35rem 0.45rem;
-    border-radius: 3px;
-  }
-
-  :global(.entry-row:hover),
-  :global(.entry-row.active) {
-    background: var(--bg);
-    box-shadow: inset 0 0 0 1px var(--rule);
-  }
-
-  :global(.entry-open) {
-    flex: 1;
-    min-width: 0;
-    display: flex;
     align-items: baseline;
-    gap: 0.7rem;
-    background: none;
-    border: none;
-    text-align: left;
-    cursor: pointer;
-    font-family: var(--font-serif);
-    font-size: 0.94rem;
-    color: var(--ink);
+    transition: opacity 0.24s var(--ease);
+  }
+
+  @media (hover: hover) {
+    .entries-list:has(:global(.entry-open:hover)) :global(.entry-row:not(:has(.entry-open:hover))) {
+      opacity: 0.58;
+    }
   }
 
   :global(.entry-date) {
-    font-size: 0.72rem;
+    font-size: 0.76rem;
     color: var(--ink-muted);
-    flex-shrink: 0;
-  }
-
-  :global(.entry-title) {
-    overflow: hidden;
-    text-overflow: ellipsis;
     white-space: nowrap;
   }
 
-  :global(.entry-draft) {
-    font-size: 0.64rem;
-    color: var(--ink-muted);
-    border: 1px solid var(--rule);
-    padding: 0 0.3rem;
-    border-radius: 2px;
+  :global(.entry-body) {
+    min-width: 0;
+    display: flex;
+    align-items: baseline;
+    gap: 0.35rem;
+    flex-wrap: wrap;
+  }
+
+  :global(.entry-open) {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.34rem;
+    background: transparent;
+    border: none;
+    padding: 0;
+    font-size: 0.9rem;
+    font-weight: 500;
+    color: var(--ink);
+    cursor: pointer;
+    text-align: left;
+  }
+
+  :global(.entry-doc-icon) {
+    color: var(--icon-color, var(--ink));
+    flex-shrink: 0;
+    transition: transform 0.28s var(--ease);
+  }
+
+  :global(.entry-open:hover .entry-doc-icon) {
+    transform: translateY(-1px) rotate(-4deg);
+  }
+
+  :global(.entry-title) {
+    text-decoration: underline;
+    text-decoration-color: var(--underline);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+    transition: text-decoration-color 0.2s var(--ease), text-underline-offset 0.22s var(--ease);
+  }
+
+  :global(.entry-open:hover .entry-title),
+  :global(.entry-row.active .entry-title) {
+    text-decoration-color: var(--ink);
+    text-underline-offset: 4px;
   }
 
   :global(.entry-actions) {
     display: inline-flex;
-    align-items: center;
-    gap: 0.6rem;
-    font-size: 0.72rem;
-    flex-shrink: 0;
+    align-items: baseline;
+    gap: 0.75rem;
+    font-size: 0.76rem;
+    white-space: nowrap;
   }
 
-  :global(.entry-view) {
-    color: var(--ink-muted);
-    text-decoration: none;
-  }
-
-  :global(.entry-view:hover) {
-    color: var(--ink);
-    text-decoration: underline;
-  }
-
+  :global(.entry-link),
   :global(.entry-delete) {
-    background: none;
+    background: transparent;
     border: none;
+    padding: 0;
     font: inherit;
     color: var(--ink-muted);
+    text-decoration: none;
     cursor: pointer;
+    transition: color 0.16s var(--ease);
   }
 
+  :global(.entry-link:hover),
   :global(.entry-delete:hover) {
     color: var(--ink);
     text-decoration: underline;
+    text-underline-offset: 3px;
   }
 
-  /* Settings Panel */
-  .settings-grid {
+  /* Boxless Settings Drawer */
+  .settings-copy {
+    font-size: 0.84rem;
+    line-height: 1.62;
+    color: var(--ink-secondary);
+    margin-bottom: 1.15rem;
+  }
+
+  .settings-fields {
     display: flex;
     flex-direction: column;
-    gap: 1.1rem;
-  }
-
-  .settings-help {
-    font-size: 0.82rem;
-    line-height: 1.55;
-    color: var(--ink-secondary);
-    margin-bottom: 0.85rem;
-  }
-
-  .settings-help code {
-    font-family: var(--font-mono);
-    font-size: 0.86em;
-    background: var(--bg);
-    border: 1px solid var(--rule);
-    padding: 0.05rem 0.25rem;
-    border-radius: 2px;
-  }
-
-  .settings-row {
-    display: grid;
-    grid-template-columns: 7.5rem minmax(0, 1fr);
     gap: 0.65rem;
-    align-items: center;
-    margin-bottom: 0.5rem;
+    margin-bottom: 1.15rem;
   }
 
-  .field-label {
-    font-size: 0.72rem;
+  .inline-field {
+    display: grid;
+    grid-template-columns: 7.2rem minmax(0, 1fr);
+    gap: 0.75rem;
+    align-items: baseline;
+  }
+
+  .field-k {
+    font-size: 0.78rem;
     color: var(--ink-muted);
   }
 
-  .settings-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem;
-    margin-top: 0.65rem;
-  }
-
-  .export-block {
-    padding-top: 0.85rem;
-    border-top: 1px solid var(--rule);
-  }
-
-  .text-input {
+  .line-input {
     width: 100%;
-    font-family: var(--font-sans);
-    font-size: 0.8rem;
+    background: transparent;
+    border: none;
+    border-bottom: 1px solid var(--rule);
+    padding: 0.25rem 0;
+    font-size: 0.84rem;
     color: var(--ink);
-    background: var(--bg);
-    border: 1px solid var(--rule);
-    border-radius: 3px;
-    padding: 0.4rem 0.55rem;
+    transition: border-color 0.2s var(--ease);
   }
 
-  .text-input.mono {
-    font-family: var(--font-mono);
-    font-size: 0.75rem;
+  .line-input::placeholder {
+    color: #b0b0b0;
   }
 
-  .text-input:focus {
+  .line-input:focus {
     outline: none;
-    border-color: var(--ink);
+    border-bottom-color: var(--ink);
   }
 
-  .small-btn {
-    font-family: var(--font-mono);
-    font-size: 0.72rem;
-    color: var(--ink);
-    background: var(--bg);
-    border: 1px solid var(--rule);
-    border-radius: 3px;
-    padding: 0.32rem 0.65rem;
-    cursor: pointer;
-    transition: border-color 0.14s var(--ease), background-color 0.14s var(--ease);
+  .settings-links {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 0.85rem;
+    font-size: 0.78rem;
   }
 
-  .small-btn:hover {
-    border-color: var(--ink);
-    background: var(--surface-hover);
+  .dot-sep {
+    color: #cccccc;
+    user-select: none;
   }
 
-  .small-btn.solid {
-    background: var(--ink);
-    color: var(--bg);
-    border-color: var(--ink);
-  }
-
-  .small-btn.solid:hover {
-    opacity: 0.86;
-  }
-
-  /* Document Metadata Inputs */
-  .meta-block {
-    margin-bottom: 1.25rem;
+  /* Document Title & Metadata */
+  .doc-header {
+    margin-bottom: 1.45rem;
   }
 
   .title-input {
@@ -1832,17 +1875,17 @@ const today = new Date().toISOString().slice(0, 10);
     width: 100%;
     border: none;
     background: transparent;
-    font-family: var(--font-serif);
-    font-size: 1.95rem;
-    font-weight: 500;
+    font-size: 1.52rem;
+    font-weight: 600;
     letter-spacing: -0.025em;
-    line-height: 1.2;
+    line-height: 1.25;
     color: var(--ink);
-    padding: 0.2rem 0;
+    padding: 0;
+    margin-bottom: 0.35rem;
   }
 
   .title-input::placeholder {
-    color: #b8b8b8;
+    color: #c2c2c2;
   }
 
   .title-input:focus {
@@ -1854,68 +1897,73 @@ const today = new Date().toISOString().slice(0, 10);
     width: 100%;
     border: none;
     background: transparent;
-    font-family: var(--font-serif);
     font-style: italic;
-    font-size: 0.98rem;
-    line-height: 1.5;
+    font-size: 0.94rem;
+    line-height: 1.55;
     color: var(--ink-secondary);
-    padding: 0.35rem 0 0.75rem;
+    padding: 0;
+    margin-bottom: 0.7rem;
   }
 
   .summary-input::placeholder {
-    color: #b8b8b8;
+    color: #c2c2c2;
   }
 
   .summary-input:focus {
     outline: none;
   }
 
-  .meta-strip {
+  .meta-line {
     display: flex;
     align-items: center;
     flex-wrap: wrap;
-    gap: 1rem;
-    font-size: 0.72rem;
+    gap: 0.45rem;
+    font-size: 0.76rem;
     color: var(--ink-muted);
-    padding-top: 0.25rem;
   }
 
-  .meta-field {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.35rem;
-  }
-
-  .meta-field input,
-  .meta-field select {
-    font-family: var(--font-mono);
-    font-size: 0.72rem;
-    color: var(--ink);
+  .meta-line input,
+  .meta-line select {
     background: transparent;
     border: none;
     border-bottom: 1px solid transparent;
-    padding: 0.1rem 0.15rem;
+    font-size: inherit;
+    color: var(--ink-muted);
+    padding: 0;
+    cursor: pointer;
+    transition: color 0.16s var(--ease), border-color 0.16s var(--ease);
   }
 
-  .meta-field input:hover,
-  .meta-field input:focus,
-  .meta-field select:hover,
-  .meta-field select:focus {
+  .meta-line input:hover,
+  .meta-line input:focus,
+  .meta-line select:hover,
+  .meta-line select:focus {
     outline: none;
-    border-bottom-color: var(--ink);
+    color: var(--ink);
+    border-bottom-color: var(--underline);
   }
 
-  .slug-field input {
-    min-width: 11rem;
+  .slug-wrap {
+    display: inline-flex;
+    align-items: baseline;
   }
 
-  /* Minimal Sticky Toolbar */
+  .slug-wrap input {
+    min-width: 8rem;
+    color: var(--ink-secondary);
+    cursor: text;
+  }
+
+  /* Sticky Boxless Formatting Line */
   .toolbar-wrap {
     position: sticky;
     top: 0;
     z-index: 20;
-    background: var(--bg);
-    margin-bottom: 1.5rem;
+    background: rgba(255, 255, 255, 0.94);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    padding: 0.55rem 0 0.75rem;
+    margin-bottom: 1rem;
   }
 
   .toolbar-wrap[hidden] {
@@ -1924,163 +1972,156 @@ const today = new Date().toISOString().slice(0, 10);
 
   .toolbar {
     display: flex;
-    align-items: center;
+    align-items: baseline;
     flex-wrap: wrap;
-    gap: 0.2rem;
-    padding: 0.45rem 0;
-    border-top: 1px solid var(--rule);
-    border-bottom: 1px solid var(--rule);
+    gap: 0.7rem;
+    font-size: 0.78rem;
   }
 
-  .tb-btn {
+  .tb-item {
     display: inline-flex;
     align-items: center;
-    justify-content: center;
-    gap: 0.3rem;
-    min-width: 28px;
-    height: 28px;
-    padding: 0 0.45rem;
-    font-size: 0.76rem;
-    color: var(--ink-secondary);
+    gap: 0.25rem;
     background: transparent;
-    border: 1px solid transparent;
-    border-radius: 3px;
+    border: none;
+    padding: 0;
+    font-size: inherit;
+    color: var(--ink-muted);
+    text-decoration: underline;
+    text-decoration-color: transparent;
+    text-decoration-thickness: 1.5px;
+    text-underline-offset: 4px;
     cursor: pointer;
-    transition: background-color 0.12s var(--ease), color 0.12s var(--ease), border-color 0.12s var(--ease);
+    transition:
+      color 0.16s var(--ease),
+      text-decoration-color 0.18s var(--ease),
+      opacity 0.14s var(--ease);
   }
 
-  .tb-btn:hover {
+  .tb-item:hover {
     color: var(--ink);
-    background: var(--surface-hover);
   }
 
-  .tb-btn.active {
-    color: var(--bg);
-    background: var(--ink);
+  .tb-item:active {
+    opacity: 0.65;
   }
 
-  .tb-sep {
-    width: 1px;
-    height: 16px;
-    background: var(--rule);
-    margin: 0 0.25rem;
+  .tb-item.active {
+    color: var(--ink);
+    text-decoration-color: var(--ink);
   }
 
-  /* Popovers */
-  .inline-popover {
-    background: var(--surface);
-    border: 1px solid var(--rule);
-    border-top: none;
-    border-radius: 0 0 4px 4px;
-    padding: 0.75rem 0.85rem;
+  .tb-dot {
+    color: #d4d4d4;
+    user-select: none;
+  }
+
+  /* Inline Boxless Link & Image Strip */
+  .inline-panel {
+    padding: 0.85rem 0 0.35rem;
     display: flex;
     flex-direction: column;
-    gap: 0.6rem;
-    animation: panelReveal 0.2s var(--ease);
+    gap: 0.7rem;
   }
 
-  .inline-popover[hidden] {
-    display: none;
-  }
-
-  .popover-row {
+  .panel-inputs {
     display: grid;
-    grid-template-columns: 1.2fr 1fr;
-    gap: 0.5rem;
+    grid-template-columns: 1.25fr 1fr;
+    gap: 1rem;
   }
 
-  .upload-label {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    white-space: nowrap;
-  }
-
-  .icon-picker-row {
+  .panel-row {
     display: flex;
     align-items: center;
-    gap: 0.6rem;
+    justify-content: space-between;
+    gap: 1rem;
     flex-wrap: wrap;
-  }
-
-  .picker-label {
-    font-size: 0.7rem;
-    color: var(--ink-muted);
+    font-size: 0.78rem;
   }
 
   .icon-picker {
     display: flex;
     align-items: center;
     flex-wrap: wrap;
-    gap: 0.25rem;
+    gap: 0.55rem;
   }
 
   .icon-choice {
-    width: 26px;
-    height: 26px;
+    position: relative;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    border: 1px solid var(--rule);
-    background: var(--bg);
-    color: var(--icon-color, var(--ink-secondary));
-    border-radius: 3px;
+    width: 22px;
+    height: 24px;
+    background: transparent;
+    border: none;
+    padding: 0;
+    color: var(--icon-color, var(--ink-muted));
     cursor: pointer;
-    transition: border-color 0.12s var(--ease), color 0.12s var(--ease), background-color 0.12s var(--ease);
+    transition: transform 0.22s var(--ease), opacity 0.16s var(--ease);
+    opacity: 0.65;
   }
 
   .icon-choice:hover {
-    border-color: var(--ink);
+    opacity: 1;
+    transform: translateY(-1px);
   }
 
   .icon-choice.selected {
+    opacity: 1;
+  }
+
+  .icon-choice.selected::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: 3px;
+    right: 3px;
+    height: 1.5px;
     background: var(--ink);
-    border-color: var(--ink);
-    color: var(--bg);
   }
 
-  .popover-footer {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.75rem;
-    flex-wrap: wrap;
-    font-size: 0.72rem;
+  .none-glyph {
+    font-size: 0.78rem;
+    color: var(--ink-muted);
   }
 
-  .checkbox-label {
+  .panel-actions {
     display: inline-flex;
     align-items: center;
-    gap: 0.35rem;
+    gap: 0.9rem;
+  }
+
+  .ext-check {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    font-size: 0.76rem;
     color: var(--ink-muted);
     cursor: pointer;
   }
 
-  .checkbox-label input {
+  .ext-check input {
     accent-color: var(--ink);
-  }
-
-  .popover-actions {
-    display: inline-flex;
-    gap: 0.4rem;
   }
 
   /* WYSIWYG Canvas */
   .editor-surface {
-    min-height: 360px;
-    padding: 0.25rem 0 3rem;
+    min-height: 46vh;
+    padding: 0.15rem 0 2.5rem;
     outline: none;
   }
 
   .editor-surface:empty::before {
     content: attr(data-placeholder);
-    color: #b8b8b8;
+    color: #c2c2c2;
     pointer-events: none;
   }
 
-  /* Live Preview */
+  /* Preview Surface */
   .preview-surface {
-    padding: 0.5rem 0 2.5rem;
+    padding: 0.25rem 0 2.5rem;
+    animation: settleIn 0.28s var(--ease);
   }
 
   .preview-surface[hidden] {
@@ -2088,49 +2129,55 @@ const today = new Date().toISOString().slice(0, 10);
   }
 
   .preview-meta {
-    font-size: 0.74rem;
+    font-size: 0.76rem;
     color: var(--ink-muted);
     margin-bottom: 0.65rem;
   }
 
   .preview-title {
-    font-family: var(--font-serif);
-    font-size: 1.9rem;
-    font-weight: 500;
+    font-size: 1.65rem;
+    font-weight: 600;
     letter-spacing: -0.025em;
     line-height: 1.22;
+    color: var(--ink);
   }
 
   .preview-summary {
-    margin-top: 0.55rem;
+    margin-top: 0.5rem;
     font-style: italic;
     color: var(--ink-secondary);
   }
 
-  .preview-rule {
-    border: 0;
-    border-top: 1px solid var(--rule);
-    margin: 1.4rem 0 1.6rem;
+  .preview-body {
+    margin-top: 1.65rem;
   }
 
-  /* Writer Footer */
-  .writer-footer {
+  /* Quiet Bottom Word Count (No Rule) */
+  .writer-meta-bottom {
     margin-top: 2rem;
-    padding-top: 0.9rem;
-    border-top: 1px solid var(--rule);
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 1rem;
     flex-wrap: wrap;
-    font-size: 0.72rem;
+    font-size: 0.74rem;
     color: var(--ink-muted);
   }
 
   @media (max-width: 600px) {
-    .popover-row,
-    .settings-row {
+    .writer-column {
+      padding-top: 2.4rem;
+    }
+
+    .panel-inputs,
+    .inline-field {
       grid-template-columns: 1fr;
+      gap: 0.45rem;
+    }
+
+    :global(.entry-row) {
+      grid-template-columns: 1fr;
+      gap: 0.2rem;
     }
 
     .shortcuts-hint {
