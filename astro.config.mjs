@@ -23,6 +23,13 @@ function sanitizeHexColor(raw) {
   return /^#[0-9a-fA-F]{6}$/.test(t) ? t.toLowerCase() : undefined;
 }
 
+function sanitizeFillColor(raw) {
+  if (typeof raw !== 'string') return undefined;
+  const t = raw.trim().toLowerCase();
+  if (!t || t === 'none' || t === 'transparent') return undefined;
+  return /^#[0-9a-f]{6}$/.test(t) ? t : undefined;
+}
+
 function sanitizeIcon(raw, fallback) {
   if (typeof raw === 'string' && /^[a-z0-9-]+$/.test(raw)) return raw;
   return fallback;
@@ -113,14 +120,18 @@ function loadAllLocalProjects() {
       const slug = sanitizeSlug(item.slug || title) || `project-${idx + 1}`;
       const icon = sanitizeIcon(item.icon, FALLBACK_PROJECT_ICONS[idx % FALLBACK_PROJECT_ICONS.length]);
       const iconColor = sanitizeHexColor(item.iconColor) || FALLBACK_ICON_COLORS[icon] || '#111111';
+      const iconFill = sanitizeFillColor(item.iconFill);
+      const rest = { ...item };
+      delete rest.iconFill;
       return {
-        ...item,
+        ...rest,
         slug,
         title,
         description: String(item.description || '').trim(),
         fullDescription: String(item.fullDescription || '').trim(),
         icon,
-        iconColor
+        iconColor,
+        ...(iconFill ? { iconFill } : {})
       };
     });
   } catch {
@@ -164,6 +175,8 @@ function localWriterPlugin() {
               ? String(body.date)
               : new Date().toISOString().slice(0, 10);
 
+            const iconColor = sanitizeHexColor(body.iconColor);
+            const iconFill = sanitizeFillColor(body.iconFill);
             const post = {
               slug,
               title,
@@ -171,7 +184,8 @@ function localWriterPlugin() {
               summary: String(body.summary || '').trim(),
               status: body.status === 'draft' ? 'draft' : 'published',
               icon: sanitizeIcon(body.icon, 'doc'),
-              ...(sanitizeHexColor(body.iconColor) ? { iconColor: sanitizeHexColor(body.iconColor) } : {}),
+              ...(iconColor ? { iconColor } : {}),
+              ...(iconFill ? { iconFill } : {}),
               content: sanitizeHtml(body.content || ''),
               updatedAt: new Date().toISOString()
             };
@@ -218,6 +232,8 @@ function localWriterPlugin() {
             const github = String(body.github || '').trim() || null;
             const inProgress = Boolean(body.inProgress);
 
+            const iconColor = sanitizeHexColor(body.iconColor);
+            const iconFill = sanitizeFillColor(body.iconFill);
             const entry = {
               slug,
               title,
@@ -229,7 +245,8 @@ function localWriterPlugin() {
               demo,
               github,
               icon: sanitizeIcon(body.icon, 'cog'),
-              ...(sanitizeHexColor(body.iconColor) ? { iconColor: sanitizeHexColor(body.iconColor) } : {}),
+              ...(iconColor ? { iconColor } : {}),
+              ...(iconFill ? { iconFill } : {}),
               ...(inProgress ? { inProgress: true } : { inProgress: false })
             };
 

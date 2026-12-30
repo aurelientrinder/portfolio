@@ -104,49 +104,134 @@ button {
 
 /* Curated Icon-Only Micro-Colors (text stays pure black) */
 [data-icon='globe'],
-[data-icon-choice='globe'] { --icon-color: #1d4ed8; }
+[data-icon-choice='globe'],
+[data-icon='caliper'],
+[data-icon-choice='caliper'],
+[data-icon='truss'],
+[data-icon-choice='truss'],
+[data-icon='jet'],
+[data-icon-choice='jet'],
+[data-icon='satellite'],
+[data-icon-choice='satellite'],
+[data-icon='blueprint'],
+[data-icon-choice='blueprint'] { --icon-color: #1d4ed8; }
+
 [data-icon='arrow'],
 [data-icon-choice='arrow'],
 [data-icon='link'],
 [data-icon-choice='link'] { --icon-color: #2563eb; }
+
 [data-icon='linkedin'],
 [data-icon-choice='linkedin'] { --icon-color: #0a66c2; }
+
 [data-icon='mail'],
-[data-icon-choice='mail'] { --icon-color: #c2410c; }
+[data-icon-choice='mail'],
+[data-icon='flame'],
+[data-icon-choice='flame'],
+[data-icon='piston'],
+[data-icon-choice='piston'],
+[data-icon='chassis'],
+[data-icon-choice='chassis'],
+[data-icon='nozzle'],
+[data-icon-choice='nozzle'],
+[data-icon='parachute'],
+[data-icon-choice='parachute'] { --icon-color: #c2410c; }
+
 [data-icon='wrench'],
 [data-icon-choice='wrench'],
 [data-icon='cog'],
 [data-icon-choice='cog'],
+[data-icon='gear-pair'],
+[data-icon-choice='gear-pair'],
+[data-icon='pulley'],
+[data-icon-choice='pulley'],
+[data-icon='lathe'],
+[data-icon-choice='lathe'],
+[data-icon='chain'],
+[data-icon-choice='chain'],
+[data-icon='ruler'],
+[data-icon-choice='ruler'],
 [data-icon='bolt'],
 [data-icon-choice='bolt'] { --icon-color: #b45309; }
-[data-icon='flame'],
-[data-icon-choice='flame'] { --icon-color: #c2410c; }
+
 [data-icon='wind'],
 [data-icon-choice='wind'],
 [data-icon='gauge'],
 [data-icon-choice='gauge'],
 [data-icon='atom'],
-[data-icon-choice='atom'] { --icon-color: #0369a1; }
+[data-icon-choice='atom'],
+[data-icon='bearing'],
+[data-icon-choice='bearing'],
+[data-icon='airfoil'],
+[data-icon-choice='airfoil'],
+[data-icon='propeller'],
+[data-icon-choice='propeller'],
+[data-icon='glider'],
+[data-icon-choice='glider'],
+[data-icon='altimeter'],
+[data-icon-choice='altimeter'] { --icon-color: #0369a1; }
+
 [data-icon='disc'],
 [data-icon-choice='disc'],
 [data-icon='book'],
-[data-icon-choice='book'] { --icon-color: #9f1239; }
+[data-icon-choice='book'],
+[data-icon='cam'],
+[data-icon-choice='cam'],
+[data-icon='planet'],
+[data-icon-choice='planet'] { --icon-color: #9f1239; }
+
 [data-icon='doc'],
-[data-icon-choice='doc'] { --icon-color: #15803d; }
+[data-icon-choice='doc'],
+[data-icon='radar'],
+[data-icon-choice='radar'],
+[data-icon='battery'],
+[data-icon-choice='battery'] { --icon-color: #15803d; }
+
 [data-icon='pen'],
 [data-icon-choice='pen'],
 [data-icon='cube'],
-[data-icon-choice='cube'] { --icon-color: #4338ca; }
+[data-icon-choice='cube'],
+[data-icon='micrometer'],
+[data-icon-choice='micrometer'],
+[data-icon='capsule'],
+[data-icon-choice='capsule'],
+[data-icon='orbit'],
+[data-icon-choice='orbit'],
+[data-icon='telescope'],
+[data-icon-choice='telescope'] { --icon-color: #4338ca; }
+
 [data-icon='compass'],
 [data-icon-choice='compass'],
 [data-icon='rocket'],
 [data-icon-choice='rocket'] { --icon-color: #1d4ed8; }
+
 [data-icon='layers'],
-[data-icon-choice='layers'] { --icon-color: #52525b; }
+[data-icon-choice='layers'],
+[data-icon='nut'],
+[data-icon-choice='nut'],
+[data-icon='bolt-hex'],
+[data-icon-choice='bolt-hex'],
+[data-icon='mill'],
+[data-icon-choice='mill'],
+[data-icon='beam'],
+[data-icon-choice='beam'] { --icon-color: #52525b; }
+
+[data-icon='anvil'],
+[data-icon-choice='anvil'] { --icon-color: #111111; }
+
 [data-icon='code'],
 [data-icon-choice='code'],
 [data-icon='cpu'],
-[data-icon-choice='cpu'] { --icon-color: #0f766e; }
+[data-icon-choice='cpu'],
+[data-icon='spring'],
+[data-icon-choice='spring'],
+[data-icon='valve'],
+[data-icon-choice='valve'],
+[data-icon='turbine'],
+[data-icon-choice='turbine'],
+[data-icon='dish'],
+[data-icon-choice='dish'] { --icon-color: #0f766e; }
+
 [data-icon='photo'],
 [data-icon-choice='photo'] { --icon-color: #0e7490; }
 [data-icon='spark'],
@@ -172,6 +257,20 @@ a.ilink {
     opacity 0.15s var(--ease);
 }
 
+a.ilink:has(.ilink-label) {
+  text-decoration: none;
+}
+
+a.ilink .ilink-label {
+  text-decoration: underline;
+  text-decoration-color: var(--underline);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  transition:
+    text-decoration-color 0.2s var(--ease),
+    text-underline-offset 0.22s var(--ease);
+}
+
 a.ilink.writing-link {
   display: inline;
   white-space: normal;
@@ -180,6 +279,15 @@ a.ilink.writing-link {
 a.ilink:hover {
   color: var(--ink);
   background: transparent;
+  text-decoration-color: var(--ink);
+  text-underline-offset: 4px;
+}
+
+a.ilink:has(.ilink-label):hover {
+  text-decoration: none;
+}
+
+a.ilink:hover .ilink-label {
   text-decoration-color: var(--ink);
   text-underline-offset: 4px;
 }
@@ -206,7 +314,9 @@ a.ilink:hover .ilink-icon {
   transform: translateY(-0.8px);
 }
 
-a.ilink[data-icon='globe']:hover .ilink-icon {
+a.ilink[data-icon='globe']:hover .ilink-icon,
+a.ilink[data-icon='planet']:hover .ilink-icon,
+a.ilink[data-icon='orbit']:hover .ilink-icon {
   transform: rotate(14deg) scale(1.04);
 }
 
@@ -216,7 +326,9 @@ a.ilink[data-icon='mail']:hover .ilink-icon {
 
 a.ilink[data-icon='linkedin']:hover .ilink-icon,
 a.ilink[data-icon='code']:hover .ilink-icon,
-a.ilink[data-icon='cpu']:hover .ilink-icon {
+a.ilink[data-icon='cpu']:hover .ilink-icon,
+a.ilink[data-icon='blueprint']:hover .ilink-icon,
+a.ilink[data-icon='truss']:hover .ilink-icon {
   transform: scale(1.08);
 }
 
@@ -225,39 +337,65 @@ a.ilink[data-icon='book']:hover .ilink-icon {
   transform: translateY(-1px) rotate(-4deg);
 }
 
-a.ilink[data-icon='pen']:hover .ilink-icon {
-  transform: rotate(-14deg) translate(0.5px, -0.5px);
+a.ilink[data-icon='pen']:hover .ilink-icon,
+a.ilink[data-icon='telescope']:hover .ilink-icon {
+  transform: rotate(-12deg) translate(0.5px, -0.5px);
 }
 
-a.ilink[data-icon='wrench']:hover .ilink-icon {
-  transform: rotate(-18deg);
+a.ilink[data-icon='wrench']:hover .ilink-icon,
+a.ilink[data-icon='caliper']:hover .ilink-icon,
+a.ilink[data-icon='micrometer']:hover .ilink-icon {
+  transform: rotate(-14deg);
 }
 
-a.ilink[data-icon='cog']:hover .ilink-icon {
+a.ilink[data-icon='cog']:hover .ilink-icon,
+a.ilink[data-icon='gear-pair']:hover .ilink-icon,
+a.ilink[data-icon='bearing']:hover .ilink-icon,
+a.ilink[data-icon='turbine']:hover .ilink-icon,
+a.ilink[data-icon='propeller']:hover .ilink-icon,
+a.ilink[data-icon='nut']:hover .ilink-icon,
+a.ilink[data-icon='pulley']:hover .ilink-icon {
   transform: rotate(45deg);
 }
 
-a.ilink[data-icon='wind']:hover .ilink-icon {
-  transform: translateX(2px);
+a.ilink[data-icon='wind']:hover .ilink-icon,
+a.ilink[data-icon='airfoil']:hover .ilink-icon,
+a.ilink[data-icon='chassis']:hover .ilink-icon {
+  transform: translateX(2.2px);
 }
 
-a.ilink[data-icon='rocket']:hover .ilink-icon {
+a.ilink[data-icon='rocket']:hover .ilink-icon,
+a.ilink[data-icon='jet']:hover .ilink-icon,
+a.ilink[data-icon='glider']:hover .ilink-icon,
+a.ilink[data-icon='capsule']:hover .ilink-icon {
   transform: translate(1.5px, -1.5px);
+}
+
+a.ilink[data-icon='nozzle']:hover .ilink-icon,
+a.ilink[data-icon='piston']:hover .ilink-icon,
+a.ilink[data-icon='spring']:hover .ilink-icon,
+a.ilink[data-icon='mill']:hover .ilink-icon {
+  transform: translateY(-1.8px);
 }
 
 a.ilink[data-icon='atom']:hover .ilink-icon,
 a.ilink[data-icon='compass']:hover .ilink-icon,
+a.ilink[data-icon='radar']:hover .ilink-icon,
 a.ilink[data-icon='spark']:hover .ilink-icon {
   transform: rotate(20deg) scale(1.05);
 }
 
 a.ilink[data-icon='bolt']:hover .ilink-icon,
-a.ilink[data-icon='flame']:hover .ilink-icon {
+a.ilink[data-icon='flame']:hover .ilink-icon,
+a.ilink[data-icon='battery']:hover .ilink-icon {
   transform: translateY(-1px) scale(1.07);
 }
 
-a.ilink[data-icon='gauge']:hover .ilink-icon {
-  transform: rotate(10deg);
+a.ilink[data-icon='gauge']:hover .ilink-icon,
+a.ilink[data-icon='altimeter']:hover .ilink-icon,
+a.ilink[data-icon='valve']:hover .ilink-icon,
+a.ilink[data-icon='cam']:hover .ilink-icon {
+  transform: rotate(12deg);
 }
 
 a.ilink .ilink-ext {

@@ -5,12 +5,17 @@ interface Props {
   href: string;
   icon?: InlineIconName;
   iconColor?: string;
+  iconFill?: string;
   external?: boolean;
   class?: string;
 }
 
-const { href, icon = 'none', iconColor, external = false, class: className = '' } = Astro.props;
+const { href, icon = 'none', iconColor, iconFill, external = false, class: className = '' } = Astro.props;
 const iconPath = icon !== 'none' ? INLINE_ICON_PATHS[icon] : null;
+const styleParts: string[] = [];
+if (iconColor) styleParts.push(`--icon-color: ${iconColor};`);
+if (iconFill) styleParts.push(`--icon-fill: ${iconFill};`);
+const inlineStyle = styleParts.length > 0 ? styleParts.join(' ') : undefined;
 ---
 
 <a
@@ -19,5 +24,5 @@ const iconPath = icon !== 'none' ? INLINE_ICON_PATHS[icon] : null;
   target={external ? '_blank' : undefined}
   rel={external ? 'noopener noreferrer' : undefined}
   data-icon={icon !== 'none' ? icon : undefined}
-  style={iconColor ? `--icon-color: ${iconColor};` : undefined}
->{iconPath && <svg class="ilink-icon" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" set:html={iconPath} />}<slot />{external && <span class="ilink-ext" aria-hidden="true">↗</span>}</a>
+  style={inlineStyle}
+>{iconPath && <svg class="ilink-icon" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" set:html={iconPath} />}<span class="ilink-label"><slot /></span>{external && <span class="ilink-ext" aria-hidden="true">↗</span>}</a>

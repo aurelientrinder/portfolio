@@ -71,7 +71,7 @@ const normalizedProjects = projects.map((project) => {
                       type="button"
                       class="project-link"
                       data-icon={project.icon}
-                      style={`--icon-color: ${project.iconColor};`}
+                      style={`--icon-color: ${project.iconColor}; --icon-fill: ${project.iconFill || 'none'};`}
                       aria-expanded="false"
                       aria-controls={panelId}
                     >
@@ -95,7 +95,7 @@ const normalizedProjects = projects.map((project) => {
                     <span
                       class="project-static-title"
                       data-icon={project.icon}
-                      style={`--icon-color: ${project.iconColor};`}
+                      style={`--icon-color: ${project.iconColor}; --icon-fill: ${project.iconFill || 'none'};`}
                     >
                       <svg
                         class="entry-icon"
@@ -201,6 +201,7 @@ const normalizedProjects = projects.map((project) => {
                       href={`/writing/${post.slug}`}
                       icon={post.icon || 'doc'}
                       iconColor={post.iconColor}
+                      iconFill={post.iconFill}
                       class="writing-link"
                     >{post.title}</InlineLink>
                     {post.summary && <p class="writing-summary">{post.summary}</p>}
@@ -425,38 +426,98 @@ const normalizedProjects = projects.map((project) => {
     transform: translateY(-1px);
   }
 
-  .project-link[data-icon='cog']:hover .entry-icon {
+  .project-link[data-icon='cog']:hover .entry-icon,
+  .project-link[data-icon='gear-pair']:hover .entry-icon {
     transform: rotate(52deg);
   }
 
-  .project-link[data-icon='cog'][aria-expanded='true'] .entry-icon {
+  .project-link[data-icon='cog'][aria-expanded='true'] .entry-icon,
+  .project-link[data-icon='gear-pair'][aria-expanded='true'] .entry-icon {
     transform: rotate(90deg);
   }
 
-  .project-link[data-icon='wrench']:hover .entry-icon {
-    transform: rotate(-18deg);
+  .project-link[data-icon='turbine']:hover .entry-icon,
+  .project-link[data-icon='propeller']:hover .entry-icon,
+  .project-link[data-icon='bearing']:hover .entry-icon,
+  .project-link[data-icon='pulley']:hover .entry-icon,
+  .project-link[data-icon='disc']:hover .entry-icon {
+    transform: rotate(40deg);
   }
 
-  .project-link[data-icon='wrench'][aria-expanded='true'] .entry-icon {
-    transform: rotate(-28deg);
+  .project-link[data-icon='turbine'][aria-expanded='true'] .entry-icon,
+  .project-link[data-icon='propeller'][aria-expanded='true'] .entry-icon,
+  .project-link[data-icon='bearing'][aria-expanded='true'] .entry-icon,
+  .project-link[data-icon='pulley'][aria-expanded='true'] .entry-icon,
+  .project-link[data-icon='disc'][aria-expanded='true'] .entry-icon {
+    transform: rotate(72deg);
   }
 
-  .project-link[data-icon='wind']:hover .entry-icon {
+  .project-link[data-icon='nut']:hover .entry-icon,
+  .project-link[data-icon='valve']:hover .entry-icon {
+    transform: rotate(30deg);
+  }
+
+  .project-link[data-icon='nut'][aria-expanded='true'] .entry-icon,
+  .project-link[data-icon='valve'][aria-expanded='true'] .entry-icon {
+    transform: rotate(60deg);
+  }
+
+  .project-link[data-icon='wrench']:hover .entry-icon,
+  .project-link[data-icon='caliper']:hover .entry-icon,
+  .project-link[data-icon='micrometer']:hover .entry-icon,
+  .project-link[data-icon='bolt-hex']:hover .entry-icon,
+  .project-link[data-icon='lathe']:hover .entry-icon,
+  .project-link[data-icon='anvil']:hover .entry-icon {
+    transform: rotate(-16deg);
+  }
+
+  .project-link[data-icon='wrench'][aria-expanded='true'] .entry-icon,
+  .project-link[data-icon='caliper'][aria-expanded='true'] .entry-icon,
+  .project-link[data-icon='micrometer'][aria-expanded='true'] .entry-icon {
+    transform: rotate(-26deg);
+  }
+
+  .project-link[data-icon='wind']:hover .entry-icon,
+  .project-link[data-icon='airfoil']:hover .entry-icon,
+  .project-link[data-icon='chassis']:hover .entry-icon,
+  .project-link[data-icon='chain']:hover .entry-icon {
     transform: translateX(2.5px);
   }
 
-  .project-link[data-icon='wind'][aria-expanded='true'] .entry-icon {
+  .project-link[data-icon='wind'][aria-expanded='true'] .entry-icon,
+  .project-link[data-icon='airfoil'][aria-expanded='true'] .entry-icon,
+  .project-link[data-icon='chassis'][aria-expanded='true'] .entry-icon {
     transform: translateX(3px);
   }
 
-  .project-link[data-icon='rocket']:hover .entry-icon {
+  .project-link[data-icon='rocket']:hover .entry-icon,
+  .project-link[data-icon='jet']:hover .entry-icon,
+  .project-link[data-icon='glider']:hover .entry-icon,
+  .project-link[data-icon='satellite']:hover .entry-icon,
+  .project-link[data-icon='dish']:hover .entry-icon,
+  .project-link[data-icon='telescope']:hover .entry-icon {
     transform: translate(1.5px, -1.5px);
+  }
+
+  .project-link[data-icon='nozzle']:hover .entry-icon,
+  .project-link[data-icon='piston']:hover .entry-icon,
+  .project-link[data-icon='spring']:hover .entry-icon,
+  .project-link[data-icon='mill']:hover .entry-icon,
+  .project-link[data-icon='capsule']:hover .entry-icon {
+    transform: translateY(-2px);
+  }
+
+  .project-link[data-icon='parachute']:hover .entry-icon {
+    transform: translateY(1.5px);
   }
 
   .project-link[data-icon='atom']:hover .entry-icon,
   .project-link[data-icon='compass']:hover .entry-icon,
+  .project-link[data-icon='orbit']:hover .entry-icon,
+  .project-link[data-icon='planet']:hover .entry-icon,
+  .project-link[data-icon='radar']:hover .entry-icon,
   .project-link[data-icon='spark']:hover .entry-icon {
-    transform: rotate(20deg) scale(1.05);
+    transform: rotate(18deg) scale(1.05);
   }
 
   .project-link[data-icon='bolt']:hover .entry-icon,
@@ -464,7 +525,9 @@ const normalizedProjects = projects.map((project) => {
     transform: translateY(-1px) scale(1.07);
   }
 
-  .project-link[data-icon='gauge']:hover .entry-icon {
+  .project-link[data-icon='gauge']:hover .entry-icon,
+  .project-link[data-icon='cam']:hover .entry-icon,
+  .project-link[data-icon='altimeter']:hover .entry-icon {
     transform: rotate(10deg);
   }
 

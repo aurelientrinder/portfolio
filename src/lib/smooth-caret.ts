@@ -107,6 +107,14 @@ function measureContentEditableCaret(
         if (childRect.height > 0) {
           return { left: childRect.left, top: childRect.top, height: childRect.height };
         }
+      } else if (childAt && childAt.nodeType === Node.TEXT_NODE && (childAt.textContent || '').length > 0) {
+        const probe = document.createRange();
+        probe.setStart(childAt, 0);
+        probe.setEnd(childAt, 1);
+        const r = probe.getClientRects()[0];
+        if (r && r.height > 0) {
+          return { left: r.left, top: r.top, height: r.height };
+        }
       }
 
       if (offset > 0) {
@@ -300,11 +308,11 @@ export function attachContentEditableSmoothCaret(
 }
 
 /**
- * Attaches the same Word-style smooth sliding caret to a single-line text <input>
- * (used for the document Title and Summary lines).
+ * Attaches the same Word-style smooth sliding caret to a text <input> or
+ * auto-wrapping <textarea> (used for the document Title and Summary fields).
  */
 export function attachInputSmoothCaret(
-  input: HTMLInputElement,
+  input: HTMLInputElement | HTMLTextAreaElement,
   wrapper: HTMLElement,
   caretEl: HTMLElement
 ): SmoothCaretController {
@@ -313,19 +321,28 @@ export function attachInputSmoothCaret(
     return { sync: () => {}, hide: () => {}, destroy: () => {} };
   }
 
-  const mirror = document.createElement('span');
+  const isTextarea = input.tagName === 'TEXTAREA';
+  const mirror = document.createElement(isTextarea ? 'div' : 'span');
   mirror.setAttribute('aria-hidden', 'true');
   mirror.style.position = 'fixed';
   mirror.style.top = '-9999px';
   mirror.style.left = '-9999px';
   mirror.style.visibility = 'hidden';
-  mirror.style.whiteSpace = 'pre';
   mirror.style.pointerEvents = 'none';
+  if (isTextarea) {
+    mirror.style.whiteSpace = 'pre-wrap';
+    mirror.style.overflowWrap = 'break-word';
+    mirror.style.wordBreak = 'normal';
+    mirror.style.boxSizing = 'border-box';
+  } else {
+    mirror.style.whiteSpace = 'pre';
+  }
   document.body.appendChild(mirror);
 
   let visible = false;
   let composing = false;
   let lastX = 0;
+  let lastY = 0;
   let idleTimer: number | null = null;
   let rafId: number | null = null;
 
@@ -345,10 +362,72 @@ export function attachInputSmoothCaret(
     mirror.style.fontSize = cs.fontSize;
     mirror.style.fontWeight = cs.fontWeight;
     mirror.style.fontStyle = cs.fontStyle;
+    mirror.style.lineHeight = cs.lineHeight;
     mirror.style.letterSpacing = cs.letterSpacing;
     mirror.style.textTransform = cs.textTransform;
     mirror.style.fontVariantNumeric = cs.fontVariantNumeric;
+    if (isTextarea) {
+      mirror.style.width = `${input.clientWidth}px`;
+      mirror.style.paddingTop = cs.paddingTop;
+      mirror.style.paddingRight = cs.paddingRight;
+      mirror.style.paddingBottom = cs.paddingBottom;
+      mirror.style.paddingLeft = cs.paddingLeft;
+      mirror.style.borderTopWidth = cs.borderTopWidth;
+      mirror.style.borderRightWidth = cs.borderRightWidth;
+      mirror.style.borderBottomWidth = cs.borderBottomWidth;
+      mirror.style.borderLeftWidth = cs.borderLeftWidth;
+      mirror.style.borderStyle = cs.borderStyle;
+      mirror.style.overflowWrap = cs.overflowWrap;
+      mirror.style.wordBreak = cs.wordBreak;
+      mirror.style.tabSize = cs.tabSize;
+    }
     return cs;
+  };
+
+  const measureTextareaCaret = (
+    start: number,
+    cs: CSSStyleDeclaration,
+    inputRect: DOMRect,
+    wrapRect: DOMRect
+  ): { x: number; y: number; height: number } | null => {
+    const val = input.value;
+    mirror.textContent = `${val}\u200b`;
+    const textNode = mirror.firstChild;
+    if (!textNode || textNode.nodeType !== Node.TEXT_NODE) return null;
+
+    const mirrorRect = mirror.getBoundingClientRect();
+    const fontSize = parseFloat(cs.fontSize) || 19;
+    const clampedStart = clamp(start, 0, val.length);
+
+    const range = document.createRange();
+    range.setStart(textNode, clampedStart);
+    range.collapse(true);
+
+    let r: DOMRect | undefined;
+    const collapsedRects = range.getClientRects();
+    if (collapsedRects.length > 0 && collapsedRects[collapsedRects.length - 1].height > 0) {
+      r = collapsedRects[collapsedRects.length - 1];
+    }
+
+    if (!r) {
+      const probe = document.createRange();
+      probe.setStart(textNode, clampedStart);
+      probe.setEnd(textNode, clampedStart + 1);
+      const pRects = probe.getClientRects();
+      if (pRects.length > 0 && pRects[0].height > 0) {
+        r = pRects[0];
+      }
+    }
+
+    if (!r) return null;
+
+    const caretHeight = clamp(Math.round(Math.min(r.height, fontSize * 1.32) * 0.96), 16, 36);
+    const relX = r.left - mirrorRect.left - input.scrollLeft;
+    const relY = r.top - mirrorRect.top - input.scrollTop + (r.height - caretHeight) / 2;
+
+    const x = Math.round((inputRect.left - wrapRect.left + relX) * 10) / 10;
+    const y = Math.round((inputRect.top - wrapRect.top + relY) * 10) / 10;
+    return { x, y, height: caretHeight };
   };
 
   const positionNow = (instant = false) => {
@@ -364,26 +443,43 @@ export function attachInputSmoothCaret(
     }
 
     const cs = syncMirrorStyle();
-    const before = input.value.slice(0, start);
-    mirror.textContent = before;
-    const textWidth = mirror.getBoundingClientRect().width;
-    const padLeft = parseFloat(cs.paddingLeft) || 0;
-    const fontSize = parseFloat(cs.fontSize) || 19;
     const inputRect = input.getBoundingClientRect();
     const wrapRect = wrapper.getBoundingClientRect();
 
-    const x = Math.round((inputRect.left - wrapRect.left + padLeft + textWidth - input.scrollLeft) * 10) / 10;
-    if (x < -2 || x > inputRect.width + 2) {
-      hide();
-      return;
-    }
+    let x: number;
+    let y: number;
+    let caretHeight: number;
 
-    const caretHeight = clamp(Math.round(fontSize * 1.15), 16, 36);
-    const y = Math.round((inputRect.top - wrapRect.top + (inputRect.height - caretHeight) / 2) * 10) / 10;
+    if (isTextarea) {
+      const measured = measureTextareaCaret(start, cs, inputRect, wrapRect);
+      if (!measured) {
+        hide();
+        return;
+      }
+      x = measured.x;
+      y = measured.y;
+      caretHeight = measured.height;
+    } else {
+      const before = input.value.slice(0, start);
+      mirror.textContent = before;
+      const textWidth = mirror.getBoundingClientRect().width;
+      const padLeft = parseFloat(cs.paddingLeft) || 0;
+      const fontSize = parseFloat(cs.fontSize) || 19;
+
+      x = Math.round((inputRect.left - wrapRect.left + padLeft + textWidth - input.scrollLeft) * 10) / 10;
+      if (x < -2 || x > inputRect.width + 2) {
+        hide();
+        return;
+      }
+      caretHeight = clamp(Math.round(fontSize * 1.15), 16, 36);
+      y = Math.round((inputRect.top - wrapRect.top + (inputRect.height - caretHeight) / 2) * 10) / 10;
+    }
 
     input.classList.add('smooth-caret-active');
 
-    const shouldSnap = instant || !visible;
+    const dy = Math.abs(y - lastY);
+    const dx = Math.abs(x - lastX);
+    const shouldSnap = instant || !visible || dy > 96 || (dy > 4 && dx > 160);
     if (shouldSnap) caretEl.classList.add('no-glide');
     else caretEl.classList.remove('no-glide');
 
@@ -395,8 +491,9 @@ export function attachInputSmoothCaret(
       caretEl.classList.remove('no-glide');
     }
 
-    const moved = Math.abs(x - lastX) > 0.4;
+    const moved = dx > 0.4 || dy > 0.4;
     lastX = x;
+    lastY = y;
     visible = true;
     caretEl.classList.add('visible');
 
@@ -420,6 +517,9 @@ export function attachInputSmoothCaret(
   const onFocus = () => scheduleSync(true);
   const onBlur = () => hide();
   const onMove = () => scheduleSync(false);
+  const onResize = () => {
+    if (visible) scheduleSync(true);
+  };
   const onCompStart = () => {
     composing = true;
     hide();
@@ -438,6 +538,7 @@ export function attachInputSmoothCaret(
   input.addEventListener('scroll', onMove);
   input.addEventListener('compositionstart', onCompStart);
   input.addEventListener('compositionend', onCompEnd);
+  window.addEventListener('resize', onResize);
 
   return {
     sync: (opts) => scheduleSync(Boolean(opts?.instant)),
@@ -455,6 +556,7 @@ export function attachInputSmoothCaret(
       input.removeEventListener('scroll', onMove);
       input.removeEventListener('compositionstart', onCompStart);
       input.removeEventListener('compositionend', onCompEnd);
+      window.removeEventListener('resize', onResize);
     }
   };
 }

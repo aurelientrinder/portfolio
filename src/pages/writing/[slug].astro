@@ -63,7 +63,7 @@ const formattedDate = formatPostDate(post.date);
               stroke-linecap="round"
               stroke-linejoin="round"
               aria-hidden="true"
-              style={`color: ${iconColor};`}
+              style={`color: ${iconColor}; --icon-fill: ${post.iconFill || 'none'};`}
               set:html={INLINE_ICON_PATHS[iconName]}
             />
             <span>{post.title}</span>
@@ -78,12 +78,18 @@ const formattedDate = formatPostDate(post.date);
         <nav class="post-pager mono settle" aria-label="Adjacent posts" style="--delay: 110ms;">
           <div>
             {prevPost && (
-              <a href={`/writing/${prevPost.slug}`}>← {prevPost.title}</a>
+              <a href={`/writing/${prevPost.slug}`}>
+                <span class="pager-arrow" aria-hidden="true">←</span>
+                <span class="pager-label">{prevPost.title}</span>
+              </a>
             )}
           </div>
           <div class="pager-right">
             {nextPost && (
-              <a href={`/writing/${nextPost.slug}`}>{nextPost.title} →</a>
+              <a href={`/writing/${nextPost.slug}`}>
+                <span class="pager-label">{nextPost.title}</span>
+                <span class="pager-arrow" aria-hidden="true">→</span>
+              </a>
             )}
           </div>
         </nav>
@@ -174,7 +180,7 @@ const formattedDate = formatPostDate(post.date);
 
   .post-title {
     display: flex;
-    align-items: baseline;
+    align-items: flex-start;
     gap: 0.5rem;
     font-size: 1.68rem;
     font-weight: 600;
@@ -187,7 +193,7 @@ const formattedDate = formatPostDate(post.date);
     flex-shrink: 0;
     width: 0.85em;
     height: 0.85em;
-    transform: translateY(0.08em);
+    margin-top: 0.18em;
   }
 
   .post-summary {
@@ -207,15 +213,41 @@ const formattedDate = formatPostDate(post.date);
   }
 
   .post-pager a {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
     color: var(--ink-muted);
     text-decoration: none;
     transition: color 0.18s var(--ease);
   }
 
+  .pager-arrow {
+    display: inline-block;
+    text-decoration: none;
+    transition: transform 0.24s var(--ease);
+  }
+
+  .pager-label {
+    text-decoration: underline;
+    text-decoration-color: transparent;
+    text-underline-offset: 3px;
+    transition: text-decoration-color 0.18s var(--ease);
+  }
+
   .post-pager a:hover {
     color: var(--ink);
-    text-decoration: underline;
-    text-underline-offset: 3px;
+  }
+
+  .post-pager a:hover .pager-label {
+    text-decoration-color: var(--ink);
+  }
+
+  .post-pager a:hover .pager-arrow:first-child {
+    transform: translateX(-2px);
+  }
+
+  .post-pager a:hover .pager-arrow:last-child {
+    transform: translateX(2px);
   }
 
   .pager-right {

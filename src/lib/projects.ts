@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { DEFAULT_ICON_COLOR, sanitizeHexColor, sanitizeIconName, type InlineIconName } from './icons';
+import { DEFAULT_ICON_COLOR, sanitizeFillColor, sanitizeHexColor, sanitizeIconName, type InlineIconName } from './icons';
 import { sanitizePostHtml, sanitizeSlug } from './writing';
 
 export interface ProjectEntry {
@@ -15,6 +15,7 @@ export interface ProjectEntry {
   github: string | null;
   icon: Exclude<InlineIconName, 'none'>;
   iconColor: string;
+  iconFill?: string;
   inProgress: boolean;
 }
 
@@ -34,6 +35,7 @@ export function getAllProjects(): ProjectEntry[] {
       const fallbackIcon = FALLBACK_ICONS[idx % FALLBACK_ICONS.length];
       const icon = sanitizeIconName(item.icon, fallbackIcon);
       const iconColor = sanitizeHexColor(item.iconColor) || DEFAULT_ICON_COLOR[icon];
+      const iconFill = sanitizeFillColor(item.iconFill);
       const rawImage = item.image;
       const image: string | string[] | null = Array.isArray(rawImage)
         ? rawImage.filter((x): x is string => typeof x === 'string' && x.trim().length > 0)
@@ -63,6 +65,7 @@ export function getAllProjects(): ProjectEntry[] {
         github,
         icon,
         iconColor,
+        ...(iconFill ? { iconFill } : {}),
         inProgress
       };
     });
