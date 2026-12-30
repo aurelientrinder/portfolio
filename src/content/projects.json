@@ -11,23 +11,23 @@
     "github": null,
     "icon": "cube",
     "iconColor": "#15803d",
-    "iconFill": "#dcfce7",
-    "inProgress": true
+    "inProgress": true,
+    "iconFill": "#dcfce7"
   },
   {
     "slug": "chain-tensionner",
     "title": "Chain Tensionner",
     "description": "Custom chain tensionner assembly for our TIM09 ethanol-powered car — designed, simulated, manufactured and tested.",
     "fullDescription": "I designed, simulated, manufactured and tested a chain tensionner assembly design for our TIM09 ethanol-powered car. Our previous chain tensionner was a makeshift attempt at a short-term fix that was sufficient at the time, but lacked intentional purpose, was too heavy and not properly designed or fabricated.\n\nI therefore chose an elegant, simple, lightweight and cheap design that was extensively tested in FEM analysis using SimScale, and then manufactured it almost entirely myself. Some of the parts were fabricated on the lathe in materials such as Brass and Aluminium, while others were draped in carbon fiber and vacuum-sealed.",
-    "content": "<p>I designed, simulated, manufactured and tested a chain tensionner assembly design for our TIM09 ethanol-powered car. Our previous chain tensionner was a makeshift attempt at a short-term fix that was sufficient at the time, but lacked intentional purpose, was too heavy and not properly designed or fabricated.</p><p>I therefore chose an elegant, simple, lightweight and cheap design that was extensively tested in FEM analysis using SimScale, and then manufactured it almost entirely myself. Some of the parts were fabricated on the lathe in materials such as Brass and Aluminium, while others were draped in carbon fiber and vacuum-sealed.</p><figure><img src=\"/projects/tensionner_final.jpg\" alt=\"Chain Tensionner\"></figure>",
+    "content": "<p>I designed, simulated, manufactured and tested a chain tensionner assembly design for our TIM09 ethanol-powered car. Our previous chain tensionner was a makeshift attempt at a short-term fix that was sufficient at the time, but lacked intentional purpose, was too heavy and not properly designed or fabricated.</p><p>I therefore chose an elegant, simple, lightweight and cheap design that was extensively tested in FEM analysis using SimScale, and then manufactured it almost entirely myself. Some of the parts were fabricated on the lathe in materials such as Brass and Aluminium, while others were draped in carbon fiber and vacuum-sealed.</p><figure data-rounded=\"true\"><img src=\"/projects/tensionner_final.jpg\" alt=\"Chain Tensionner\" class=\"img-rounded\"></figure>",
     "image": null,
     "tags": [],
     "demo": null,
     "github": null,
     "icon": "nut",
     "iconColor": "#b45309",
-    "inProgress": false,
-    "iconFill": "#ffedd5"
+    "iconFill": "#ffedd5",
+    "inProgress": false
   },
   {
     "slug": "connecting-rod",
