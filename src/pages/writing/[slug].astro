@@ -1,5 +1,6 @@
 ---
 import Layout from '../../layouts/Layout.astro';
+import { DEFAULT_ICON_COLOR, INLINE_ICON_PATHS } from '../../lib/icons';
 import { estimateReadingTime, getAllPosts, type WritingPost } from '../../lib/writing';
 
 export function getStaticPaths() {
@@ -22,6 +23,8 @@ interface Props {
 
 const { post, prevPost, nextPost } = Astro.props;
 const stats = estimateReadingTime(post.content);
+const iconName = post.icon || 'doc';
+const iconColor = post.iconColor || DEFAULT_ICON_COLOR[iconName];
 ---
 
 <Layout
@@ -46,7 +49,23 @@ const stats = estimateReadingTime(post.content);
 
       <article class="post-article settle" style="--delay: 60ms;">
         <header class="post-header">
-          <h1 class="post-title">{post.title}</h1>
+          <h1 class="post-title">
+            <svg
+              class="post-title-icon"
+              viewBox="0 0 24 24"
+              width="22"
+              height="22"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+              style={`color: ${iconColor};`}
+              set:html={INLINE_ICON_PATHS[iconName]}
+            />
+            <span>{post.title}</span>
+          </h1>
           {post.summary && <p class="post-summary">{post.summary}</p>}
         </header>
 
@@ -152,11 +171,21 @@ const stats = estimateReadingTime(post.content);
   }
 
   .post-title {
+    display: flex;
+    align-items: baseline;
+    gap: 0.5rem;
     font-size: 1.68rem;
     font-weight: 600;
     letter-spacing: -0.025em;
     line-height: 1.22;
     color: var(--ink);
+  }
+
+  .post-title-icon {
+    flex-shrink: 0;
+    width: 0.85em;
+    height: 0.85em;
+    transform: translateY(0.08em);
   }
 
   .post-summary {

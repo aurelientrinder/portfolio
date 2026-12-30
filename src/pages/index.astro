@@ -1,15 +1,14 @@
 ---
 import Layout from '../layouts/Layout.astro';
 import InlineLink from '../components/InlineLink.astro';
-import projects from '../content/projects.json';
-import { INLINE_ICON_PATHS, type InlineIconName } from '../lib/icons';
+import { INLINE_ICON_PATHS } from '../lib/icons';
+import { getAllProjects } from '../lib/projects';
 import { getAllPosts } from '../lib/writing';
 
 const posts = getAllPosts({ includeDrafts: false });
+const projects = getAllProjects();
 
-const projectIcons: InlineIconName[] = ['cog', 'wrench', 'wind', 'disc'];
-
-const normalizedProjects = projects.map((project, idx) => {
+const normalizedProjects = projects.map((project) => {
   const images = Array.isArray(project.image)
     ? project.image
     : project.image
@@ -19,14 +18,17 @@ const normalizedProjects = projects.map((project, idx) => {
     .split('\n\n')
     .map((p) => p.trim())
     .filter(Boolean);
-  const hasDetails = Boolean(project.fullDescription?.trim() || images.length > 0 || project.demo || project.github);
+  const hasRichBody = Boolean(project.content?.trim());
+  const hasDetails = Boolean(
+    hasRichBody || project.fullDescription?.trim() || images.length > 0 || project.demo || project.github
+  );
 
   return {
     ...project,
     images,
     paragraphs,
-    hasDetails,
-    icon: projectIcons[idx % projectIcons.length]
+    hasRichBody,
+    hasDetails
   };
 });
 ---
@@ -68,6 +70,7 @@ const normalizedProjects = projects.map((project, idx) => {
                       type="button"
                       class="project-link"
                       data-icon={project.icon}
+                      style={`--icon-color: ${project.iconColor};`}
                       aria-expanded="false"
                       aria-controls={panelId}
                     >
@@ -85,9 +88,14 @@ const normalizedProjects = projects.map((project, idx) => {
                         set:html={INLINE_ICON_PATHS[project.icon]}
                       />
                       <span class="project-link-text">{project.title}</span>
+                      {project.inProgress && <span class="muted-note">(in progress)</span>}
                     </button>
                   ) : (
-                    <span class="project-static-title" data-icon={project.icon}>
+                    <span
+                      class="project-static-title"
+                      data-icon={project.icon}
+                      style={`--icon-color: ${project.iconColor};`}
+                    >
                       <svg
                         class="entry-icon"
                         viewBox="0 0 24 24"
@@ -102,7 +110,7 @@ const normalizedProjects = projects.map((project, idx) => {
                         set:html={INLINE_ICON_PATHS[project.icon]}
                       />
                       <span>{project.title}</span>
-                      <span class="muted-note">(in progress)</span>
+                      {project.inProgress && <span class="muted-note">(in progress)</span>}
                     </span>
                   )}
                 </div>
@@ -113,11 +121,15 @@ const normalizedProjects = projects.map((project, idx) => {
                   <div class="project-drawer" id={panelId} data-open="false" inert>
                     <div class="project-drawer-inner">
                       <div class="project-body">
-                        <div class="prose project-prose">
-                          {project.paragraphs.map((p) => (
-                            <p>{p}</p>
-                          ))}
-                        </div>
+                        {project.hasRichBody ? (
+                          <div class="prose project-prose" set:html={project.content} />
+                        ) : (
+                          <div class="prose project-prose">
+                            {project.paragraphs.map((p) => (
+                              <p>{p}</p>
+                            ))}
+                          </div>
+                        )}
 
                         {project.images.length > 0 && (
                           <div class={`project-gallery ${project.images.length > 1 ? 'multi' : ''}`}>
@@ -174,7 +186,12 @@ const normalizedProjects = projects.map((project, idx) => {
               <li class="writing-item">
                 <time class="writing-date mono" datetime={post.date}>{post.date}</time>
                 <div class="writing-main">
-                  <InlineLink href={`/writing/${post.slug}`} icon="doc" class="writing-link">{post.title}</InlineLink>
+                  <InlineLink
+                    href={`/writing/${post.slug}`}
+                    icon={post.icon || 'doc'}
+                    iconColor={post.iconColor}
+                    class="writing-link"
+                  >{post.title}</InlineLink>
                   {post.summary && <p class="writing-summary">{post.summary}</p>}
                 </div>
               </li>
@@ -373,7 +390,11 @@ const normalizedProjects = projects.map((project, idx) => {
     transition: transform 0.36s var(--ease);
   }
 
-  /* Mechanical icon micro-motions on hover & expanded state */
+  /* Mechanical & physical icon micro-motions on hover & expanded state */
+  .project-link:hover .entry-icon {
+    transform: translateY(-1px);
+  }
+
   .project-link[data-icon='cog']:hover .entry-icon {
     transform: rotate(52deg);
   }
@@ -396,6 +417,25 @@ const normalizedProjects = projects.map((project, idx) => {
 
   .project-link[data-icon='wind'][aria-expanded='true'] .entry-icon {
     transform: translateX(3px);
+  }
+
+  .project-link[data-icon='rocket']:hover .entry-icon {
+    transform: translate(1.5px, -1.5px);
+  }
+
+  .project-link[data-icon='atom']:hover .entry-icon,
+  .project-link[data-icon='compass']:hover .entry-icon,
+  .project-link[data-icon='spark']:hover .entry-icon {
+    transform: rotate(20deg) scale(1.05);
+  }
+
+  .project-link[data-icon='bolt']:hover .entry-icon,
+  .project-link[data-icon='flame']:hover .entry-icon {
+    transform: translateY(-1px) scale(1.07);
+  }
+
+  .project-link[data-icon='gauge']:hover .entry-icon {
+    transform: rotate(10deg);
   }
 
   .project-desc {

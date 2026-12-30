@@ -1,8 +1,13 @@
 ---
 import Layout from '../layouts/Layout.astro';
-import { INLINE_ICON_PATHS } from '../lib/icons';
+import {
+  CURATED_ICON_COLORS,
+  DEFAULT_ICON_COLOR,
+  ENTRY_PICKER_ICONS,
+  INLINE_ICON_PATHS
+} from '../lib/icons';
 
-const pickerIcons = [
+const linkPickerIcons = [
   'none',
   'globe',
   'arrow',
@@ -13,10 +18,12 @@ const pickerIcons = [
   'book',
   'code',
   'mail',
+  'rocket',
   'spark'
 ] as const;
 
 const iconPathsJson = JSON.stringify(INLINE_ICON_PATHS);
+const defaultIconColorsJson = JSON.stringify(DEFAULT_ICON_COLOR);
 const today = new Date().toISOString().slice(0, 10);
 ---
 
@@ -85,14 +92,14 @@ const today = new Date().toISOString().slice(0, 10);
       <button type="button" id="noticeDismiss" class="inline-dismiss" aria-label="Dismiss">×</button>
     </p>
 
-    <!-- Smooth Boxless Entries Drawer -->
+    <!-- Smooth Boxless Entries Drawer (Drafts, Projects, Articles) -->
     <div id="entriesDrawer" class="smooth-drawer" data-open="false" inert>
       <div class="smooth-drawer-inner">
         <section class="drawer-content" aria-label="Saved entries">
           <p class="drawer-lead">
-            Entries &amp; local drafts <span id="modeBadge" class="muted-tag"></span>
+            Workspace <span id="modeBadge" class="muted-tag"></span>
           </p>
-          <ul id="entriesList" class="entries-list"></ul>
+          <div id="entriesGroups" class="entries-groups"></div>
         </section>
       </div>
     </div>
@@ -106,7 +113,7 @@ const today = new Date().toISOString().slice(0, 10);
           </p>
 
           <p class="settings-copy">
-            Drafts auto-save continuously in this browser. Connect a GitHub fine-grained token once (scoped to <em>aurelientrinder/portfolio</em>, Contents: Read &amp; Write on <em>main</em>) to publish directly to your live site, or install this page as a standalone desktop app from Chrome or Edge.
+            Drafts auto-save continuously in this browser. Connect a GitHub fine-grained token once (scoped to <em>aurelientrinder/portfolio</em>, Contents: Read &amp; Write on <em>main</em>) to publish articles and projects directly to your live site.
           </p>
 
           <div class="settings-fields">
@@ -158,14 +165,81 @@ const today = new Date().toISOString().slice(0, 10);
     <!-- Main Distraction-Free Document Canvas -->
     <main id="writerMain" class="settle" style="--delay: 65ms;">
       <div class="doc-header">
-        <input
-          id="postTitle"
-          type="text"
-          class="title-input"
-          placeholder="Untitled"
-          autocomplete="off"
-          aria-label="Post title"
-        />
+        <!-- Title Row with Clickable Curated Icon & Color Picker Trigger -->
+        <div class="title-row">
+          <button
+            type="button"
+            id="titleIconBtn"
+            class="title-icon-btn"
+            title="Choose icon & color"
+            aria-label="Choose icon and color"
+            aria-expanded="false"
+            aria-controls="titleIconDrawer"
+          >
+            <svg
+              id="titleIconSvg"
+              viewBox="0 0 24 24"
+              width="24"
+              height="24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+              set:html={INLINE_ICON_PATHS.doc}
+            />
+          </button>
+
+          <input
+            id="postTitle"
+            type="text"
+            class="title-input"
+            placeholder="Untitled"
+            autocomplete="off"
+            aria-label="Title"
+          />
+        </div>
+
+        <!-- Smooth Boxless Curated Icon & Color Picker -->
+        <div id="titleIconDrawer" class="smooth-drawer" data-open="false" inert>
+          <div class="smooth-drawer-inner">
+            <div class="appearance-strip">
+              <div class="appearance-row">
+                <span class="appearance-label">icon</span>
+                <div class="curated-icons" id="entryIconPicker" role="radiogroup" aria-label="Entry icon">
+                  {ENTRY_PICKER_ICONS.map((name) => (
+                    <button
+                      type="button"
+                      class={`entry-icon-choice ${name === 'doc' ? 'selected' : ''}`}
+                      data-entry-icon={name}
+                      title={name}
+                      aria-label={`${name} icon`}
+                    >
+                      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" set:html={INLINE_ICON_PATHS[name]} />
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div class="appearance-row">
+                <span class="appearance-label">color</span>
+                <div class="curated-colors" id="entryColorPicker" role="radiogroup" aria-label="Icon color">
+                  {CURATED_ICON_COLORS.map((c) => (
+                    <button
+                      type="button"
+                      class={`color-dot-choice ${c.hex === '#15803d' ? 'selected' : ''}`}
+                      data-entry-color={c.hex}
+                      title={c.label}
+                      aria-label={c.label}
+                      style={`--swatch: ${c.hex};`}
+                    ></button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
 
         <input
           id="postSummary"
@@ -173,20 +247,103 @@ const today = new Date().toISOString().slice(0, 10);
           class="summary-input"
           placeholder="Optional one-line summary…"
           autocomplete="off"
-          aria-label="Post summary"
+          aria-label="Summary or short description"
         />
 
+        <!-- Kind Switcher + Adaptive Metadata Line -->
         <div class="meta-line mono">
-          <input id="postDate" type="date" value={today} aria-label="Publish date" />
+          <div class="kind-switch" role="radiogroup" aria-label="Destination section">
+            <button type="button" id="kindArticleBtn" class="kind-btn active" aria-checked="true" role="radio">
+              Article
+            </button>
+            <span class="kind-slash" aria-hidden="true">/</span>
+            <button type="button" id="kindProjectBtn" class="kind-btn" aria-checked="false" role="radio">
+              Project
+            </button>
+          </div>
+
           <span class="dot-sep" aria-hidden="true">·</span>
-          <label class="slug-wrap">
-            <span>/writing/</span><input id="postSlug" type="text" placeholder="entry-slug" autocomplete="off" />
-          </label>
-          <span class="dot-sep" aria-hidden="true">·</span>
-          <select id="postStatus" aria-label="Post status">
-            <option value="published">published</option>
-            <option value="draft">draft</option>
-          </select>
+
+          <!-- Article-Specific Meta -->
+          <span id="articleMetaGroup" class="meta-sub">
+            <input id="postDate" type="date" value={today} aria-label="Publish date" />
+            <span class="dot-sep" aria-hidden="true">·</span>
+            <label class="slug-wrap">
+              <span>/writing/</span><input id="postSlug" type="text" placeholder="entry-slug" autocomplete="off" />
+            </label>
+            <span class="dot-sep" aria-hidden="true">·</span>
+            <select id="postStatus" aria-label="Post status">
+              <option value="published">published</option>
+              <option value="draft">draft</option>
+            </select>
+          </span>
+
+          <!-- Project-Specific Meta -->
+          <span id="projectMetaGroup" class="meta-sub" hidden>
+            <select id="projectProgressSelect" aria-label="Project state">
+              <option value="completed">completed</option>
+              <option value="in-progress">in progress</option>
+            </select>
+            <span class="dot-sep" aria-hidden="true">·</span>
+            <button
+              type="button"
+              id="projectMediaToggle"
+              class="text-action"
+              data-icon="photo"
+              aria-expanded="false"
+              aria-controls="projectMediaDrawer"
+            >
+              <svg class="act-icon" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" set:html={INLINE_ICON_PATHS.photo} />
+              <span class="act-label">Photos (<span id="projectPhotoCount">0</span>)</span>
+            </button>
+            <span class="dot-sep" aria-hidden="true">·</span>
+            <button
+              type="button"
+              id="projectLinksToggle"
+              class="text-action"
+              data-icon="link"
+              aria-expanded="false"
+              aria-controls="projectLinksDrawer"
+            >
+              <svg class="act-icon" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" set:html={INLINE_ICON_PATHS.link} />
+              <span class="act-label">Links</span>
+            </button>
+          </span>
+        </div>
+
+        <!-- Project Gallery Photos Drawer -->
+        <div id="projectMediaDrawer" class="smooth-drawer" data-open="false" inert>
+          <div class="smooth-drawer-inner">
+            <div class="inline-panel">
+              <div class="panel-inputs">
+                <input id="projectPhotoUrlInput" type="text" class="line-input" placeholder="Add photo URL (/projects/…) or upload file" />
+                <div class="panel-actions">
+                  <label class="text-action" data-icon="photo">
+                    <svg class="act-icon" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" set:html={INLINE_ICON_PATHS.photo} />
+                    <span class="act-label">Upload photo</span>
+                    <input id="projectPhotoFileInput" type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden />
+                  </label>
+                  <button type="button" id="addProjectPhotoBtn" class="text-action strong-action">
+                    <span class="act-label">Add</span>
+                  </button>
+                  <span id="projectUploadStatus" class="status-note"></span>
+                </div>
+              </div>
+              <div id="projectPhotosList" class="project-photos-list"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Project Optional Demo / GitHub Links Drawer -->
+        <div id="projectLinksDrawer" class="smooth-drawer" data-open="false" inert>
+          <div class="smooth-drawer-inner">
+            <div class="inline-panel">
+              <div class="panel-inputs">
+                <input id="projectDemoInput" type="url" class="line-input" placeholder="Live demo URL (optional)" />
+                <input id="projectGithubInput" type="url" class="line-input" placeholder="GitHub repository URL (optional)" />
+              </div>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -214,7 +371,7 @@ const today = new Date().toISOString().slice(0, 10);
             <span>link</span>
           </button>
 
-          <button type="button" class="tb-item tb-with-icon" id="openImagePopover" data-icon="photo" title="Insert image">
+          <button type="button" class="tb-item tb-with-icon" id="openImagePopover" data-icon="photo" title="Insert inline image">
             <svg class="act-icon" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" set:html={INLINE_ICON_PATHS.photo} />
             <span>image</span>
           </button>
@@ -231,7 +388,7 @@ const today = new Date().toISOString().slice(0, 10);
 
               <div class="panel-row">
                 <div class="icon-picker" id="iconPicker" role="radiogroup" aria-label="Inline icon">
-                  {pickerIcons.map((name) => (
+                  {linkPickerIcons.map((name) => (
                     <button
                       type="button"
                       class={`icon-choice ${name === 'globe' ? 'selected' : ''}`}
@@ -305,18 +462,13 @@ const today = new Date().toISOString().slice(0, 10);
         contenteditable="true"
         role="textbox"
         aria-multiline="true"
-        aria-label="Article body"
+        aria-label="Body text"
         data-placeholder="Begin writing…"
         spellcheck="true"
       ></div>
 
-      <!-- Live Reader Preview (Pixel-matched to /writing/[slug]) -->
-      <article id="previewSurface" class="preview-surface" hidden>
-        <p class="preview-meta mono" id="previewMeta"></p>
-        <h1 class="preview-title" id="previewTitle"></h1>
-        <p class="preview-summary" id="previewSummary" hidden></p>
-        <div class="prose preview-body" id="previewBody"></div>
-      </article>
+      <!-- Live Preview (adapts between Article reader & Homepage Project entry) -->
+      <article id="previewSurface" class="preview-surface" hidden></article>
 
       <!-- Quiet Word Count Line (No Divider Bar) -->
       <p class="writer-meta-bottom mono">
@@ -327,28 +479,55 @@ const today = new Date().toISOString().slice(0, 10);
   </div>
 
   <script id="iconPathsData" type="application/json" set:html={iconPathsJson} />
+  <script id="defaultIconColorsData" type="application/json" set:html={defaultIconColorsJson} />
 </Layout>
 
 <script>
+  type EntryKind = 'article' | 'project';
+
   interface PostRecord {
     slug: string;
     title: string;
     date: string;
     summary: string;
     status: 'published' | 'draft';
+    icon?: string;
+    iconColor?: string;
     content: string;
     updatedAt: string;
   }
 
+  interface ProjectRecord {
+    slug: string;
+    title: string;
+    description: string;
+    fullDescription: string;
+    content?: string;
+    image: string | string[] | null;
+    tags: string[];
+    demo: string | null;
+    github: string | null;
+    icon: string;
+    iconColor: string;
+    inProgress: boolean;
+  }
+
   interface LocalDraft {
     id: string;
+    kind: EntryKind;
     editingSlug: string | null;
     title: string;
     summary: string;
     date: string;
     slug: string;
     status: 'published' | 'draft';
+    icon: string;
+    iconColor: string;
     content: string;
+    images: string[];
+    demo: string;
+    github: string;
+    inProgress: boolean;
     savedAt: number;
   }
 
@@ -359,6 +538,9 @@ const today = new Date().toISOString().slice(0, 10);
 
   const ICON_PATHS: Record<string, string> = JSON.parse(
     document.getElementById('iconPathsData')?.textContent || '{}'
+  );
+  const DEFAULT_COLORS: Record<string, string> = JSON.parse(
+    document.getElementById('defaultIconColorsData')?.textContent || '{}'
   );
 
   const LS_LEGACY_DRAFT_KEY = 'portfolio_writer_unsaved_v1';
@@ -399,25 +581,77 @@ const today = new Date().toISOString().slice(0, 10);
     return btoa(binary);
   };
 
+  const fromBase64Utf8 = (b64: string) => {
+    const binary = atob(b64.replace(/\n/g, ''));
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+    return new TextDecoder().decode(bytes);
+  };
+
+  const paragraphsToHtml = (text: string) => {
+    const parts = (text || '')
+      .split('\n\n')
+      .map((p) => p.trim())
+      .filter(Boolean);
+    if (parts.length === 0) return '';
+    return parts.map((p) => `<p>${escapeHtml(p).replace(/\n/g, '<br>')}</p>`).join('');
+  };
+
+  const htmlToParagraphs = (html: string) =>
+    String(html || '')
+      .replace(/<\/p>\s*<p[^>]*>/gi, '\n\n')
+      .replace(/<br\s*\/?>/gi, '\n')
+      .replace(/<[^>]+>/g, '')
+      .replace(/&nbsp;/g, ' ')
+      .replace(/&amp;/g, '&')
+      .replace(/&lt;/g, '<')
+      .replace(/&gt;/g, '>')
+      .replace(/&quot;/g, '"')
+      .trim();
+
   const setDrawerOpen = (drawer: HTMLElement, open: boolean, toggleBtn?: HTMLElement | null) => {
     drawer.setAttribute('data-open', String(open));
-    if (open) {
-      drawer.removeAttribute('inert');
-    } else {
-      drawer.setAttribute('inert', '');
-    }
+    if (open) drawer.removeAttribute('inert');
+    else drawer.setAttribute('inert', '');
     toggleBtn?.setAttribute('aria-expanded', String(open));
   };
 
   const makeDraftId = () => `draft:${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
   const postDraftId = (slug: string) => `post:${slug}`;
+  const projectDraftId = (slug: string) => `project:${slug}`;
 
   const readDraftMap = (): Record<string, LocalDraft> => {
     try {
       const raw = localStorage.getItem(LS_DRAFTS_KEY);
       if (raw) {
         const parsed = JSON.parse(raw);
-        if (parsed && typeof parsed === 'object') return parsed as Record<string, LocalDraft>;
+        if (parsed && typeof parsed === 'object') {
+          const out: Record<string, LocalDraft> = {};
+          for (const [k, v] of Object.entries(parsed)) {
+            const d = v as Partial<LocalDraft>;
+            const kind: EntryKind = d.kind === 'project' ? 'project' : 'article';
+            const icon = d.icon && ICON_PATHS[d.icon] ? d.icon : kind === 'project' ? 'cog' : 'doc';
+            out[k] = {
+              id: d.id || k,
+              kind,
+              editingSlug: d.editingSlug || null,
+              title: d.title || '',
+              summary: d.summary || '',
+              date: d.date || todayIso(),
+              slug: d.slug || '',
+              status: d.status === 'draft' ? 'draft' : 'published',
+              icon,
+              iconColor: d.iconColor || DEFAULT_COLORS[icon] || '#111111',
+              content: d.content || '',
+              images: Array.isArray(d.images) ? d.images : [],
+              demo: d.demo || '',
+              github: d.github || '',
+              inProgress: Boolean(d.inProgress),
+              savedAt: d.savedAt || Date.now()
+            };
+          }
+          return out;
+        }
       }
     } catch {
       // ignore corrupted storage
@@ -444,17 +678,24 @@ const today = new Date().toISOString().slice(0, 10);
         if (!map[id]) {
           map[id] = {
             id,
+            kind: 'article',
             editingSlug: d.editingSlug || null,
             title: d.title || '',
             summary: d.summary || '',
             date: d.date || todayIso(),
             slug: d.slug || '',
             status: d.status === 'draft' ? 'draft' : 'published',
+            icon: 'doc',
+            iconColor: DEFAULT_COLORS.doc || '#15803d',
             content: d.content || '',
+            images: [],
+            demo: '',
+            github: '',
+            inProgress: false,
             savedAt: d.savedAt || Date.now()
           };
           writeDraftMap(map);
-          localStorage.setItem(LS_ACTIVE_KEY, JSON.stringify({ id, editingSlug: d.editingSlug || null }));
+          localStorage.setItem(LS_ACTIVE_KEY, JSON.stringify({ id, kind: 'article', editingSlug: d.editingSlug || null }));
         }
       }
       localStorage.removeItem(LS_LEGACY_DRAFT_KEY);
@@ -463,7 +704,6 @@ const today = new Date().toISOString().slice(0, 10);
     }
   };
 
-  // Register lightweight network-first service worker so /write is installable as a standalone app
   if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')) {
     window.addEventListener('load', () => {
       navigator.serviceWorker.register('/write-sw.js', { scope: '/write' }).catch(() => {});
@@ -473,11 +713,11 @@ const today = new Date().toISOString().slice(0, 10);
   document.addEventListener('DOMContentLoaded', async () => {
     migrateLegacyDraft();
 
-    // Elements
+    // Header & drawers
     const entriesToggle = document.getElementById('entriesToggle') as HTMLButtonElement;
     const entriesCount = document.getElementById('entriesCount') as HTMLSpanElement;
     const entriesDrawer = document.getElementById('entriesDrawer') as HTMLElement;
-    const entriesList = document.getElementById('entriesList') as HTMLUListElement;
+    const entriesGroups = document.getElementById('entriesGroups') as HTMLDivElement;
     const modeBadge = document.getElementById('modeBadge') as HTMLSpanElement;
 
     const settingsToggle = document.getElementById('settingsToggle') as HTMLButtonElement;
@@ -505,22 +745,48 @@ const today = new Date().toISOString().slice(0, 10);
     const noticeLink = document.getElementById('noticeLink') as HTMLAnchorElement;
     const noticeDismiss = document.getElementById('noticeDismiss') as HTMLButtonElement;
 
+    // Title icon & color picker
+    const titleIconBtn = document.getElementById('titleIconBtn') as HTMLButtonElement;
+    const titleIconSvg = document.getElementById('titleIconSvg') as unknown as SVGSVGElement;
+    const titleIconDrawer = document.getElementById('titleIconDrawer') as HTMLElement;
+    const entryIconPicker = document.getElementById('entryIconPicker') as HTMLElement;
+    const entryColorPicker = document.getElementById('entryColorPicker') as HTMLElement;
+
+    // Document metadata & kind switcher
     const postTitle = document.getElementById('postTitle') as HTMLInputElement;
     const postSummary = document.getElementById('postSummary') as HTMLInputElement;
+    const kindArticleBtn = document.getElementById('kindArticleBtn') as HTMLButtonElement;
+    const kindProjectBtn = document.getElementById('kindProjectBtn') as HTMLButtonElement;
+    const articleMetaGroup = document.getElementById('articleMetaGroup') as HTMLElement;
+    const projectMetaGroup = document.getElementById('projectMetaGroup') as HTMLElement;
+
     const postDate = document.getElementById('postDate') as HTMLInputElement;
     const postSlug = document.getElementById('postSlug') as HTMLInputElement;
     const postStatus = document.getElementById('postStatus') as HTMLSelectElement;
 
+    // Project-specific controls
+    const projectProgressSelect = document.getElementById('projectProgressSelect') as HTMLSelectElement;
+    const projectMediaToggle = document.getElementById('projectMediaToggle') as HTMLButtonElement;
+    const projectMediaDrawer = document.getElementById('projectMediaDrawer') as HTMLElement;
+    const projectPhotoCount = document.getElementById('projectPhotoCount') as HTMLSpanElement;
+    const projectPhotoUrlInput = document.getElementById('projectPhotoUrlInput') as HTMLInputElement;
+    const projectPhotoFileInput = document.getElementById('projectPhotoFileInput') as HTMLInputElement;
+    const addProjectPhotoBtn = document.getElementById('addProjectPhotoBtn') as HTMLButtonElement;
+    const projectUploadStatus = document.getElementById('projectUploadStatus') as HTMLSpanElement;
+    const projectPhotosList = document.getElementById('projectPhotosList') as HTMLDivElement;
+
+    const projectLinksToggle = document.getElementById('projectLinksToggle') as HTMLButtonElement;
+    const projectLinksDrawer = document.getElementById('projectLinksDrawer') as HTMLElement;
+    const projectDemoInput = document.getElementById('projectDemoInput') as HTMLInputElement;
+    const projectGithubInput = document.getElementById('projectGithubInput') as HTMLInputElement;
+
+    // Editor & preview
     const toolbarWrap = document.getElementById('toolbarWrap') as HTMLElement;
     const editorSurface = document.getElementById('editorSurface') as HTMLDivElement;
     const previewSurface = document.getElementById('previewSurface') as HTMLElement;
-    const previewMeta = document.getElementById('previewMeta') as HTMLElement;
-    const previewTitle = document.getElementById('previewTitle') as HTMLElement;
-    const previewSummary = document.getElementById('previewSummary') as HTMLElement;
-    const previewBody = document.getElementById('previewBody') as HTMLElement;
     const wordCount = document.getElementById('wordCount') as HTMLSpanElement;
 
-    // Inline Popover Drawers
+    // Link & inline image popovers
     const openLinkPopover = document.getElementById('openLinkPopover') as HTMLButtonElement;
     const linkDrawer = document.getElementById('linkDrawer') as HTMLElement;
     const linkUrlInput = document.getElementById('linkUrlInput') as HTMLInputElement;
@@ -546,29 +812,31 @@ const today = new Date().toISOString().slice(0, 10);
       deferredInstallPrompt = e as BeforeInstallPromptEvent;
       installAppBtn.hidden = false;
     });
-
     window.addEventListener('appinstalled', () => {
       deferredInstallPrompt = null;
       installAppBtn.hidden = true;
-      showNotice('Write app installed — you can now open it directly from your desktop or taskbar.');
+      showNotice('Write app installed — you can open it directly from your desktop or taskbar.');
     });
-
     installAppBtn.addEventListener('click', async () => {
       if (!deferredInstallPrompt) return;
       await deferredInstallPrompt.prompt();
       const choice = await deferredInstallPrompt.userChoice;
-      if (choice.outcome === 'accepted') {
-        installAppBtn.hidden = true;
-      }
+      if (choice.outcome === 'accepted') installAppBtn.hidden = true;
       deferredInstallPrompt = null;
     });
 
-    // State
+    // Application state
     let localApiAvailable = false;
     let posts: PostRecord[] = [];
+    let projects: ProjectRecord[] = [];
+    let activeKind: EntryKind = 'article';
     let editingSlug: string | null = null;
     let activeDraftId: string = makeDraftId();
     let slugManuallyEdited = false;
+    let appearanceManuallyCustomized = false;
+    let selectedEntryIcon = 'doc';
+    let selectedEntryColor = DEFAULT_COLORS.doc || '#15803d';
+    let projectImages: string[] = [];
     let isPreviewMode = false;
     let savedRange: Range | null = null;
     let selectedLinkIcon = 'globe';
@@ -595,7 +863,6 @@ const today = new Date().toISOString().slice(0, 10);
       ghTokenInput.value = cfg.token;
       ghStateBadge.textContent = cfg.token ? `· connected (${cfg.repo})` : '· not connected';
     };
-
     syncGhUi();
 
     const showNotice = (message: string, link?: { label: string; href: string; external?: boolean }) => {
@@ -611,10 +878,95 @@ const today = new Date().toISOString().slice(0, 10);
       }
       noticeBar.hidden = false;
     };
+    noticeDismiss.addEventListener('click', () => { noticeBar.hidden = true; });
 
-    noticeDismiss.addEventListener('click', () => {
-      noticeBar.hidden = true;
-    });
+    // Sync title icon & curated pickers UI
+    const syncAppearanceUi = () => {
+      const pathMarkup = ICON_PATHS[selectedEntryIcon] || ICON_PATHS.doc || '';
+      titleIconSvg.innerHTML = pathMarkup;
+      titleIconBtn.style.setProperty('--picker-color', selectedEntryColor);
+      titleIconBtn.setAttribute('data-icon', selectedEntryIcon);
+      entryIconPicker.style.setProperty('--picker-color', selectedEntryColor);
+
+      entryIconPicker.querySelectorAll<HTMLButtonElement>('[data-entry-icon]').forEach((btn) => {
+        btn.classList.toggle('selected', btn.dataset.entryIcon === selectedEntryIcon);
+      });
+      entryColorPicker.querySelectorAll<HTMLButtonElement>('[data-entry-color]').forEach((btn) => {
+        btn.classList.toggle('selected', (btn.dataset.entryColor || '').toLowerCase() === selectedEntryColor.toLowerCase());
+      });
+    };
+
+    const renderProjectPhotosList = () => {
+      projectPhotoCount.textContent = String(projectImages.length);
+      if (projectImages.length === 0) {
+        projectPhotosList.innerHTML = '<p class="empty-photos">No gallery photos added yet.</p>';
+        return;
+      }
+      projectPhotosList.innerHTML = projectImages
+        .map(
+          (src, idx) => `
+          <div class="photo-thumb-item">
+            <img src="${escapeHtml(src)}" alt="Project photo ${idx + 1}" />
+            <div class="photo-thumb-meta">
+              <span class="photo-src mono">${escapeHtml(src.length > 44 ? `…${src.slice(-41)}` : src)}</span>
+              <button type="button" class="entry-delete" data-remove-photo="${idx}">remove</button>
+            </div>
+          </div>
+        `
+        )
+        .join('');
+
+      projectPhotosList.querySelectorAll<HTMLButtonElement>('[data-remove-photo]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const idx = parseInt(btn.dataset.removePhoto || '-1', 10);
+          if (idx >= 0 && idx < projectImages.length) {
+            projectImages.splice(idx, 1);
+            renderProjectPhotosList();
+            persistDraftLocally();
+            if (isPreviewMode) syncPreview();
+          }
+        });
+      });
+    };
+
+    const updatePublishButtonLabel = () => {
+      if (activeKind === 'project') {
+        publishLabel.textContent = editingSlug ? 'Update project' : 'Publish project';
+      } else if (postStatus.value === 'draft') {
+        publishLabel.textContent = 'Save draft';
+      } else if (editingSlug) {
+        publishLabel.textContent = 'Update';
+      } else {
+        publishLabel.textContent = 'Publish';
+      }
+    };
+
+    const syncKindUi = () => {
+      const isProject = activeKind === 'project';
+      kindArticleBtn.classList.toggle('active', !isProject);
+      kindArticleBtn.setAttribute('aria-checked', String(!isProject));
+      kindProjectBtn.classList.toggle('active', isProject);
+      kindProjectBtn.setAttribute('aria-checked', String(isProject));
+
+      articleMetaGroup.hidden = isProject;
+      projectMetaGroup.hidden = !isProject;
+
+      if (!isProject) {
+        setDrawerOpen(projectMediaDrawer, false, projectMediaToggle);
+        setDrawerOpen(projectLinksDrawer, false, projectLinksToggle);
+      }
+
+      postTitle.placeholder = isProject ? 'Project title' : 'Untitled';
+      postSummary.placeholder = isProject
+        ? 'Short one-sentence description shown on the homepage…'
+        : 'Optional one-line summary…';
+      editorSurface.dataset.placeholder = isProject
+        ? 'Write the expanded project story (or leave empty if in progress)…'
+        : 'Begin writing…';
+
+      updatePublishButtonLabel();
+      renderProjectPhotosList();
+    };
 
     const getCleanHtml = () => {
       const clone = editorSurface.cloneNode(true) as HTMLDivElement;
@@ -649,7 +1001,15 @@ const today = new Date().toISOString().slice(0, 10);
     const hasMeaningfulContent = () => {
       const text = (editorSurface.textContent || '').trim();
       const hasMedia = Boolean(editorSurface.querySelector('img, hr'));
-      return Boolean(postTitle.value.trim() || postSummary.value.trim() || text || hasMedia);
+      return Boolean(
+        postTitle.value.trim() ||
+        postSummary.value.trim() ||
+        text ||
+        hasMedia ||
+        projectImages.length > 0 ||
+        projectDemoInput.value.trim() ||
+        projectGithubInput.value.trim()
+      );
     };
 
     const updateWordCount = () => {
@@ -661,7 +1021,7 @@ const today = new Date().toISOString().slice(0, 10);
 
     const saveActivePointer = () => {
       try {
-        localStorage.setItem(LS_ACTIVE_KEY, JSON.stringify({ id: activeDraftId, editingSlug }));
+        localStorage.setItem(LS_ACTIVE_KEY, JSON.stringify({ id: activeDraftId, kind: activeKind, editingSlug }));
       } catch {
         // ignore
       }
@@ -673,7 +1033,25 @@ const today = new Date().toISOString().slice(0, 10);
       (postDate.value || todayIso()) === (post.date || todayIso()) &&
       (postSlug.value.trim() || post.slug) === post.slug &&
       postStatus.value === (post.status || 'published') &&
+      selectedEntryIcon === (post.icon || 'doc') &&
+      selectedEntryColor.toLowerCase() === (post.iconColor || DEFAULT_COLORS[post.icon || 'doc'] || '#15803d').toLowerCase() &&
       cleanHtml === (post.content || '').trim();
+
+    const matchesPublishedProject = (proj: ProjectRecord, cleanHtml: string) => {
+      const existingImages = Array.isArray(proj.image) ? proj.image : proj.image ? [proj.image] : [];
+      const existingBody = (proj.content || paragraphsToHtml(proj.fullDescription || '')).trim();
+      return (
+        postTitle.value.trim() === proj.title.trim() &&
+        postSummary.value.trim() === (proj.description || '').trim() &&
+        selectedEntryIcon === (proj.icon || 'cog') &&
+        selectedEntryColor.toLowerCase() === (proj.iconColor || DEFAULT_COLORS[proj.icon || 'cog'] || '#b45309').toLowerCase() &&
+        (projectProgressSelect.value === 'in-progress') === Boolean(proj.inProgress) &&
+        projectDemoInput.value.trim() === (proj.demo || '') &&
+        projectGithubInput.value.trim() === (proj.github || '') &&
+        JSON.stringify(projectImages) === JSON.stringify(existingImages) &&
+        cleanHtml === existingBody
+      );
+    };
 
     const persistDraftLocally = (opts: { silent?: boolean } = {}) => {
       const { silent = false } = opts;
@@ -690,7 +1068,7 @@ const today = new Date().toISOString().slice(0, 10);
         return;
       }
 
-      if (editingSlug) {
+      if (editingSlug && activeKind === 'article') {
         const published = posts.find((p) => p.slug === editingSlug);
         if (published && matchesPublishedPost(published, cleanHtml)) {
           if (map[activeDraftId]) {
@@ -707,16 +1085,40 @@ const today = new Date().toISOString().slice(0, 10);
         }
       }
 
+      if (editingSlug && activeKind === 'project') {
+        const existingProj = projects.find((p) => p.slug === editingSlug);
+        if (existingProj && matchesPublishedProject(existingProj, cleanHtml)) {
+          if (map[activeDraftId]) {
+            delete map[activeDraftId];
+            writeDraftMap(map);
+            renderEntriesList();
+          }
+          saveActivePointer();
+          if (!silent) {
+            saveStatus.textContent = 'Synced';
+            saveStatus.title = 'Matches published project';
+          }
+          return;
+        }
+      }
+
       const now = Date.now();
       map[activeDraftId] = {
         id: activeDraftId,
+        kind: activeKind,
         editingSlug,
         title: postTitle.value,
         summary: postSummary.value,
         date: postDate.value || todayIso(),
         slug: postSlug.value,
         status: postStatus.value === 'draft' ? 'draft' : 'published',
+        icon: selectedEntryIcon,
+        iconColor: selectedEntryColor,
         content: cleanHtml,
+        images: [...projectImages],
+        demo: projectDemoInput.value.trim(),
+        github: projectGithubInput.value.trim(),
+        inProgress: projectProgressSelect.value === 'in-progress',
         savedAt: now
       };
       writeDraftMap(map);
@@ -737,16 +1139,6 @@ const today = new Date().toISOString().slice(0, 10);
       }
     };
 
-    const updatePublishButtonLabel = () => {
-      if (postStatus.value === 'draft') {
-        publishLabel.textContent = 'Save draft';
-      } else if (editingSlug) {
-        publishLabel.textContent = 'Update';
-      } else {
-        publishLabel.textContent = 'Publish';
-      }
-    };
-
     const lockInlineIconEditability = () => {
       editorSurface.querySelectorAll('a.ilink svg, a.ilink .ilink-ext').forEach((el) => {
         el.setAttribute('contenteditable', 'false');
@@ -755,18 +1147,29 @@ const today = new Date().toISOString().slice(0, 10);
 
     const loadDraftIntoEditor = (draft: LocalDraft, statusMessage = 'Draft restored') => {
       activeDraftId = draft.id;
+      activeKind = draft.kind;
       editingSlug = draft.editingSlug;
       slugManuallyEdited = Boolean(draft.slug || draft.editingSlug);
+      appearanceManuallyCustomized = true;
+
+      selectedEntryIcon = draft.icon && ICON_PATHS[draft.icon] ? draft.icon : activeKind === 'project' ? 'cog' : 'doc';
+      selectedEntryColor = draft.iconColor || DEFAULT_COLORS[selectedEntryIcon] || '#111111';
+
       postTitle.value = draft.title || '';
       postSummary.value = draft.summary || '';
       postDate.value = draft.date || todayIso();
       postSlug.value = draft.slug || '';
       postStatus.value = draft.status || 'published';
+      projectImages = Array.isArray(draft.images) ? [...draft.images] : [];
+      projectDemoInput.value = draft.demo || '';
+      projectGithubInput.value = draft.github || '';
+      projectProgressSelect.value = draft.inProgress ? 'in-progress' : 'completed';
       editorSurface.innerHTML = draft.content || '';
       lockInlineIconEditability();
 
+      syncAppearanceUi();
+      syncKindUi();
       updateWordCount();
-      updatePublishButtonLabel();
       saveActivePointer();
 
       const clock = formatClock(draft.savedAt);
@@ -774,8 +1177,16 @@ const today = new Date().toISOString().slice(0, 10);
       saveStatus.title = clock ? `Auto-saved locally at ${clock}` : '';
 
       const url = new URL(window.location.href);
-      if (editingSlug) url.searchParams.set('slug', editingSlug);
-      else url.searchParams.delete('slug');
+      if (editingSlug && activeKind === 'article') {
+        url.searchParams.set('slug', editingSlug);
+        url.searchParams.delete('project');
+      } else if (editingSlug && activeKind === 'project') {
+        url.searchParams.set('project', editingSlug);
+        url.searchParams.delete('slug');
+      } else {
+        url.searchParams.delete('slug');
+        url.searchParams.delete('project');
+      }
       window.history.replaceState({}, '', url);
 
       if (isPreviewMode) syncPreview();
@@ -789,52 +1200,119 @@ const today = new Date().toISOString().slice(0, 10);
         return;
       }
 
+      activeKind = 'article';
       editingSlug = post.slug;
       activeDraftId = postDraftId(post.slug);
       slugManuallyEdited = true;
+      appearanceManuallyCustomized = true;
+
+      selectedEntryIcon = post.icon && ICON_PATHS[post.icon] ? post.icon : 'doc';
+      selectedEntryColor = post.iconColor || DEFAULT_COLORS[selectedEntryIcon] || '#15803d';
+
       postTitle.value = post.title;
       postSummary.value = post.summary || '';
       postDate.value = post.date || todayIso();
       postSlug.value = post.slug;
       postStatus.value = post.status || 'published';
+      projectImages = [];
+      projectDemoInput.value = '';
+      projectGithubInput.value = '';
+      projectProgressSelect.value = 'completed';
       editorSurface.innerHTML = post.content || '<p><br></p>';
       lockInlineIconEditability();
 
+      syncAppearanceUi();
+      syncKindUi();
       updateWordCount();
-      updatePublishButtonLabel();
       saveActivePointer();
       saveStatus.textContent = '';
       saveStatus.title = '';
 
       const url = new URL(window.location.href);
       url.searchParams.set('slug', post.slug);
+      url.searchParams.delete('project');
       window.history.replaceState({}, '', url);
 
       if (isPreviewMode) syncPreview();
       renderEntriesList();
     };
 
-    const resetToNewPost = (opts: { preserveCurrent?: boolean } = {}) => {
+    const loadProjectIntoEditor = (proj: ProjectRecord, opts: { ignoreLocalDraft?: boolean } = {}) => {
+      const localOverride = !opts.ignoreLocalDraft ? readDraftMap()[projectDraftId(proj.slug)] : undefined;
+      if (localOverride) {
+        loadDraftIntoEditor(localOverride, 'Auto-saved edits');
+        return;
+      }
+
+      activeKind = 'project';
+      editingSlug = proj.slug;
+      activeDraftId = projectDraftId(proj.slug);
+      slugManuallyEdited = true;
+      appearanceManuallyCustomized = true;
+
+      selectedEntryIcon = proj.icon && ICON_PATHS[proj.icon] ? proj.icon : 'cog';
+      selectedEntryColor = proj.iconColor || DEFAULT_COLORS[selectedEntryIcon] || '#b45309';
+
+      postTitle.value = proj.title;
+      postSummary.value = proj.description || '';
+      postSlug.value = proj.slug;
+      projectImages = Array.isArray(proj.image) ? [...proj.image] : proj.image ? [proj.image] : [];
+      projectDemoInput.value = proj.demo || '';
+      projectGithubInput.value = proj.github || '';
+      projectProgressSelect.value = proj.inProgress ? 'in-progress' : 'completed';
+      editorSurface.innerHTML = proj.content || paragraphsToHtml(proj.fullDescription || '');
+      lockInlineIconEditability();
+
+      syncAppearanceUi();
+      syncKindUi();
+      updateWordCount();
+      saveActivePointer();
+      saveStatus.textContent = '';
+      saveStatus.title = '';
+
+      const url = new URL(window.location.href);
+      url.searchParams.set('project', proj.slug);
+      url.searchParams.delete('slug');
+      window.history.replaceState({}, '', url);
+
+      if (isPreviewMode) syncPreview();
+      renderEntriesList();
+    };
+
+    const resetToNewEntry = (opts: { preserveCurrent?: boolean; kind?: EntryKind } = {}) => {
       if (opts.preserveCurrent !== false) {
         persistDraftLocally({ silent: true });
       }
+      activeKind = opts.kind || activeKind;
       editingSlug = null;
       activeDraftId = makeDraftId();
       slugManuallyEdited = false;
+      appearanceManuallyCustomized = false;
+
+      selectedEntryIcon = activeKind === 'project' ? 'cog' : 'doc';
+      selectedEntryColor = DEFAULT_COLORS[selectedEntryIcon] || '#111111';
+
       postTitle.value = '';
       postSummary.value = '';
       postDate.value = todayIso();
       postSlug.value = '';
       postStatus.value = 'published';
+      projectImages = [];
+      projectDemoInput.value = '';
+      projectGithubInput.value = '';
+      projectProgressSelect.value = 'completed';
       editorSurface.innerHTML = '';
+
+      syncAppearanceUi();
+      syncKindUi();
       saveActivePointer();
       updateWordCount();
-      updatePublishButtonLabel();
       saveStatus.textContent = '';
       saveStatus.title = '';
 
       const url = new URL(window.location.href);
       url.searchParams.delete('slug');
+      url.searchParams.delete('project');
       window.history.replaceState({}, '', url);
 
       if (isPreviewMode) togglePreview(false);
@@ -848,60 +1326,124 @@ const today = new Date().toISOString().slice(0, 10);
         .filter((d) => !d.editingSlug)
         .sort((a, b) => b.savedAt - a.savedAt);
 
-      const totalCount = standaloneDrafts.length + posts.length;
+      const totalCount = standaloneDrafts.length + projects.length + posts.length;
       entriesCount.textContent = String(totalCount);
 
       if (totalCount === 0) {
-        entriesList.innerHTML = '<li class="entries-empty">No saved entries or drafts yet.</li>';
+        entriesGroups.innerHTML = '<p class="entries-empty">No entries or drafts yet.</p>';
         return;
       }
 
-      const draftRows = standaloneDrafts.map((d) => {
-        const displayTitle = d.title.trim() || 'Untitled draft';
-        const isActive = d.id === activeDraftId;
-        return `
-          <li class="entry-row ${isActive ? 'active' : ''}">
-            <span class="entry-date mono">${escapeHtml(d.date || todayIso())}</span>
-            <div class="entry-body">
-              <button type="button" class="entry-open" data-open-draft="${escapeHtml(d.id)}" data-icon="pen">
-                <svg class="entry-doc-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON_PATHS.pen || ''}</svg>
-                <span class="entry-title">${escapeHtml(displayTitle)}</span>
-              </button>
-              <span class="muted-tag">(local draft)</span>
-            </div>
-            <div class="entry-actions">
-              <button type="button" class="entry-delete" data-discard-draft="${escapeHtml(d.id)}" aria-label="Discard ${escapeHtml(displayTitle)}">discard</button>
-            </div>
-          </li>
-        `;
-      });
+      const sections: string[] = [];
 
-      const publishedRows = posts.map((p) => {
-        const hasEdits = Boolean(draftMap[postDraftId(p.slug)]);
-        const isActive = p.slug === editingSlug;
-        return `
-          <li class="entry-row ${isActive ? 'active' : ''}">
-            <span class="entry-date mono">${escapeHtml(p.date)}</span>
-            <div class="entry-body">
-              <button type="button" class="entry-open" data-open-slug="${escapeHtml(p.slug)}" data-icon="doc">
-                <svg class="entry-doc-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON_PATHS.doc || ''}</svg>
-                <span class="entry-title">${escapeHtml(p.title)}</span>
-              </button>
-              ${p.status === 'draft' ? '<span class="muted-tag">(draft)</span>' : ''}
-              ${hasEdits ? '<span class="muted-tag">(edited)</span>' : ''}
-            </div>
-            <div class="entry-actions">
-              ${hasEdits ? `<button type="button" class="entry-delete" data-revert-slug="${escapeHtml(p.slug)}">revert</button>` : ''}
-              ${p.status === 'published' ? `<a href="/writing/${encodeURIComponent(p.slug)}" class="entry-link">view ↗</a>` : ''}
-              <button type="button" class="entry-delete" data-delete-slug="${escapeHtml(p.slug)}" aria-label="Delete ${escapeHtml(p.title)}">delete</button>
-            </div>
-          </li>
-        `;
-      });
+      if (standaloneDrafts.length > 0) {
+        sections.push(`
+          <div class="entries-section">
+            <p class="entries-subhead">Local drafts</p>
+            <ul class="entries-list">
+              ${standaloneDrafts
+                .map((d) => {
+                  const displayTitle = d.title.trim() || (d.kind === 'project' ? 'Untitled project' : 'Untitled draft');
+                  const isActive = d.id === activeDraftId;
+                  const svgInner = ICON_PATHS[d.icon] || ICON_PATHS.pen || '';
+                  return `
+                    <li class="entry-row ${isActive ? 'active' : ''}">
+                      <span class="entry-date mono">${escapeHtml(d.kind === 'project' ? 'project' : d.date || todayIso())}</span>
+                      <div class="entry-body">
+                        <button type="button" class="entry-open" data-open-draft="${escapeHtml(d.id)}" style="--icon-color: ${escapeHtml(d.iconColor)};">
+                          <svg class="entry-doc-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${svgInner}</svg>
+                          <span class="entry-title">${escapeHtml(displayTitle)}</span>
+                        </button>
+                        <span class="muted-tag">(${d.kind === 'project' ? 'project draft' : 'local draft'})</span>
+                      </div>
+                      <div class="entry-actions">
+                        <button type="button" class="entry-delete" data-discard-draft="${escapeHtml(d.id)}">discard</button>
+                      </div>
+                    </li>
+                  `;
+                })
+                .join('')}
+            </ul>
+          </div>
+        `);
+      }
 
-      entriesList.innerHTML = [...draftRows, ...publishedRows].join('');
+      if (projects.length > 0) {
+        sections.push(`
+          <div class="entries-section">
+            <p class="entries-subhead">Projects</p>
+            <ul class="entries-list">
+              ${projects
+                .map((p) => {
+                  const hasEdits = Boolean(draftMap[projectDraftId(p.slug)]);
+                  const isActive = activeKind === 'project' && p.slug === editingSlug;
+                  const svgInner = ICON_PATHS[p.icon] || ICON_PATHS.cog || '';
+                  const color = p.iconColor || DEFAULT_COLORS[p.icon] || '#b45309';
+                  return `
+                    <li class="entry-row ${isActive ? 'active' : ''}">
+                      <span class="entry-date mono">project</span>
+                      <div class="entry-body">
+                        <button type="button" class="entry-open" data-open-project="${escapeHtml(p.slug)}" style="--icon-color: ${escapeHtml(color)};">
+                          <svg class="entry-doc-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${svgInner}</svg>
+                          <span class="entry-title">${escapeHtml(p.title)}</span>
+                        </button>
+                        ${p.inProgress ? '<span class="muted-tag">(in progress)</span>' : ''}
+                        ${hasEdits ? '<span class="muted-tag">(edited)</span>' : ''}
+                      </div>
+                      <div class="entry-actions">
+                        ${hasEdits ? `<button type="button" class="entry-delete" data-revert-project="${escapeHtml(p.slug)}">revert</button>` : ''}
+                        <a href="/#projects" class="entry-link">view ↗</a>
+                        <button type="button" class="entry-delete" data-delete-project="${escapeHtml(p.slug)}">delete</button>
+                      </div>
+                    </li>
+                  `;
+                })
+                .join('')}
+            </ul>
+          </div>
+        `);
+      }
 
-      entriesList.querySelectorAll<HTMLButtonElement>('[data-open-draft]').forEach((btn) => {
+      if (posts.length > 0) {
+        sections.push(`
+          <div class="entries-section">
+            <p class="entries-subhead">Articles</p>
+            <ul class="entries-list">
+              ${posts
+                .map((p) => {
+                  const hasEdits = Boolean(draftMap[postDraftId(p.slug)]);
+                  const isActive = activeKind === 'article' && p.slug === editingSlug;
+                  const iconKey = p.icon && ICON_PATHS[p.icon] ? p.icon : 'doc';
+                  const color = p.iconColor || DEFAULT_COLORS[iconKey] || '#15803d';
+                  return `
+                    <li class="entry-row ${isActive ? 'active' : ''}">
+                      <span class="entry-date mono">${escapeHtml(p.date)}</span>
+                      <div class="entry-body">
+                        <button type="button" class="entry-open" data-open-slug="${escapeHtml(p.slug)}" style="--icon-color: ${escapeHtml(color)};">
+                          <svg class="entry-doc-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON_PATHS[iconKey] || ''}</svg>
+                          <span class="entry-title">${escapeHtml(p.title)}</span>
+                        </button>
+                        ${p.status === 'draft' ? '<span class="muted-tag">(draft)</span>' : ''}
+                        ${hasEdits ? '<span class="muted-tag">(edited)</span>' : ''}
+                      </div>
+                      <div class="entry-actions">
+                        ${hasEdits ? `<button type="button" class="entry-delete" data-revert-slug="${escapeHtml(p.slug)}">revert</button>` : ''}
+                        ${p.status === 'published' ? `<a href="/writing/${encodeURIComponent(p.slug)}" class="entry-link">view ↗</a>` : ''}
+                        <button type="button" class="entry-delete" data-delete-slug="${escapeHtml(p.slug)}">delete</button>
+                      </div>
+                    </li>
+                  `;
+                })
+                .join('')}
+            </ul>
+          </div>
+        `);
+      }
+
+      entriesGroups.innerHTML = sections.join('');
+
+      // Wire events
+      entriesGroups.querySelectorAll<HTMLButtonElement>('[data-open-draft]').forEach((btn) => {
         btn.addEventListener('click', () => {
           persistDraftLocally({ silent: true });
           const draft = readDraftMap()[btn.dataset.openDraft || ''];
@@ -912,30 +1454,38 @@ const today = new Date().toISOString().slice(0, 10);
         });
       });
 
-      entriesList.querySelectorAll<HTMLButtonElement>('[data-discard-draft]').forEach((btn) => {
+      entriesGroups.querySelectorAll<HTMLButtonElement>('[data-discard-draft]').forEach((btn) => {
         btn.addEventListener('click', () => {
           const id = btn.dataset.discardDraft;
           if (!id) return;
           if (!window.confirm('Discard this local draft? This cannot be undone.')) return;
           removeDraftById(id);
-          if (activeDraftId === id) {
-            resetToNewPost({ preserveCurrent: false });
-          } else {
-            renderEntriesList();
-          }
+          if (activeDraftId === id) resetToNewEntry({ preserveCurrent: false });
+          else renderEntriesList();
           showNotice('Discarded local draft.');
         });
       });
 
-      entriesList.querySelectorAll<HTMLButtonElement>('[data-revert-slug]').forEach((btn) => {
+      entriesGroups.querySelectorAll<HTMLButtonElement>('[data-open-project]').forEach((btn) => {
         btn.addEventListener('click', () => {
-          const slug = btn.dataset.revertSlug;
+          persistDraftLocally({ silent: true });
+          const found = projects.find((p) => p.slug === btn.dataset.openProject);
+          if (found) {
+            loadProjectIntoEditor(found);
+            setDrawerOpen(entriesDrawer, false, entriesToggle);
+          }
+        });
+      });
+
+      entriesGroups.querySelectorAll<HTMLButtonElement>('[data-revert-project]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const slug = btn.dataset.revertProject;
           if (!slug) return;
-          if (!window.confirm(`Discard local unsaved edits to "${slug}"?`)) return;
-          removeDraftById(postDraftId(slug));
-          const found = posts.find((p) => p.slug === slug);
-          if (found && editingSlug === slug) {
-            loadPostIntoEditor(found, { ignoreLocalDraft: true });
+          if (!window.confirm(`Discard local edits to project "${slug}"?`)) return;
+          removeDraftById(projectDraftId(slug));
+          const found = projects.find((p) => p.slug === slug);
+          if (found && activeKind === 'project' && editingSlug === slug) {
+            loadProjectIntoEditor(found, { ignoreLocalDraft: true });
           } else {
             renderEntriesList();
           }
@@ -943,7 +1493,16 @@ const today = new Date().toISOString().slice(0, 10);
         });
       });
 
-      entriesList.querySelectorAll<HTMLButtonElement>('[data-open-slug]').forEach((btn) => {
+      entriesGroups.querySelectorAll<HTMLButtonElement>('[data-delete-project]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const slug = btn.dataset.deleteProject;
+          if (!slug) return;
+          if (!window.confirm(`Delete project "${slug}"? This cannot be undone.`)) return;
+          await deleteProject(slug);
+        });
+      });
+
+      entriesGroups.querySelectorAll<HTMLButtonElement>('[data-open-slug]').forEach((btn) => {
         btn.addEventListener('click', () => {
           persistDraftLocally({ silent: true });
           const found = posts.find((p) => p.slug === btn.dataset.openSlug);
@@ -954,27 +1513,50 @@ const today = new Date().toISOString().slice(0, 10);
         });
       });
 
-      entriesList.querySelectorAll<HTMLButtonElement>('[data-delete-slug]').forEach((btn) => {
+      entriesGroups.querySelectorAll<HTMLButtonElement>('[data-revert-slug]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const slug = btn.dataset.revertSlug;
+          if (!slug) return;
+          if (!window.confirm(`Discard local unsaved edits to "${slug}"?`)) return;
+          removeDraftById(postDraftId(slug));
+          const found = posts.find((p) => p.slug === slug);
+          if (found && activeKind === 'article' && editingSlug === slug) {
+            loadPostIntoEditor(found, { ignoreLocalDraft: true });
+          } else {
+            renderEntriesList();
+          }
+          showNotice(`Reverted local edits to "${slug}".`);
+        });
+      });
+
+      entriesGroups.querySelectorAll<HTMLButtonElement>('[data-delete-slug]').forEach((btn) => {
         btn.addEventListener('click', async () => {
           const slug = btn.dataset.deleteSlug;
           if (!slug) return;
-          if (!window.confirm(`Delete "${slug}"? This cannot be undone.`)) return;
+          if (!window.confirm(`Delete article "${slug}"? This cannot be undone.`)) return;
           await deletePost(slug);
         });
       });
     };
 
-    const initializePosts = async () => {
+    const initializeWorkspace = async () => {
       if (import.meta.env.DEV) {
         try {
           const statusRes = await fetch('/__writer/status', { cache: 'no-store' });
           if (statusRes.ok) {
             localApiAvailable = true;
             modeBadge.textContent = '· local dev';
-            const listRes = await fetch('/__writer/posts', { cache: 'no-store' });
-            if (listRes.ok) {
-              const data = await listRes.json();
+            const [postsRes, projectsRes] = await Promise.all([
+              fetch('/__writer/posts', { cache: 'no-store' }),
+              fetch('/__writer/projects', { cache: 'no-store' })
+            ]);
+            if (postsRes.ok) {
+              const data = await postsRes.json();
               posts = Array.isArray(data.posts) ? data.posts : [];
+            }
+            if (projectsRes.ok) {
+              const data = await projectsRes.json();
+              projects = Array.isArray(data.projects) ? data.projects : [];
             }
           }
         } catch {
@@ -985,39 +1567,57 @@ const today = new Date().toISOString().slice(0, 10);
       if (!localApiAvailable) {
         const cfg = loadGhConfig();
         modeBadge.textContent = cfg.token ? '· GitHub connected' : '· browser workspace';
-        try {
-          const res = await fetch('/writing/index.json', { cache: 'no-store' });
-          if (res.ok) {
-            const data = await res.json();
-            posts = Array.isArray(data.posts) ? data.posts : [];
-          }
-        } catch {
-          posts = [];
+        const [postsRes, projectsRes] = await Promise.all([
+          fetch('/writing/index.json', { cache: 'no-store' }).catch(() => null),
+          fetch('/projects/index.json', { cache: 'no-store' }).catch(() => null)
+        ]);
+        if (postsRes?.ok) {
+          const data = await postsRes.json().catch(() => ({}));
+          posts = Array.isArray(data.posts) ? data.posts : [];
+        }
+        if (projectsRes?.ok) {
+          const data = await projectsRes.json().catch(() => ({}));
+          projects = Array.isArray(data.projects) ? data.projects : [];
         }
       }
 
       renderEntriesList();
 
-      // 1. Honor explicit ?slug=... (preserving any local auto-saved edits for that post!)
       const params = new URLSearchParams(window.location.search);
-      const requestedSlug = params.get('slug');
-      if (requestedSlug) {
-        const match = posts.find((p) => p.slug === requestedSlug);
+      const reqSlug = params.get('slug');
+      const reqProject = params.get('project');
+
+      if (reqProject) {
+        const match = projects.find((p) => p.slug === reqProject);
+        if (match) {
+          loadProjectIntoEditor(match);
+          return;
+        }
+      }
+      if (reqSlug) {
+        const match = posts.find((p) => p.slug === reqSlug);
         if (match) {
           loadPostIntoEditor(match);
           return;
         }
       }
 
-      // 2. Restore whichever draft or post was active when the window was last closed
+      // Restore last active draft / post / project
       const draftMap = readDraftMap();
       try {
         const rawActive = localStorage.getItem(LS_ACTIVE_KEY);
         if (rawActive) {
-          const active = JSON.parse(rawActive) as { id?: string; editingSlug?: string | null };
+          const active = JSON.parse(rawActive) as { id?: string; kind?: EntryKind; editingSlug?: string | null };
           if (active.id && draftMap[active.id]) {
             loadDraftIntoEditor(draftMap[active.id], 'Draft restored');
             return;
+          }
+          if (active.editingSlug && active.kind === 'project') {
+            const match = projects.find((p) => p.slug === active.editingSlug);
+            if (match) {
+              loadProjectIntoEditor(match);
+              return;
+            }
           }
           if (active.editingSlug) {
             const match = posts.find((p) => p.slug === active.editingSlug);
@@ -1031,16 +1631,63 @@ const today = new Date().toISOString().slice(0, 10);
         // ignore
       }
 
-      // 3. Fallback: if any unfinished local draft exists, restore the most recent one automatically
       const latestDraft = Object.values(draftMap).sort((a, b) => b.savedAt - a.savedAt)[0];
       if (latestDraft) {
         loadDraftIntoEditor(latestDraft, 'Draft restored');
         return;
       }
 
+      syncAppearanceUi();
+      syncKindUi();
       updateWordCount();
-      updatePublishButtonLabel();
     };
+
+    // GitHub Contents API helpers
+    const githubReadFile = async (repo: string, branch: string, token: string, filePath: string) => {
+      const apiBase = `https://api.github.com/repos/${repo}/contents/${filePath}?ref=${encodeURIComponent(branch)}`;
+      const res = await fetch(apiBase, {
+        cache: 'no-store',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          Accept: 'application/vnd.github+json'
+        }
+      });
+      if (!res.ok) return null;
+      return res.json();
+    };
+
+    const FALLBACK_PROJECT_ICONS = ['cog', 'wrench', 'wind', 'disc'];
+    const normalizeRemoteProjects = (rawList: any[]): ProjectRecord[] =>
+      rawList.map((item, idx) => {
+        const title = String(item?.title || 'Untitled Project').trim();
+        const slug = sanitizeSlug(String(item?.slug || title)) || `project-${idx + 1}`;
+        const fallbackIcon = FALLBACK_PROJECT_ICONS[idx % FALLBACK_PROJECT_ICONS.length];
+        const icon = item?.icon && ICON_PATHS[item.icon] ? String(item.icon) : fallbackIcon;
+        const iconColor = typeof item?.iconColor === 'string' && /^#[0-9a-f]{6}$/i.test(item.iconColor)
+          ? item.iconColor
+          : DEFAULT_COLORS[icon] || '#111111';
+        const hasImg = Array.isArray(item?.image) ? item.image.length > 0 : Boolean(item?.image);
+        const fullDescription = String(item?.fullDescription || '').trim();
+        const content = typeof item?.content === 'string' && item.content.trim() ? item.content.trim() : undefined;
+        const inProgress = typeof item?.inProgress === 'boolean'
+          ? item.inProgress
+          : !fullDescription && !content && !hasImg && !item?.demo && !item?.github;
+        return {
+          ...item,
+          slug,
+          title,
+          description: String(item?.description || '').trim(),
+          fullDescription,
+          ...(content ? { content } : {}),
+          image: item?.image ?? null,
+          tags: Array.isArray(item?.tags) ? item.tags : [],
+          demo: item?.demo || null,
+          github: item?.github || null,
+          icon,
+          iconColor,
+          inProgress
+        };
+      });
 
     const githubUpsertFile = async (
       repo: string,
@@ -1048,7 +1695,8 @@ const today = new Date().toISOString().slice(0, 10);
       token: string,
       filePath: string,
       base64Content: string,
-      commitMessage: string
+      commitMessage: string,
+      knownSha?: string
     ) => {
       const apiBase = `https://api.github.com/repos/${repo}/contents/${filePath}`;
       const headers = {
@@ -1057,11 +1705,10 @@ const today = new Date().toISOString().slice(0, 10);
         'Content-Type': 'application/json'
       };
 
-      let sha: string | undefined;
-      const getRes = await fetch(`${apiBase}?ref=${encodeURIComponent(branch)}`, { headers });
-      if (getRes.ok) {
-        const existing = await getRes.json();
-        sha = existing.sha;
+      let sha = knownSha;
+      if (!sha) {
+        const existing = await githubReadFile(repo, branch, token, filePath);
+        sha = existing?.sha;
       }
 
       const putRes = await fetch(apiBase, {
@@ -1090,20 +1737,16 @@ const today = new Date().toISOString().slice(0, 10);
       filePath: string,
       commitMessage: string
     ) => {
-      const apiBase = `https://api.github.com/repos/${repo}/contents/${filePath}`;
-      const headers = {
-        Authorization: `Bearer ${token}`,
-        Accept: 'application/vnd.github+json',
-        'Content-Type': 'application/json'
-      };
+      const existing = await githubReadFile(repo, branch, token, filePath);
+      if (!existing?.sha) return;
 
-      const getRes = await fetch(`${apiBase}?ref=${encodeURIComponent(branch)}`, { headers });
-      if (!getRes.ok) return;
-      const existing = await getRes.json();
-
-      const delRes = await fetch(apiBase, {
+      const delRes = await fetch(`https://api.github.com/repos/${repo}/contents/${filePath}`, {
         method: 'DELETE',
-        headers,
+        headers: {
+          Authorization: `Bearer ${token}`,
+          Accept: 'application/vnd.github+json',
+          'Content-Type': 'application/json'
+        },
         body: JSON.stringify({
           message: commitMessage,
           sha: existing.sha,
@@ -1116,31 +1759,147 @@ const today = new Date().toISOString().slice(0, 10);
       }
     };
 
-    const publishCurrentPost = async () => {
-      const title = postTitle.value.trim() || 'Untitled';
-      const slug = sanitizeSlug(postSlug.value || title);
+    // Publish either Article or Project
+    const publishCurrent = async () => {
+      const title = postTitle.value.trim();
+      if (!title) {
+        showNotice('Add a title before publishing.');
+        postTitle.focus();
+        return;
+      }
+
+      const slug = sanitizeSlug(activeKind === 'article' ? (postSlug.value || title) : (editingSlug || title));
       if (!slug) {
-        showNotice('Add a title or slug before publishing.');
+        showNotice('Add a valid title or slug before publishing.');
         postTitle.focus();
         return;
       }
       postSlug.value = slug;
 
-      const payload = {
-        slug,
-        previousSlug: editingSlug,
-        title,
-        date: postDate.value || todayIso(),
-        summary: postSummary.value.trim(),
-        status: postStatus.value === 'draft' ? 'draft' : 'published',
-        content: getCleanHtml(),
-        updatedAt: new Date().toISOString()
-      } as PostRecord & { previousSlug: string | null };
-
       publishBtn.disabled = true;
       saveStatus.textContent = 'Publishing…';
 
       try {
+        if (activeKind === 'project') {
+          const cleanHtml = getCleanHtml();
+          const imageValue = projectImages.length === 0 ? null : projectImages.length === 1 ? projectImages[0] : [...projectImages];
+          const projectEntry: ProjectRecord = {
+            slug,
+            title,
+            description: postSummary.value.trim(),
+            fullDescription: htmlToParagraphs(cleanHtml),
+            ...(cleanHtml ? { content: cleanHtml } : {}),
+            image: imageValue,
+            tags: [],
+            demo: projectDemoInput.value.trim() || null,
+            github: projectGithubInput.value.trim() || null,
+            icon: selectedEntryIcon,
+            iconColor: selectedEntryColor,
+            inProgress: projectProgressSelect.value === 'in-progress'
+          };
+
+          if (localApiAvailable) {
+            const res = await fetch('/__writer/projects', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                ...projectEntry,
+                images: projectImages,
+                previousSlug: editingSlug
+              })
+            });
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.error || 'Failed to save project.');
+
+            removeDraftById(activeDraftId);
+            if (editingSlug) removeDraftById(projectDraftId(editingSlug));
+            projects = data.projects || projects;
+            editingSlug = data.project.slug;
+            activeDraftId = projectDraftId(editingSlug!);
+            saveActivePointer();
+            renderEntriesList();
+            updatePublishButtonLabel();
+            saveStatus.textContent = 'Saved';
+            showNotice(`Saved project "${title}" to src/content/projects.json — `, {
+              label: 'view on homepage ↗',
+              href: '/#projects'
+            });
+            return;
+          }
+
+          const cfg = loadGhConfig();
+          if (cfg.token) {
+            const remote = await githubReadFile(cfg.repo, cfg.branch, cfg.token, 'src/content/projects.json');
+            let list: ProjectRecord[] = [...projects];
+            if (remote?.content) {
+              try {
+                const parsed = JSON.parse(fromBase64Utf8(remote.content));
+                if (Array.isArray(parsed)) {
+                  list = normalizeRemoteProjects(parsed);
+                }
+              } catch {
+                // fall back to current list
+              }
+            }
+
+            const idx = list.findIndex((p) => sanitizeSlug(p.slug || p.title) === (editingSlug || slug));
+            if (idx >= 0) list[idx] = projectEntry;
+            else list.unshift(projectEntry);
+
+            const result = await githubUpsertFile(
+              cfg.repo,
+              cfg.branch,
+              cfg.token,
+              'src/content/projects.json',
+              toBase64Utf8(`${JSON.stringify(list, null, 2)}\n`),
+              `${editingSlug ? 'Update' : 'Add'} project: ${title}`,
+              remote?.sha
+            );
+
+            removeDraftById(activeDraftId);
+            if (editingSlug) removeDraftById(projectDraftId(editingSlug));
+            projects = list;
+            editingSlug = slug;
+            activeDraftId = projectDraftId(slug);
+            saveActivePointer();
+            renderEntriesList();
+            updatePublishButtonLabel();
+            saveStatus.textContent = 'Published';
+
+            const url = new URL(window.location.href);
+            url.searchParams.set('project', slug);
+            url.searchParams.delete('slug');
+            window.history.replaceState({}, '', url);
+
+            showNotice('Project committed to GitHub (live on aurelientrinder.com in ~15s) — ', {
+              label: 'view commit ↗',
+              href: result?.commit?.html_url || `https://github.com/${cfg.repo}`,
+              external: true
+            });
+            return;
+          }
+
+          persistDraftLocally();
+          setDrawerOpen(settingsDrawer, true, settingsToggle);
+          setDrawerOpen(entriesDrawer, false, entriesToggle);
+          showNotice('Project draft auto-saved locally. Add your GitHub token in Settings to publish straight to aurelientrinder.com.');
+          return;
+        }
+
+        // Article publishing
+        const payload = {
+          slug,
+          previousSlug: editingSlug,
+          title,
+          date: postDate.value || todayIso(),
+          summary: postSummary.value.trim(),
+          status: postStatus.value === 'draft' ? 'draft' : 'published',
+          icon: selectedEntryIcon,
+          iconColor: selectedEntryColor,
+          content: getCleanHtml(),
+          updatedAt: new Date().toISOString()
+        } as PostRecord & { previousSlug: string | null };
+
         if (localApiAvailable) {
           const res = await fetch('/__writer/posts', {
             method: 'POST',
@@ -1160,10 +1919,10 @@ const today = new Date().toISOString().slice(0, 10);
           renderEntriesList();
           updatePublishButtonLabel();
           saveStatus.textContent = 'Saved';
-          saveStatus.title = 'Saved to local repository';
 
           const url = new URL(window.location.href);
           url.searchParams.set('slug', editingSlug!);
+          url.searchParams.delete('project');
           window.history.replaceState({}, '', url);
 
           if (data.post.status === 'published') {
@@ -1185,6 +1944,8 @@ const today = new Date().toISOString().slice(0, 10);
             date: payload.date,
             summary: payload.summary,
             status: payload.status,
+            icon: payload.icon,
+            iconColor: payload.iconColor,
             content: payload.content,
             updatedAt: payload.updatedAt
           };
@@ -1218,10 +1979,10 @@ const today = new Date().toISOString().slice(0, 10);
           renderEntriesList();
           updatePublishButtonLabel();
           saveStatus.textContent = 'Published';
-          saveStatus.title = 'Committed to GitHub';
 
           const url = new URL(window.location.href);
           url.searchParams.set('slug', slug);
+          url.searchParams.delete('project');
           window.history.replaceState({}, '', url);
 
           showNotice('Published to GitHub (live on aurelientrinder.com in ~15s) — ', {
@@ -1238,7 +1999,7 @@ const today = new Date().toISOString().slice(0, 10);
         showNotice('Draft auto-saved locally. Add your GitHub token in Settings to publish straight to aurelientrinder.com.');
       } catch (err) {
         saveStatus.textContent = 'Error';
-        showNotice(err instanceof Error ? err.message : 'Could not save post.');
+        showNotice(err instanceof Error ? err.message : 'Could not publish.');
       } finally {
         publishBtn.disabled = false;
       }
@@ -1247,41 +2008,219 @@ const today = new Date().toISOString().slice(0, 10);
     const deletePost = async (slug: string) => {
       try {
         if (localApiAvailable) {
-          const res = await fetch(`/__writer/posts?slug=${encodeURIComponent(slug)}`, {
-            method: 'DELETE'
-          });
+          const res = await fetch(`/__writer/posts?slug=${encodeURIComponent(slug)}`, { method: 'DELETE' });
           const data = await res.json();
           if (!res.ok) throw new Error(data.error || 'Delete failed.');
           posts = data.posts || posts.filter((p) => p.slug !== slug);
         } else {
           const cfg = loadGhConfig();
           if (!cfg.token) {
-            showNotice('Connect a GitHub token in Settings to delete published entries from the live site.');
+            showNotice('Connect a GitHub token in Settings to delete published articles.');
             return;
           }
-          await githubDeleteFile(
-            cfg.repo,
-            cfg.branch,
-            cfg.token,
-            `src/data/writing/${slug}.json`,
-            `Delete writing entry: ${slug}`
-          );
+          await githubDeleteFile(cfg.repo, cfg.branch, cfg.token, `src/data/writing/${slug}.json`, `Delete writing entry: ${slug}`);
           posts = posts.filter((p) => p.slug !== slug);
         }
 
         removeDraftById(postDraftId(slug));
-        if (editingSlug === slug) {
-          resetToNewPost({ preserveCurrent: false });
-        } else {
-          renderEntriesList();
-        }
-        showNotice(`Deleted "${slug}".`);
+        if (activeKind === 'article' && editingSlug === slug) resetToNewEntry({ preserveCurrent: false, kind: 'article' });
+        else renderEntriesList();
+        showNotice(`Deleted article "${slug}".`);
       } catch (err) {
         showNotice(err instanceof Error ? err.message : 'Delete failed.');
       }
     };
 
-    // Selection helpers for inline popovers
+    const deleteProject = async (slug: string) => {
+      try {
+        if (localApiAvailable) {
+          const res = await fetch(`/__writer/projects?slug=${encodeURIComponent(slug)}`, { method: 'DELETE' });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.error || 'Delete failed.');
+          projects = data.projects || projects.filter((p) => p.slug !== slug);
+        } else {
+          const cfg = loadGhConfig();
+          if (!cfg.token) {
+            showNotice('Connect a GitHub token in Settings to delete published projects.');
+            return;
+          }
+          const remote = await githubReadFile(cfg.repo, cfg.branch, cfg.token, 'src/content/projects.json');
+          let list: ProjectRecord[] = [...projects];
+          if (remote?.content) {
+            try {
+              const parsed = JSON.parse(fromBase64Utf8(remote.content));
+              if (Array.isArray(parsed)) list = normalizeRemoteProjects(parsed);
+            } catch {
+              // fallback
+            }
+          }
+          const next = list.filter((p) => sanitizeSlug(p.slug || p.title) !== slug);
+          await githubUpsertFile(
+            cfg.repo,
+            cfg.branch,
+            cfg.token,
+            'src/content/projects.json',
+            toBase64Utf8(`${JSON.stringify(next, null, 2)}\n`),
+            `Delete project: ${slug}`,
+            remote?.sha
+          );
+          projects = next;
+        }
+
+        removeDraftById(projectDraftId(slug));
+        if (activeKind === 'project' && editingSlug === slug) resetToNewEntry({ preserveCurrent: false, kind: 'project' });
+        else renderEntriesList();
+        showNotice(`Deleted project "${slug}".`);
+      } catch (err) {
+        showNotice(err instanceof Error ? err.message : 'Delete failed.');
+      }
+    };
+
+    // Upload image helper (used by both inline image insertion & project gallery photos)
+    const uploadImageFile = async (file: File, folder: 'writing' | 'projects') => {
+      const dataUrl = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result || ''));
+        reader.onerror = () => reject(new Error('Could not read file.'));
+        reader.readAsDataURL(file);
+      });
+
+      if (localApiAvailable) {
+        const res = await fetch('/__writer/upload', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ filename: file.name, dataUrl, folder })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Upload failed.');
+        return { url: data.url as string, label: `Uploaded ${data.url}` };
+      }
+
+      const cfg = loadGhConfig();
+      if (cfg.token) {
+        const base64 = dataUrl.split(',')[1] || '';
+        const ext = (file.name.split('.').pop() || 'png').toLowerCase().replace(/[^a-z0-9]/g, '');
+        const cleanName = `${Date.now()}-${sanitizeSlug(file.name.replace(/\.[^.]+$/, '')) || 'image'}.${ext}`;
+        await githubUpsertFile(
+          cfg.repo,
+          cfg.branch,
+          cfg.token,
+          `public/${folder}/${cleanName}`,
+          base64,
+          `Upload ${folder} image ${cleanName}`
+        );
+        return { url: `/${folder}/${cleanName}`, label: `Committed /${folder}/${cleanName}` };
+      }
+
+      return { url: dataUrl, label: 'Embedded locally' };
+    };
+
+    // Title Icon & Color Picker Interactions
+    titleIconBtn.addEventListener('click', () => {
+      const willOpen = titleIconDrawer.getAttribute('data-open') !== 'true';
+      setDrawerOpen(titleIconDrawer, willOpen, titleIconBtn);
+    });
+
+    entryIconPicker.querySelectorAll<HTMLButtonElement>('[data-entry-icon]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const nextIcon = btn.dataset.entryIcon || 'doc';
+        selectedEntryIcon = nextIcon;
+        if (!appearanceManuallyCustomized && DEFAULT_COLORS[nextIcon]) {
+          selectedEntryColor = DEFAULT_COLORS[nextIcon];
+        }
+        appearanceManuallyCustomized = true;
+        syncAppearanceUi();
+        persistDraftLocally();
+        if (isPreviewMode) syncPreview();
+      });
+    });
+
+    entryColorPicker.querySelectorAll<HTMLButtonElement>('[data-entry-color]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const nextColor = btn.dataset.entryColor || '#111111';
+        selectedEntryColor = nextColor;
+        appearanceManuallyCustomized = true;
+        syncAppearanceUi();
+        persistDraftLocally();
+        if (isPreviewMode) syncPreview();
+      });
+    });
+
+    // Kind Switcher (Article / Project)
+    const switchKind = (nextKind: EntryKind) => {
+      if (activeKind === nextKind) return;
+      // If editing an existing saved entry, start a clean new draft of the other kind while preserving current edits
+      if (editingSlug) {
+        resetToNewEntry({ preserveCurrent: true, kind: nextKind });
+        return;
+      }
+      activeKind = nextKind;
+      if (!appearanceManuallyCustomized) {
+        selectedEntryIcon = nextKind === 'project' ? 'cog' : 'doc';
+        selectedEntryColor = DEFAULT_COLORS[selectedEntryIcon] || '#111111';
+        syncAppearanceUi();
+      }
+      syncKindUi();
+      persistDraftLocally();
+      if (isPreviewMode) syncPreview();
+    };
+
+    kindArticleBtn.addEventListener('click', () => switchKind('article'));
+    kindProjectBtn.addEventListener('click', () => switchKind('project'));
+
+    // Project Gallery & Links Drawers
+    projectMediaToggle.addEventListener('click', () => {
+      const willOpen = projectMediaDrawer.getAttribute('data-open') !== 'true';
+      setDrawerOpen(projectMediaDrawer, willOpen, projectMediaToggle);
+      setDrawerOpen(projectLinksDrawer, false, projectLinksToggle);
+    });
+
+    projectLinksToggle.addEventListener('click', () => {
+      const willOpen = projectLinksDrawer.getAttribute('data-open') !== 'true';
+      setDrawerOpen(projectLinksDrawer, willOpen, projectLinksToggle);
+      setDrawerOpen(projectMediaDrawer, false, projectMediaToggle);
+    });
+
+    addProjectPhotoBtn.addEventListener('click', () => {
+      const src = projectPhotoUrlInput.value.trim();
+      if (!src) {
+        projectPhotoUrlInput.focus();
+        return;
+      }
+      projectImages.push(src);
+      projectPhotoUrlInput.value = '';
+      projectUploadStatus.textContent = '';
+      renderProjectPhotosList();
+      persistDraftLocally();
+      if (isPreviewMode) syncPreview();
+    });
+
+    projectPhotoUrlInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        addProjectPhotoBtn.click();
+      }
+    });
+
+    projectPhotoFileInput.addEventListener('change', async () => {
+      const file = projectPhotoFileInput.files?.[0];
+      if (!file) return;
+      projectUploadStatus.textContent = 'Uploading…';
+      try {
+        const res = await uploadImageFile(file, 'projects');
+        projectImages.push(res.url);
+        projectUploadStatus.textContent = res.label;
+        renderProjectPhotosList();
+        persistDraftLocally();
+        if (isPreviewMode) syncPreview();
+      } catch (err) {
+        projectUploadStatus.textContent = err instanceof Error ? err.message : 'Upload failed';
+      } finally {
+        projectPhotoFileInput.value = '';
+      }
+    });
+
+    // Selection helpers for toolbar popovers
     const captureSelection = () => {
       const sel = window.getSelection();
       if (sel && sel.rangeCount > 0 && editorSurface.contains(sel.anchorNode)) {
@@ -1376,13 +2315,12 @@ const today = new Date().toISOString().slice(0, 10);
     document.querySelector<HTMLButtonElement>('.tb-item[data-action="code"]')?.addEventListener('mousedown', (e) => e.preventDefault());
     document.querySelector<HTMLButtonElement>('.tb-item[data-action="code"]')?.addEventListener('click', toggleInlineCode);
 
-    // Inline Link + Icon Bar
+    // Inline Link + Icon Popover
     const openLinkDialog = () => {
       captureSelection();
       setDrawerOpen(imageDrawer, false);
       setDrawerOpen(linkDrawer, true);
-      const selectedText = savedRange ? savedRange.toString().trim() : '';
-      linkTextInput.value = selectedText;
+      linkTextInput.value = savedRange ? savedRange.toString().trim() : '';
       linkUrlInput.value = '';
       linkExtCheck.checked = true;
       setTimeout(() => linkUrlInput.focus(), 40);
@@ -1391,16 +2329,12 @@ const today = new Date().toISOString().slice(0, 10);
     openLinkPopover.addEventListener('mousedown', (e) => e.preventDefault());
     openLinkPopover.addEventListener('click', () => {
       const isOpen = linkDrawer.getAttribute('data-open') === 'true';
-      if (isOpen) {
-        setDrawerOpen(linkDrawer, false);
-      } else {
-        openLinkDialog();
-      }
+      if (isOpen) setDrawerOpen(linkDrawer, false);
+      else openLinkDialog();
     });
 
     linkUrlInput.addEventListener('input', () => {
-      const val = linkUrlInput.value.trim();
-      linkExtCheck.checked = /^https?:\/\//i.test(val);
+      linkExtCheck.checked = /^https?:\/\//i.test(linkUrlInput.value.trim());
     });
 
     iconPicker.querySelectorAll<HTMLButtonElement>('[data-icon-choice]').forEach((btn) => {
@@ -1481,7 +2415,7 @@ const today = new Date().toISOString().slice(0, 10);
       });
     });
 
-    // Inline Image Bar
+    // Inline Image Popover
     openImagePopover.addEventListener('mousedown', (e) => e.preventDefault());
     openImagePopover.addEventListener('click', () => {
       const isOpen = imageDrawer.getAttribute('data-open') === 'true';
@@ -1507,46 +2441,10 @@ const today = new Date().toISOString().slice(0, 10);
       const file = imageFileInput.files?.[0];
       if (!file) return;
       uploadStatus.textContent = 'Uploading…';
-
-      const dataUrl = await new Promise<string>((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(String(reader.result || ''));
-        reader.onerror = () => reject(new Error('Could not read file.'));
-        reader.readAsDataURL(file);
-      });
-
       try {
-        if (localApiAvailable) {
-          const res = await fetch('/__writer/upload', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ filename: file.name, dataUrl })
-          });
-          const data = await res.json();
-          if (!res.ok) throw new Error(data.error || 'Upload failed.');
-          imageUrlInput.value = data.url;
-          uploadStatus.textContent = `Uploaded ${data.url}`;
-        } else {
-          const cfg = loadGhConfig();
-          if (cfg.token) {
-            const base64 = dataUrl.split(',')[1] || '';
-            const ext = (file.name.split('.').pop() || 'png').toLowerCase().replace(/[^a-z0-9]/g, '');
-            const cleanName = `${Date.now()}-${sanitizeSlug(file.name.replace(/\.[^.]+$/, '')) || 'image'}.${ext}`;
-            await githubUpsertFile(
-              cfg.repo,
-              cfg.branch,
-              cfg.token,
-              `public/writing/${cleanName}`,
-              base64,
-              `Upload image ${cleanName}`
-            );
-            imageUrlInput.value = `/writing/${cleanName}`;
-            uploadStatus.textContent = `Committed /writing/${cleanName}`;
-          } else {
-            imageUrlInput.value = dataUrl;
-            uploadStatus.textContent = 'Embedded inline';
-          }
-        }
+        const res = await uploadImageFile(file, activeKind === 'project' ? 'projects' : 'writing');
+        imageUrlInput.value = res.url;
+        uploadStatus.textContent = res.label;
       } catch (err) {
         uploadStatus.textContent = err instanceof Error ? err.message : 'Upload failed';
       } finally {
@@ -1589,20 +2487,61 @@ const today = new Date().toISOString().slice(0, 10);
       persistDraftLocally();
     });
 
-    // Live Preview
+    // Live Preview (Article reader view OR Homepage Project entry view)
     const syncPreview = () => {
-      const title = postTitle.value.trim() || 'Untitled';
+      const title = postTitle.value.trim() || (activeKind === 'project' ? 'Untitled project' : 'Untitled');
       const summary = postSummary.value.trim();
+      const bodyHtml = getCleanHtml();
+      const svgPath = ICON_PATHS[selectedEntryIcon] || ICON_PATHS.doc || '';
+
+      if (activeKind === 'project') {
+        const inProgress = projectProgressSelect.value === 'in-progress';
+        const galleryHtml = projectImages.length
+          ? `<div class="preview-gallery ${projectImages.length > 1 ? 'multi' : ''}">${projectImages
+              .map((src, i) => `<img src="${escapeHtml(src)}" alt="${escapeHtml(title)} ${i + 1}" />`)
+              .join('')}</div>`
+          : '';
+        const demo = projectDemoInput.value.trim();
+        const gh = projectGithubInput.value.trim();
+        const linksHtml =
+          demo || gh
+            ? `<div class="preview-links">
+                ${demo ? `<a class="ilink" href="${escapeHtml(demo)}" target="_blank" rel="noopener noreferrer" data-icon="globe"><svg class="ilink-icon" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON_PATHS.globe}</svg>Live Demo<span class="ilink-ext" aria-hidden="true">↗</span></a>` : ''}
+                ${gh ? `<a class="ilink" href="${escapeHtml(gh)}" target="_blank" rel="noopener noreferrer" data-icon="code"><svg class="ilink-icon" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON_PATHS.code}</svg>Source Code<span class="ilink-ext" aria-hidden="true">↗</span></a>` : ''}
+              </div>`
+            : '';
+
+        previewSurface.innerHTML = `
+          <p class="preview-meta mono">Project preview · homepage layout</p>
+          <div class="preview-project-head">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="color: ${escapeHtml(selectedEntryColor)}; flex-shrink: 0;">${svgPath}</svg>
+            <span class="preview-project-title">${escapeHtml(title)}</span>
+            ${inProgress ? '<span class="muted-tag">(in progress)</span>' : ''}
+          </div>
+          ${summary ? `<p class="preview-project-desc">${escapeHtml(summary)}</p>` : ''}
+          <div class="preview-project-body">
+            ${bodyHtml ? `<div class="prose">${bodyHtml}</div>` : ''}
+            ${galleryHtml}
+            ${linksHtml}
+          </div>
+        `;
+        return;
+      }
+
       const date = postDate.value || todayIso();
       const text = (editorSurface.textContent || '').trim();
       const words = text ? text.split(/\s+/).length : 0;
       const mins = Math.max(1, Math.round(words / 220));
 
-      previewMeta.textContent = `${date} · ${mins} min read`;
-      previewTitle.textContent = title;
-      previewSummary.textContent = summary;
-      previewSummary.hidden = !summary;
-      previewBody.innerHTML = getCleanHtml() || '<p><em>Nothing written yet.</em></p>';
+      previewSurface.innerHTML = `
+        <p class="preview-meta mono">${escapeHtml(date)} · ${mins} min read</p>
+        <h1 class="preview-title">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="preview-title-icon" style="color: ${escapeHtml(selectedEntryColor)};">${svgPath}</svg>
+          <span>${escapeHtml(title)}</span>
+        </h1>
+        ${summary ? `<p class="preview-summary">${escapeHtml(summary)}</p>` : ''}
+        <div class="prose preview-body">${bodyHtml || '<p><em>Nothing written yet.</em></p>'}</div>
+      `;
     };
 
     const togglePreview = (force?: boolean) => {
@@ -1617,12 +2556,11 @@ const today = new Date().toISOString().slice(0, 10);
 
     previewToggle.addEventListener('click', () => togglePreview());
 
-    // Clean paste handler
+    // Paste & editor auto-save hooks
     editorSurface.addEventListener('paste', (e) => {
       e.preventDefault();
       const text = e.clipboardData?.getData('text/plain') || '';
       if (!text) return;
-
       const lines = text.split(/\r?\n\r?\n/).filter((l) => l.trim().length > 0);
       if (lines.length <= 1) {
         document.execCommand('insertText', false, text);
@@ -1645,10 +2583,9 @@ const today = new Date().toISOString().slice(0, 10);
     document.addEventListener('keydown', (e) => {
       const mod = e.metaKey || e.ctrlKey;
       if (!mod) return;
-
       if (e.key.toLowerCase() === 's') {
         e.preventDefault();
-        publishCurrentPost();
+        publishCurrent();
       } else if (e.key.toLowerCase() === 'k' && document.activeElement === editorSurface) {
         e.preventDefault();
         openLinkDialog();
@@ -1670,7 +2607,7 @@ const today = new Date().toISOString().slice(0, 10);
       persistDraftLocally();
     });
 
-    [postSummary, postDate, postStatus].forEach((el) => {
+    [postSummary, postDate, postStatus, projectProgressSelect, projectDemoInput, projectGithubInput].forEach((el) => {
       const onMetaChange = () => {
         updatePublishButtonLabel();
         persistDraftLocally();
@@ -1686,8 +2623,6 @@ const today = new Date().toISOString().slice(0, 10);
     });
     window.addEventListener('pagehide', flushNow);
     window.addEventListener('beforeunload', flushNow);
-
-    // Keep entries drawer in sync if opened in another tab/window
     window.addEventListener('storage', (e) => {
       if (e.key === LS_DRAFTS_KEY) renderEntriesList();
     });
@@ -1716,7 +2651,7 @@ const today = new Date().toISOString().slice(0, 10);
       );
       syncGhUi();
       if (!localApiAvailable) {
-        modeBadge.textContent = ghTokenInput.value.trim() ? '· GitHub connected' : '· browser drafts';
+        modeBadge.textContent = ghTokenInput.value.trim() ? '· GitHub connected' : '· browser workspace';
       }
       showNotice('Publishing settings saved in this browser.');
     });
@@ -1725,11 +2660,11 @@ const today = new Date().toISOString().slice(0, 10);
       const cfg = loadGhConfig();
       localStorage.setItem(LS_GH_KEY, JSON.stringify({ ...cfg, token: '' }));
       syncGhUi();
-      if (!localApiAvailable) modeBadge.textContent = '· browser drafts';
+      if (!localApiAvailable) modeBadge.textContent = '· browser workspace';
       showNotice('Disconnected GitHub token.');
     });
 
-    // Markdown & JSON Export
+    // Markdown & JSON export
     const htmlToSimpleMarkdown = (html: string) => {
       const div = document.createElement('div');
       div.innerHTML = html;
@@ -1775,7 +2710,7 @@ const today = new Date().toISOString().slice(0, 10);
       const title = postTitle.value.trim() || 'Untitled';
       const date = postDate.value || todayIso();
       const summary = postSummary.value.trim();
-      const frontmatter = `---\ntitle: "${title}"\ndate: ${date}\nsummary: "${summary}"\n---\n\n`;
+      const frontmatter = `---\nkind: ${activeKind}\ntitle: "${title}"\ndate: ${date}\nicon: ${selectedEntryIcon}\niconColor: "${selectedEntryColor}"\nsummary: "${summary}"\n---\n\n`;
       return frontmatter + Array.from(div.childNodes).map(walk).join('').replace(/\n{3,}/g, '\n\n').trim() + '\n';
     };
 
@@ -1801,22 +2736,40 @@ const today = new Date().toISOString().slice(0, 10);
 
     downloadJsonBtn.addEventListener('click', () => {
       const slug = sanitizeSlug(postSlug.value || postTitle.value || 'entry') || 'entry';
-      const record: PostRecord = {
-        slug,
-        title: postTitle.value.trim() || 'Untitled',
-        date: postDate.value || todayIso(),
-        summary: postSummary.value.trim(),
-        status: postStatus.value === 'draft' ? 'draft' : 'published',
-        content: getCleanHtml(),
-        updatedAt: new Date().toISOString()
-      };
-      downloadFile(`${slug}.json`, `${JSON.stringify(record, null, 2)}\n`, 'application/json;charset=utf-8');
+      const cleanHtml = getCleanHtml();
+      const payload =
+        activeKind === 'project'
+          ? {
+              slug,
+              title: postTitle.value.trim() || 'Untitled',
+              description: postSummary.value.trim(),
+              fullDescription: htmlToParagraphs(cleanHtml),
+              content: cleanHtml,
+              image: projectImages.length === 0 ? null : projectImages.length === 1 ? projectImages[0] : projectImages,
+              demo: projectDemoInput.value.trim() || null,
+              github: projectGithubInput.value.trim() || null,
+              icon: selectedEntryIcon,
+              iconColor: selectedEntryColor,
+              inProgress: projectProgressSelect.value === 'in-progress'
+            }
+          : {
+              slug,
+              title: postTitle.value.trim() || 'Untitled',
+              date: postDate.value || todayIso(),
+              summary: postSummary.value.trim(),
+              status: postStatus.value === 'draft' ? 'draft' : 'published',
+              icon: selectedEntryIcon,
+              iconColor: selectedEntryColor,
+              content: cleanHtml,
+              updatedAt: new Date().toISOString()
+            };
+      downloadFile(`${slug}.json`, `${JSON.stringify(payload, null, 2)}\n`, 'application/json;charset=utf-8');
     });
 
-    newPostBtn.addEventListener('click', () => resetToNewPost({ preserveCurrent: true }));
-    publishBtn.addEventListener('click', publishCurrentPost);
+    newPostBtn.addEventListener('click', () => resetToNewEntry({ preserveCurrent: true }));
+    publishBtn.addEventListener('click', publishCurrent);
 
-    await initializePosts();
+    await initializeWorkspace();
   });
 </script>
 
@@ -1906,7 +2859,6 @@ const today = new Date().toISOString().slice(0, 10);
     color: var(--ink-muted);
   }
 
-  /* Back arrow nudge */
   .back-home .back-arrow {
     display: inline-block;
     transition: transform 0.24s var(--ease);
@@ -1916,7 +2868,6 @@ const today = new Date().toISOString().slice(0, 10);
     transform: translateX(-2.5px);
   }
 
-  /* Icon-only color & physical micro-motions */
   .act-icon {
     color: var(--icon-color, currentColor);
     flex-shrink: 0;
@@ -2019,7 +2970,7 @@ const today = new Date().toISOString().slice(0, 10);
     font-size: 0.82rem;
     font-weight: 500;
     color: var(--ink);
-    margin-bottom: 0.85rem;
+    margin-bottom: 1rem;
   }
 
   .muted-tag {
@@ -2029,12 +2980,24 @@ const today = new Date().toISOString().slice(0, 10);
     margin-left: 0.25rem;
   }
 
-  /* Entries List (matches homepage unboxed writing list) */
-  .entries-list {
+  /* Grouped Entries List */
+  .entries-groups {
+    display: flex;
+    flex-direction: column;
+    gap: 1.35rem;
+  }
+
+  :global(.entries-subhead) {
+    font-size: 0.74rem;
+    color: var(--ink-muted);
+    margin-bottom: 0.5rem;
+  }
+
+  :global(.entries-list) {
     list-style: none;
     display: flex;
     flex-direction: column;
-    gap: 0.65rem;
+    gap: 0.58rem;
   }
 
   .entries-empty {
@@ -2051,7 +3014,7 @@ const today = new Date().toISOString().slice(0, 10);
   }
 
   @media (hover: hover) {
-    .entries-list:has(:global(.entry-open:hover)) :global(.entry-row:not(:has(.entry-open:hover))) {
+    :global(.entries-list:has(.entry-open:hover) .entry-row:not(:has(.entry-open:hover))) {
       opacity: 0.58;
     }
   }
@@ -2195,9 +3158,43 @@ const today = new Date().toISOString().slice(0, 10);
     user-select: none;
   }
 
-  /* Document Title & Metadata */
+  /* Document Title Row with Clickable Curated Icon */
   .doc-header {
     margin-bottom: 1.45rem;
+  }
+
+  .title-row {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    margin-bottom: 0.35rem;
+  }
+
+  .title-icon-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    background: transparent;
+    border: none;
+    padding: 0.1rem;
+    margin-left: -0.1rem;
+    color: var(--picker-color, #15803d);
+    cursor: pointer;
+    transform-origin: center;
+    transition: transform 0.28s var(--ease), opacity 0.16s var(--ease);
+  }
+
+  .title-icon-btn:hover {
+    transform: scale(1.1) rotate(-6deg);
+  }
+
+  .title-icon-btn[aria-expanded='true'] {
+    transform: scale(1.08);
+  }
+
+  .title-icon-btn:active {
+    opacity: 0.7;
   }
 
   .title-input {
@@ -2211,7 +3208,6 @@ const today = new Date().toISOString().slice(0, 10);
     line-height: 1.25;
     color: var(--ink);
     padding: 0;
-    margin-bottom: 0.35rem;
   }
 
   .title-input::placeholder {
@@ -2220,6 +3216,95 @@ const today = new Date().toISOString().slice(0, 10);
 
   .title-input:focus {
     outline: none;
+  }
+
+  /* Curated Icon & Color Picker Drawer (Boxless) */
+  .appearance-strip {
+    padding: 0.55rem 0 0.85rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+  }
+
+  .appearance-row {
+    display: grid;
+    grid-template-columns: 3.1rem minmax(0, 1fr);
+    gap: 0.6rem;
+    align-items: center;
+  }
+
+  .appearance-label {
+    font-size: 0.74rem;
+    color: var(--ink-muted);
+  }
+
+  .curated-icons {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .entry-icon-choice {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 26px;
+    background: transparent;
+    border: none;
+    padding: 0;
+    color: var(--picker-color, var(--ink));
+    opacity: 0.45;
+    cursor: pointer;
+    transition: opacity 0.16s var(--ease), transform 0.22s var(--ease);
+  }
+
+  .entry-icon-choice:hover {
+    opacity: 1;
+    transform: translateY(-1px);
+  }
+
+  .entry-icon-choice.selected {
+    opacity: 1;
+  }
+
+  .entry-icon-choice.selected::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: 3px;
+    right: 3px;
+    height: 1.5px;
+    background: var(--ink);
+  }
+
+  .curated-colors {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+  }
+
+  .color-dot-choice {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    border: none;
+    padding: 0;
+    background: var(--swatch);
+    cursor: pointer;
+    transition: transform 0.22s var(--ease), box-shadow 0.2s var(--ease);
+  }
+
+  .color-dot-choice:hover {
+    transform: scale(1.22);
+  }
+
+  .color-dot-choice.selected {
+    transform: scale(1.15);
+    box-shadow: 0 0 0 2px var(--bg), 0 0 0 3.5px var(--swatch);
   }
 
   .summary-input {
@@ -2243,13 +3328,60 @@ const today = new Date().toISOString().slice(0, 10);
     outline: none;
   }
 
+  /* Article / Project Switcher & Metadata Line */
   .meta-line {
     display: flex;
     align-items: center;
     flex-wrap: wrap;
-    gap: 0.45rem;
+    gap: 0.48rem;
     font-size: 0.76rem;
     color: var(--ink-muted);
+  }
+
+  .kind-switch {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.28rem;
+  }
+
+  .kind-btn {
+    background: transparent;
+    border: none;
+    padding: 0;
+    font-size: inherit;
+    color: var(--ink-muted);
+    cursor: pointer;
+    text-decoration: underline;
+    text-decoration-color: transparent;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+    transition: color 0.16s var(--ease), text-decoration-color 0.18s var(--ease);
+  }
+
+  .kind-btn:hover {
+    color: var(--ink);
+  }
+
+  .kind-btn.active {
+    color: var(--ink);
+    font-weight: 500;
+    text-decoration-color: var(--ink);
+  }
+
+  .kind-slash {
+    color: #cccccc;
+    user-select: none;
+  }
+
+  .meta-sub {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.48rem;
+  }
+
+  .meta-sub[hidden] {
+    display: none;
   }
 
   .meta-line input,
@@ -2279,9 +3411,52 @@ const today = new Date().toISOString().slice(0, 10);
   }
 
   .slug-wrap input {
-    min-width: 8rem;
+    min-width: 7.5rem;
     color: var(--ink-secondary);
     cursor: text;
+  }
+
+  /* Project Gallery Thumbnails inside Drawer */
+  .project-photos-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+    gap: 0.8rem;
+    margin-top: 0.35rem;
+  }
+
+  :global(.empty-photos) {
+    font-size: 0.78rem;
+    color: var(--ink-muted);
+  }
+
+  :global(.photo-thumb-item) {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+  }
+
+  :global(.photo-thumb-item img) {
+    width: 100%;
+    aspect-ratio: 16 / 10;
+    object-fit: cover;
+    border: 1px solid var(--rule);
+    border-radius: 2px;
+    background: var(--surface);
+  }
+
+  :global(.photo-thumb-meta) {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.4rem;
+    font-size: 0.7rem;
+  }
+
+  :global(.photo-src) {
+    color: var(--ink-muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   /* Sticky Boxless Formatting Line */
@@ -2346,7 +3521,7 @@ const today = new Date().toISOString().slice(0, 10);
     user-select: none;
   }
 
-  /* Inline Boxless Link & Image Strip */
+  /* Inline Boxless Panels */
   .inline-panel {
     padding: 0.85rem 0 0.35rem;
     display: flex;
@@ -2358,6 +3533,7 @@ const today = new Date().toISOString().slice(0, 10);
     display: grid;
     grid-template-columns: 1.25fr 1fr;
     gap: 1rem;
+    align-items: baseline;
   }
 
   .panel-row {
@@ -2420,6 +3596,7 @@ const today = new Date().toISOString().slice(0, 10);
     display: inline-flex;
     align-items: center;
     gap: 0.9rem;
+    flex-wrap: wrap;
   }
 
   .ext-check {
@@ -2437,7 +3614,7 @@ const today = new Date().toISOString().slice(0, 10);
 
   /* WYSIWYG Canvas */
   .editor-surface {
-    min-height: 46vh;
+    min-height: 44vh;
     padding: 0.15rem 0 2.5rem;
     outline: none;
   }
@@ -2458,13 +3635,16 @@ const today = new Date().toISOString().slice(0, 10);
     display: none;
   }
 
-  .preview-meta {
+  :global(.preview-meta) {
     font-size: 0.76rem;
     color: var(--ink-muted);
-    margin-bottom: 0.65rem;
+    margin-bottom: 0.85rem;
   }
 
-  .preview-title {
+  :global(.preview-title) {
+    display: flex;
+    align-items: baseline;
+    gap: 0.5rem;
     font-size: 1.65rem;
     font-weight: 600;
     letter-spacing: -0.025em;
@@ -2472,14 +3652,75 @@ const today = new Date().toISOString().slice(0, 10);
     color: var(--ink);
   }
 
-  .preview-summary {
+  :global(.preview-title-icon) {
+    flex-shrink: 0;
+    width: 0.85em;
+    height: 0.85em;
+    transform: translateY(0.08em);
+  }
+
+  :global(.preview-summary) {
     margin-top: 0.5rem;
     font-style: italic;
     color: var(--ink-secondary);
   }
 
-  .preview-body {
+  :global(.preview-body) {
     margin-top: 1.65rem;
+  }
+
+  :global(.preview-project-head) {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.98rem;
+    font-weight: 500;
+    color: var(--ink);
+  }
+
+  :global(.preview-project-title) {
+    text-decoration: underline;
+    text-decoration-color: var(--ink);
+    text-underline-offset: 3px;
+  }
+
+  :global(.preview-project-desc) {
+    margin-top: 0.25rem;
+    padding-left: 1.25rem;
+    font-size: 0.93rem;
+    color: var(--ink-secondary);
+  }
+
+  :global(.preview-project-body) {
+    margin-top: 0.95rem;
+    padding-left: 1.25rem;
+  }
+
+  :global(.preview-gallery) {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 0.9rem;
+    margin-top: 1.1rem;
+  }
+
+  :global(.preview-gallery.multi) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  :global(.preview-gallery img) {
+    width: 100%;
+    aspect-ratio: 16 / 10;
+    object-fit: cover;
+    border: 1px solid var(--rule);
+    border-radius: 2px;
+    background: var(--surface);
+  }
+
+  :global(.preview-links) {
+    display: flex;
+    gap: 1.1rem;
+    margin-top: 0.95rem;
+    font-size: 0.92rem;
   }
 
   /* Quiet Bottom Word Count (No Rule) */
@@ -2508,6 +3749,10 @@ const today = new Date().toISOString().slice(0, 10);
     :global(.entry-row) {
       grid-template-columns: 1fr;
       gap: 0.2rem;
+    }
+
+    :global(.preview-gallery.multi) {
+      grid-template-columns: 1fr;
     }
 
     .shortcuts-hint {

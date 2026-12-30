@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { sanitizeHexColor, sanitizeIconName, type InlineIconName } from './icons';
 
 export interface WritingPost {
   slug: string;
@@ -8,6 +9,8 @@ export interface WritingPost {
   summary: string;
   status: 'published' | 'draft';
   content: string;
+  icon?: Exclude<InlineIconName, 'none'>;
+  iconColor?: string;
   updatedAt: string;
 }
 
@@ -58,6 +61,8 @@ export function getAllPosts(options: { includeDrafts?: boolean } = {}): WritingP
         summary: (parsed.summary || '').trim(),
         status: parsed.status === 'draft' ? 'draft' : 'published',
         content: sanitizePostHtml(parsed.content || ''),
+        icon: sanitizeIconName(parsed.icon, 'doc'),
+        iconColor: sanitizeHexColor(parsed.iconColor),
         updatedAt: parsed.updatedAt || new Date().toISOString()
       };
 

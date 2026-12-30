@@ -116,19 +116,37 @@ button {
 [data-icon='wrench'],
 [data-icon-choice='wrench'],
 [data-icon='cog'],
-[data-icon-choice='cog'] { --icon-color: #b45309; }
+[data-icon-choice='cog'],
+[data-icon='bolt'],
+[data-icon-choice='bolt'] { --icon-color: #b45309; }
+[data-icon='flame'],
+[data-icon-choice='flame'] { --icon-color: #c2410c; }
 [data-icon='wind'],
-[data-icon-choice='wind'] { --icon-color: #0369a1; }
+[data-icon-choice='wind'],
+[data-icon='gauge'],
+[data-icon-choice='gauge'],
+[data-icon='atom'],
+[data-icon-choice='atom'] { --icon-color: #0369a1; }
 [data-icon='disc'],
-[data-icon-choice='disc'] { --icon-color: #9f1239; }
+[data-icon-choice='disc'],
+[data-icon='book'],
+[data-icon-choice='book'] { --icon-color: #9f1239; }
 [data-icon='doc'],
 [data-icon-choice='doc'] { --icon-color: #15803d; }
 [data-icon='pen'],
-[data-icon-choice='pen'] { --icon-color: #4338ca; }
-[data-icon='book'],
-[data-icon-choice='book'] { --icon-color: #881337; }
+[data-icon-choice='pen'],
+[data-icon='cube'],
+[data-icon-choice='cube'] { --icon-color: #4338ca; }
+[data-icon='compass'],
+[data-icon-choice='compass'],
+[data-icon='rocket'],
+[data-icon-choice='rocket'] { --icon-color: #1d4ed8; }
+[data-icon='layers'],
+[data-icon-choice='layers'] { --icon-color: #52525b; }
 [data-icon='code'],
-[data-icon-choice='code'] { --icon-color: #0f766e; }
+[data-icon-choice='code'],
+[data-icon='cpu'],
+[data-icon-choice='cpu'] { --icon-color: #0f766e; }
 [data-icon='photo'],
 [data-icon-choice='photo'] { --icon-color: #0e7490; }
 [data-icon='spark'],
@@ -196,11 +214,14 @@ a.ilink[data-icon='mail']:hover .ilink-icon {
   transform: translateY(-1.2px) rotate(-3deg);
 }
 
-a.ilink[data-icon='linkedin']:hover .ilink-icon {
+a.ilink[data-icon='linkedin']:hover .ilink-icon,
+a.ilink[data-icon='code']:hover .ilink-icon,
+a.ilink[data-icon='cpu']:hover .ilink-icon {
   transform: scale(1.08);
 }
 
-a.ilink[data-icon='doc']:hover .ilink-icon {
+a.ilink[data-icon='doc']:hover .ilink-icon,
+a.ilink[data-icon='book']:hover .ilink-icon {
   transform: translateY(-1px) rotate(-4deg);
 }
 
@@ -220,12 +241,23 @@ a.ilink[data-icon='wind']:hover .ilink-icon {
   transform: translateX(2px);
 }
 
-a.ilink[data-icon='code']:hover .ilink-icon {
-  transform: scale(1.07);
+a.ilink[data-icon='rocket']:hover .ilink-icon {
+  transform: translate(1.5px, -1.5px);
 }
 
+a.ilink[data-icon='atom']:hover .ilink-icon,
+a.ilink[data-icon='compass']:hover .ilink-icon,
 a.ilink[data-icon='spark']:hover .ilink-icon {
-  transform: rotate(22deg) scale(1.06);
+  transform: rotate(20deg) scale(1.05);
+}
+
+a.ilink[data-icon='bolt']:hover .ilink-icon,
+a.ilink[data-icon='flame']:hover .ilink-icon {
+  transform: translateY(-1px) scale(1.07);
+}
+
+a.ilink[data-icon='gauge']:hover .ilink-icon {
+  transform: rotate(10deg);
 }
 
 a.ilink .ilink-ext {

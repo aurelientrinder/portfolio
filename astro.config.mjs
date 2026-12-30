@@ -3,7 +3,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const WRITING_DIR = path.resolve(process.cwd(), 'src/data/writing');
-const UPLOADS_DIR = path.resolve(process.cwd(), 'public/writing');
+const PROJECTS_FILE = path.resolve(process.cwd(), 'src/content/projects.json');
+const WRITING_UPLOADS_DIR = path.resolve(process.cwd(), 'public/writing');
+const PROJECTS_UPLOADS_DIR = path.resolve(process.cwd(), 'public/projects');
 
 function sanitizeSlug(raw) {
   return String(raw || '')
@@ -15,6 +17,17 @@ function sanitizeSlug(raw) {
     .slice(0, 80);
 }
 
+function sanitizeHexColor(raw) {
+  if (typeof raw !== 'string') return undefined;
+  const t = raw.trim();
+  return /^#[0-9a-fA-F]{6}$/.test(t) ? t.toLowerCase() : undefined;
+}
+
+function sanitizeIcon(raw, fallback) {
+  if (typeof raw === 'string' && /^[a-z0-9-]+$/.test(raw)) return raw;
+  return fallback;
+}
+
 function sanitizeHtml(html) {
   return String(html || '')
     .replace(/<script[\s\S]*?>[\s\S]*?<\/script>/gi, '')
@@ -23,6 +36,19 @@ function sanitizeHtml(html) {
     .replace(/<(iframe|object|embed|input)[^>]*\/?>/gi, '')
     .replace(/\son[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, '')
     .replace(/(href|src)\s*=\s*(["'])\s*javascript:[^"']*\2/gi, '$1="#"');
+}
+
+function stripHtmlToParagraphs(html) {
+  return String(html || '')
+    .replace(/<\/p>\s*<p[^>]*>/gi, '\n\n')
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<[^>]+>/g, '')
+    .replace(/&nbsp;/g, ' ')
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .trim();
 }
 
 function readJsonBody(req, maxBytes = 12 * 1024 * 1024) {
@@ -74,9 +100,37 @@ function loadAllLocalPosts() {
   });
 }
 
+const FALLBACK_PROJECT_ICONS = ['cog', 'wrench', 'wind', 'disc'];
+const FALLBACK_ICON_COLORS = { cog: '#b45309', wrench: '#b45309', wind: '#0369a1', disc: '#9f1239' };
+
+function loadAllLocalProjects() {
+  if (!fs.existsSync(PROJECTS_FILE)) return [];
+  try {
+    const raw = JSON.parse(fs.readFileSync(PROJECTS_FILE, 'utf8'));
+    if (!Array.isArray(raw)) return [];
+    return raw.map((item, idx) => {
+      const title = String(item.title || 'Untitled Project').trim();
+      const slug = sanitizeSlug(item.slug || title) || `project-${idx + 1}`;
+      const icon = sanitizeIcon(item.icon, FALLBACK_PROJECT_ICONS[idx % FALLBACK_PROJECT_ICONS.length]);
+      const iconColor = sanitizeHexColor(item.iconColor) || FALLBACK_ICON_COLORS[icon] || '#111111';
+      return {
+        ...item,
+        slug,
+        title,
+        description: String(item.description || '').trim(),
+        fullDescription: String(item.fullDescription || '').trim(),
+        icon,
+        iconColor
+      };
+    });
+  } catch {
+    return [];
+  }
+}
+
 /**
  * Local dev-only middleware so /write saves, updates, deletes, and uploads
- * directly into the repository during `npm run dev` with instant preview.
+ * articles and projects directly into the repository during `npm run dev`.
  */
 function localWriterPlugin() {
   return {
@@ -116,6 +170,8 @@ function localWriterPlugin() {
               date,
               summary: String(body.summary || '').trim(),
               status: body.status === 'draft' ? 'draft' : 'published',
+              icon: sanitizeIcon(body.icon, 'doc'),
+              ...(sanitizeHexColor(body.iconColor) ? { iconColor: sanitizeHexColor(body.iconColor) } : {}),
               content: sanitizeHtml(body.content || ''),
               updatedAt: new Date().toISOString()
             };
@@ -141,6 +197,62 @@ function localWriterPlugin() {
             return sendJson(res, 200, { ok: true, posts: loadAllLocalPosts() });
           }
 
+          if (url.pathname === '/__writer/projects' && req.method === 'GET') {
+            return sendJson(res, 200, { projects: loadAllLocalProjects() });
+          }
+
+          if (url.pathname === '/__writer/projects' && req.method === 'POST') {
+            const body = await readJsonBody(req);
+            const title = String(body.title || '').trim();
+            if (!title) return sendJson(res, 400, { error: 'A project title is required.' });
+
+            const slug = sanitizeSlug(body.slug || title);
+            const prevSlug = sanitizeSlug(body.previousSlug || '');
+            const cleanContent = sanitizeHtml(body.content || '');
+            const images = Array.isArray(body.images)
+              ? body.images.map((s) => String(s || '').trim()).filter(Boolean)
+              : [];
+
+            const imageValue = images.length === 0 ? null : images.length === 1 ? images[0] : images;
+            const demo = String(body.demo || '').trim() || null;
+            const github = String(body.github || '').trim() || null;
+            const inProgress = Boolean(body.inProgress);
+
+            const entry = {
+              slug,
+              title,
+              description: String(body.description || '').trim(),
+              fullDescription: stripHtmlToParagraphs(cleanContent),
+              ...(cleanContent ? { content: cleanContent } : {}),
+              image: imageValue,
+              tags: Array.isArray(body.tags) ? body.tags : [],
+              demo,
+              github,
+              icon: sanitizeIcon(body.icon, 'cog'),
+              ...(sanitizeHexColor(body.iconColor) ? { iconColor: sanitizeHexColor(body.iconColor) } : {}),
+              ...(inProgress ? { inProgress: true } : { inProgress: false })
+            };
+
+            const existing = loadAllLocalProjects();
+            const matchIdx = existing.findIndex((p) => p.slug === (prevSlug || slug));
+            if (matchIdx >= 0) {
+              existing[matchIdx] = entry;
+            } else {
+              existing.unshift(entry);
+            }
+
+            fs.writeFileSync(PROJECTS_FILE, `${JSON.stringify(existing, null, 2)}\n`, 'utf8');
+            return sendJson(res, 200, { ok: true, project: entry, projects: loadAllLocalProjects() });
+          }
+
+          if (url.pathname === '/__writer/projects' && req.method === 'DELETE') {
+            const slug = sanitizeSlug(url.searchParams.get('slug') || '');
+            if (!slug) return sendJson(res, 400, { error: 'Missing project slug.' });
+            const existing = loadAllLocalProjects().filter((p) => p.slug !== slug);
+            fs.writeFileSync(PROJECTS_FILE, `${JSON.stringify(existing, null, 2)}\n`, 'utf8');
+            return sendJson(res, 200, { ok: true, projects: loadAllLocalProjects() });
+          }
+
           if (url.pathname === '/__writer/upload' && req.method === 'POST') {
             const body = await readJsonBody(req);
             const dataUrl = String(body.dataUrl || '');
@@ -151,10 +263,12 @@ function localWriterPlugin() {
             const ext = match[1].toLowerCase() === 'jpeg' ? 'jpg' : match[1].toLowerCase();
             const base = sanitizeSlug(String(body.filename || 'image').replace(/\.[^.]+$/, '')) || 'image';
             const filename = `${Date.now()}-${base}.${ext}`;
-            fs.mkdirSync(UPLOADS_DIR, { recursive: true });
+            const isProject = body.folder === 'projects';
+            const targetDir = isProject ? PROJECTS_UPLOADS_DIR : WRITING_UPLOADS_DIR;
+            fs.mkdirSync(targetDir, { recursive: true });
             const buffer = Buffer.from(match[2], 'base64');
-            fs.writeFileSync(path.join(UPLOADS_DIR, filename), buffer);
-            return sendJson(res, 200, { ok: true, url: `/writing/${filename}` });
+            fs.writeFileSync(path.join(targetDir, filename), buffer);
+            return sendJson(res, 200, { ok: true, url: `/${isProject ? 'projects' : 'writing'}/${filename}` });
           }
 
           return sendJson(res, 404, { error: 'Unknown writer endpoint.' });
