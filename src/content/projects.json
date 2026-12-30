@@ -11,23 +11,22 @@
     "github": null,
     "icon": "nut",
     "iconColor": "#b45309",
-    "iconFill": "#ffedd5",
-    "inProgress": false
+    "inProgress": false,
+    "iconFill": "#ffedd5"
   },
   {
+    "slug": "connecting-rod",
     "title": "Connecting Rod",
     "description": "Custom connecting rod manufactured on a 3-axis mill with a purpose-built support fixture.",
     "fullDescription": "I manufactured a connecting rod for a new engine my team and I are in the process of building on a 3-axis mill. To enable precise and repeatable manufacturing, I designed and fabricated a custom support fixture.\n\nThis support allows for accurate positioning and clamping of the rod during machining operations, and enables the production of multiple connecting rods if necessary.",
-    "image": [
-      "/projects/connecting_rod.jpg",
-      "/projects/connecting_rod_support.jpg"
-    ],
+    "content": "<p>I manufactured a connecting rod for a new engine my team and I are in the process of building on a 3-axis mill. To enable precise and repeatable manufacturing, I designed and fabricated a custom support fixture.</p><p>This support allows for accurate positioning and clamping of the rod during machining operations, and enables the production of multiple connecting rods if necessary.</p><figure><img src=\"/projects/connecting_rod.jpg\" alt=\"Connecting Rod 1\"></figure><figure><img src=\"/projects/connecting_rod_support.jpg\" alt=\"Connecting Rod 2\"></figure>",
+    "image": null,
     "tags": [],
     "demo": null,
     "github": null,
-    "slug": "connecting-rod",
     "icon": "wrench",
-    "iconColor": "#b45309",
+    "iconColor": "#9f1239",
+    "iconFill": "#ffe4e6",
     "inProgress": false
   },
   {
