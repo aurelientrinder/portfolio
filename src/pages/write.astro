@@ -414,11 +414,6 @@ const today = new Date().toISOString().slice(0, 10);
             <svg class="act-icon" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" set:html={INLINE_ICON_PATHS.link} />
             <span>link</span>
           </button>
-
-          <button type="button" class="tb-item tb-with-icon" id="openImagePopover" data-icon="photo" title="Insert inline image at cursor (or paste / drop)">
-            <svg class="act-icon" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" set:html={INLINE_ICON_PATHS.photo} />
-            <span>image</span>
-          </button>
         </div>
 
         <!-- Inline Boxless Link + Colored Icon Bar -->
@@ -459,38 +454,6 @@ const today = new Date().toISOString().slice(0, 10);
                   </button>
                   <button type="button" id="insertLinkBtn" class="text-action strong-action">
                     <span class="act-label">Insert</span>
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Inline Boxless Image Bar (inserts between lines at cursor) -->
-        <div id="imageDrawer" class="smooth-drawer" data-open="false" inert>
-          <div class="smooth-drawer-inner">
-            <div class="inline-panel">
-              <div class="panel-inputs">
-                <input id="imageUrlInput" type="text" class="line-input" placeholder="Image URL (/projects/… or /writing/…) or choose a file" />
-                <input id="imageCaptionInput" type="text" class="line-input" placeholder="Alt text (optional, for accessibility)" />
-              </div>
-
-              <div class="panel-row">
-                <div class="panel-actions">
-                  <label class="text-action" data-icon="photo">
-                    <svg class="act-icon" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" set:html={INLINE_ICON_PATHS.photo} />
-                    <span class="act-label">Choose file</span>
-                    <input id="imageFileInput" type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden />
-                  </label>
-                  <span id="uploadStatus" class="status-note"></span>
-                </div>
-
-                <div class="panel-actions">
-                  <button type="button" id="cancelImageBtn" class="text-action muted-action">
-                    <span class="act-label">Cancel</span>
-                  </button>
-                  <button type="button" id="insertImageBtn" class="text-action strong-action">
-                    <span class="act-label">Insert at cursor</span>
                   </button>
                 </div>
               </div>
@@ -876,7 +839,7 @@ const today = new Date().toISOString().slice(0, 10);
     const wordCount = document.getElementById('wordCount') as HTMLSpanElement;
     const quickSpellLangBtn = document.getElementById('quickSpellLangBtn') as HTMLButtonElement;
 
-    // Link & inline image popovers
+    // Inline link popover
     const openLinkPopover = document.getElementById('openLinkPopover') as HTMLButtonElement;
     const linkDrawer = document.getElementById('linkDrawer') as HTMLElement;
     const linkUrlInput = document.getElementById('linkUrlInput') as HTMLInputElement;
@@ -885,15 +848,6 @@ const today = new Date().toISOString().slice(0, 10);
     const cancelLinkBtn = document.getElementById('cancelLinkBtn') as HTMLButtonElement;
     const insertLinkBtn = document.getElementById('insertLinkBtn') as HTMLButtonElement;
     const iconPicker = document.getElementById('iconPicker') as HTMLElement;
-
-    const openImagePopover = document.getElementById('openImagePopover') as HTMLButtonElement;
-    const imageDrawer = document.getElementById('imageDrawer') as HTMLElement;
-    const imageUrlInput = document.getElementById('imageUrlInput') as HTMLInputElement;
-    const imageFileInput = document.getElementById('imageFileInput') as HTMLInputElement;
-    const imageCaptionInput = document.getElementById('imageCaptionInput') as HTMLInputElement;
-    const uploadStatus = document.getElementById('uploadStatus') as HTMLSpanElement;
-    const cancelImageBtn = document.getElementById('cancelImageBtn') as HTMLButtonElement;
-    const insertImageBtn = document.getElementById('insertImageBtn') as HTMLButtonElement;
 
     // PWA Install Prompt
     let deferredInstallPrompt: BeforeInstallPromptEvent | null = null;
@@ -1000,27 +954,13 @@ const today = new Date().toISOString().slice(0, 10);
           <div class="photo-thumb-item">
             <img src="${escapeHtml(src)}" alt="Project photo ${idx + 1}" />
             <div class="photo-thumb-meta">
-              <span class="photo-src mono">${escapeHtml(src.length > 34 ? `…${src.slice(-31)}` : src)}</span>
-              <span class="photo-thumb-acts">
-                <button type="button" class="entry-action" data-insert-photo="${idx}" title="Insert this photo between lines in the story">inline</button>
-                <button type="button" class="entry-delete" data-remove-photo="${idx}">remove</button>
-              </span>
+              <span class="photo-src mono">${escapeHtml(src.length > 44 ? `…${src.slice(-41)}` : src)}</span>
+              <button type="button" class="entry-delete" data-remove-photo="${idx}">remove</button>
             </div>
           </div>
         `
         )
         .join('');
-
-      projectPhotosList.querySelectorAll<HTMLButtonElement>('[data-insert-photo]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          const idx = parseInt(btn.dataset.insertPhoto || '-1', 10);
-          const src = projectImages[idx];
-          if (src) {
-            setDrawerOpen(projectMediaDrawer, false, projectMediaToggle);
-            insertInlineFigureAtCaret(src, postTitle.value.trim() || 'Project image');
-          }
-        });
-      });
 
       projectPhotosList.querySelectorAll<HTMLButtonElement>('[data-remove-photo]').forEach((btn) => {
         btn.addEventListener('click', () => {
@@ -1261,15 +1201,31 @@ const today = new Date().toISOString().slice(0, 10);
         fig.classList.add('inline-figure');
         fig.setAttribute('contenteditable', 'false');
         fig.querySelectorAll('figcaption').forEach((c) => c.remove());
-        if (!fig.querySelector('.inline-fig-tools')) {
-          const tools = document.createElement('span');
+        const img = fig.querySelector('img');
+        const isRounded =
+          fig.getAttribute('data-rounded') === 'true' || Boolean(img?.classList.contains('img-rounded'));
+        if (isRounded) {
+          fig.setAttribute('data-rounded', 'true');
+          img?.classList.add('img-rounded');
+        }
+        let tools = fig.querySelector('.inline-fig-tools') as HTMLElement | null;
+        if (!tools) {
+          tools = document.createElement('span');
           tools.className = 'inline-fig-tools';
           tools.setAttribute('contenteditable', 'false');
           tools.innerHTML =
-            '<button type="button" class="fig-tool-btn" data-fig-act="up" title="Move image above previous paragraph">↑</button>' +
-            '<button type="button" class="fig-tool-btn" data-fig-act="down" title="Move image below next paragraph">↓</button>' +
+            '<button type="button" class="fig-tool-btn fig-round-btn" data-fig-act="round" aria-pressed="false" title="Toggle slight rounded corners">' +
+            '<svg class="fig-tool-icon" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="5"/></svg>' +
+            '<span>round</span>' +
+            '</button>' +
+            '<span class="fig-dot" aria-hidden="true">·</span>' +
             '<button type="button" class="fig-tool-btn danger" data-fig-act="remove" title="Remove image">remove</button>';
           fig.appendChild(tools);
+        }
+        const roundBtn = tools.querySelector<HTMLButtonElement>('[data-fig-act="round"]');
+        if (roundBtn) {
+          roundBtn.classList.toggle('active', isRounded);
+          roundBtn.setAttribute('aria-pressed', String(isRounded));
         }
       });
     };
@@ -2462,7 +2418,6 @@ const today = new Date().toISOString().slice(0, 10);
     // Inline Link + Icon Popover
     const openLinkDialog = () => {
       captureSelection();
-      setDrawerOpen(imageDrawer, false);
       setDrawerOpen(linkDrawer, true);
       linkTextInput.value = savedRange ? savedRange.toString().trim() : '';
       linkUrlInput.value = '';
@@ -2714,7 +2669,7 @@ const today = new Date().toISOString().slice(0, 10);
       if (isPreviewMode) syncPreview();
     };
 
-    // Delegate inline figure hover tool clicks (move up, move down, remove)
+    // Delegate inline figure top-right controls (round corners, remove)
     editorSurface.addEventListener('mousedown', (e) => {
       const target = e.target as HTMLElement | null;
       if (target?.closest('.fig-tool-btn')) {
@@ -2729,22 +2684,18 @@ const today = new Date().toISOString().slice(0, 10);
       if (!fig || !editorSurface.contains(fig)) return;
 
       const act = btn.dataset.figAct;
-      if (act === 'up') {
-        let target = fig.previousElementSibling as HTMLElement | null;
-        while (target && /^(P|DIV)$/.test(target.tagName) && isEmptyBlock(target)) {
-          const emptyEl = target;
-          target = target.previousElementSibling as HTMLElement | null;
-          emptyEl.remove();
+      if (act === 'round') {
+        const img = fig.querySelector('img');
+        const nextRounded = fig.getAttribute('data-rounded') !== 'true';
+        if (nextRounded) {
+          fig.setAttribute('data-rounded', 'true');
+          img?.classList.add('img-rounded');
+        } else {
+          fig.removeAttribute('data-rounded');
+          img?.classList.remove('img-rounded');
         }
-        if (target) target.before(fig);
-      } else if (act === 'down') {
-        let target = fig.nextElementSibling as HTMLElement | null;
-        while (target && /^(P|DIV)$/.test(target.tagName) && isEmptyBlock(target)) {
-          const emptyEl = target;
-          target = target.nextElementSibling as HTMLElement | null;
-          emptyEl.remove();
-        }
-        if (target) target.after(fig);
+        btn.classList.toggle('active', nextRounded);
+        btn.setAttribute('aria-pressed', String(nextRounded));
       } else if (act === 'remove') {
         const nextFocus = (fig.nextElementSibling || fig.previousElementSibling) as HTMLElement | null;
         fig.remove();
@@ -2758,6 +2709,7 @@ const today = new Date().toISOString().slice(0, 10);
       persistDraftLocally();
       spellChecker?.reposition();
       editorCaret?.sync({ instant: true });
+      if (isPreviewMode) syncPreview();
     });
 
     editorSurface.addEventListener('focus', () => {
@@ -2766,67 +2718,6 @@ const today = new Date().toISOString().slice(0, 10);
       } catch {
         // ignore unsupported browsers
       }
-    });
-
-    // Inline Image Popover
-    openImagePopover.addEventListener('mousedown', (e) => e.preventDefault());
-    openImagePopover.addEventListener('click', () => {
-      const isOpen = imageDrawer.getAttribute('data-open') === 'true';
-      if (isOpen) {
-        setDrawerOpen(imageDrawer, false);
-        return;
-      }
-      captureSelection();
-      setDrawerOpen(linkDrawer, false);
-      setDrawerOpen(imageDrawer, true);
-      imageUrlInput.value = '';
-      imageCaptionInput.value = '';
-      uploadStatus.textContent = '';
-      setTimeout(() => imageUrlInput.focus(), 40);
-    });
-
-    cancelImageBtn.addEventListener('click', () => {
-      setDrawerOpen(imageDrawer, false);
-      editorSurface.focus();
-    });
-
-    imageFileInput.addEventListener('change', async () => {
-      const file = imageFileInput.files?.[0];
-      if (!file) return;
-      uploadStatus.textContent = 'Uploading…';
-      try {
-        const res = await uploadImageFile(file, activeKind === 'project' ? 'projects' : 'writing');
-        imageUrlInput.value = res.url;
-        uploadStatus.textContent = res.label;
-      } catch (err) {
-        uploadStatus.textContent = err instanceof Error ? err.message : 'Upload failed';
-      } finally {
-        imageFileInput.value = '';
-      }
-    });
-
-    const submitInlineImage = () => {
-      const src = imageUrlInput.value.trim();
-      if (!src) {
-        imageUrlInput.focus();
-        return;
-      }
-      const altText = imageCaptionInput.value.trim();
-      setDrawerOpen(imageDrawer, false);
-      insertInlineFigureAtCaret(src, altText);
-    };
-
-    insertImageBtn.addEventListener('click', submitInlineImage);
-    [imageUrlInput, imageCaptionInput].forEach((input) => {
-      input.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') {
-          e.preventDefault();
-          submitInlineImage();
-        } else if (e.key === 'Escape') {
-          setDrawerOpen(imageDrawer, false);
-          editorSurface.focus();
-        }
-      });
     });
 
     // Live Preview (Article reader view OR Homepage Project entry view)
@@ -2906,19 +2797,27 @@ const today = new Date().toISOString().slice(0, 10);
 
     previewToggle.addEventListener('click', () => togglePreview());
 
-    // Paste (plain text OR inline images directly at cursor) & Drag-and-Drop images
+    const DIRECT_IMAGE_URL_RE = /^(?:https?:\/\/\S+|\/(?:projects|writing)\/\S+)\.(?:png|jpe?g|webp|gif|avif)(?:\?\S*)?$/i;
+
+    // Paste (simple copy-paste for images anywhere at cursor, or clean plain text) & Drag-and-Drop images
     editorSurface.addEventListener('paste', async (e) => {
-      const items = Array.from(e.clipboardData?.items || []);
-      const imageItem = items.find((item) => item.kind === 'file' && item.type.startsWith('image/'));
-      if (imageItem) {
+      const dt = e.clipboardData;
+      const directFile = Array.from(dt?.files || []).find((f) => f.type.startsWith('image/'));
+      const itemFile =
+        !directFile
+          ? Array.from(dt?.items || [])
+              .find((item) => item.kind === 'file' && item.type.startsWith('image/'))
+              ?.getAsFile() || null
+          : null;
+      const imageFile = directFile || itemFile;
+
+      if (imageFile) {
         e.preventDefault();
-        const file = imageItem.getAsFile();
-        if (!file) return;
         captureSelection();
         saveStatus.textContent = 'Uploading image…';
         try {
-          const res = await uploadImageFile(file, activeKind === 'project' ? 'projects' : 'writing');
-          insertInlineFigureAtCaret(res.url, file.name.replace(/\.[^.]+$/, ''));
+          const res = await uploadImageFile(imageFile, activeKind === 'project' ? 'projects' : 'writing');
+          insertInlineFigureAtCaret(res.url, (imageFile.name || '').replace(/\.[^.]+$/, ''));
           saveStatus.textContent = 'Auto-saved';
         } catch (err) {
           saveStatus.textContent = 'Error';
@@ -2927,8 +2826,33 @@ const today = new Date().toISOString().slice(0, 10);
         return;
       }
 
+      const text = dt?.getData('text/plain') || '';
+      const trimmedText = text.trim();
+
+      // Pasting a direct image URL (e.g. /projects/foo.jpg or https://.../pic.png) inserts it inline at cursor
+      if (trimmedText && !/\s/.test(trimmedText) && DIRECT_IMAGE_URL_RE.test(trimmedText)) {
+        e.preventDefault();
+        captureSelection();
+        insertInlineFigureAtCaret(trimmedText, '');
+        return;
+      }
+
+      // Copying a single <img> element from a browser page without surrounding text
+      const htmlClip = dt?.getData('text/html') || '';
+      if (!trimmedText && htmlClip) {
+        const tmp = document.createElement('div');
+        tmp.innerHTML = htmlClip;
+        const pastedImg = tmp.querySelector('img[src]');
+        const src = pastedImg?.getAttribute('src')?.trim() || '';
+        if (src && /^(https?:\/\/|\/|data:image\/)/i.test(src)) {
+          e.preventDefault();
+          captureSelection();
+          insertInlineFigureAtCaret(src, pastedImg?.getAttribute('alt') || '');
+          return;
+        }
+      }
+
       e.preventDefault();
-      const text = e.clipboardData?.getData('text/plain') || '';
       if (!text) return;
       const lines = text.split(/\r?\n\r?\n/).filter((l) => l.trim().length > 0);
       if (lines.length <= 1) {
@@ -4275,28 +4199,33 @@ const today = new Date().toISOString().slice(0, 10);
 
   :global(.inline-fig-tools) {
     position: absolute;
-    top: 0.5rem;
-    right: 0.5rem;
+    top: 0.55rem;
+    right: 0.55rem;
     display: inline-flex;
     align-items: center;
-    gap: 0.55rem;
+    gap: 0.45rem;
     padding: 0.2rem 0.55rem;
-    background: rgba(255, 255, 255, 0.93);
+    background: rgba(255, 255, 255, 0.94);
     backdrop-filter: blur(6px);
     -webkit-backdrop-filter: blur(6px);
     border: 1px solid var(--rule);
     border-radius: 2px;
     font-size: 0.72rem;
     opacity: 0;
-    transition: opacity 0.18s var(--ease);
+    transform: translateY(-2px);
+    transition: opacity 0.18s var(--ease), transform 0.2s var(--ease);
   }
 
   :global(.inline-figure:hover .inline-fig-tools),
   :global(.inline-figure:focus-within .inline-fig-tools) {
     opacity: 1;
+    transform: translateY(0);
   }
 
   :global(.fig-tool-btn) {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.26rem;
     background: transparent;
     border: none;
     padding: 0;
@@ -4305,12 +4234,29 @@ const today = new Date().toISOString().slice(0, 10);
     cursor: pointer;
     text-decoration: underline;
     text-decoration-color: transparent;
-    text-underline-offset: 2px;
-    transition: color 0.15s var(--ease), text-decoration-color 0.15s var(--ease);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+    transition: color 0.15s var(--ease), text-decoration-color 0.16s var(--ease);
+  }
+
+  :global(.fig-tool-icon) {
+    color: #0e7490;
+    flex-shrink: 0;
+    transition: transform 0.22s var(--ease);
   }
 
   :global(.fig-tool-btn:hover) {
     color: var(--ink);
+    text-decoration-color: var(--ink);
+  }
+
+  :global(.fig-tool-btn:hover .fig-tool-icon) {
+    transform: scale(1.08);
+  }
+
+  :global(.fig-tool-btn.active) {
+    color: var(--ink);
+    font-weight: 500;
     text-decoration-color: var(--ink);
   }
 
@@ -4319,11 +4265,9 @@ const today = new Date().toISOString().slice(0, 10);
     text-decoration-color: #b91c1c;
   }
 
-  :global(.photo-thumb-acts) {
-    display: inline-flex;
-    align-items: baseline;
-    gap: 0.55rem;
-    flex-shrink: 0;
+  :global(.fig-dot) {
+    color: #cccccc;
+    user-select: none;
   }
 
   /* Minimalist Left-Click Spell Checker Popover */

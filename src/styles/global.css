@@ -392,6 +392,12 @@ a.ilink:hover .ilink-ext {
   border: 1px solid var(--rule);
   border-radius: 2px;
   background: var(--surface);
+  transition: border-radius 0.24s var(--ease);
+}
+
+.prose img.img-rounded,
+.prose figure[data-rounded='true'] img {
+  border-radius: 10px;
 }
 
 .prose a:not(.ilink) {
