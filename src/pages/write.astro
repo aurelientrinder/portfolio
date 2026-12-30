@@ -328,66 +328,15 @@ const today = new Date().toISOString().slice(0, 10);
               <option value="completed">completed</option>
               <option value="in-progress">in progress</option>
             </select>
-            <span class="dot-sep" aria-hidden="true">·</span>
-            <button
-              type="button"
-              id="projectMediaToggle"
-              class="text-action"
-              data-icon="photo"
-              aria-expanded="false"
-              aria-controls="projectMediaDrawer"
-            >
-              <svg class="act-icon" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" set:html={INLINE_ICON_PATHS.photo} />
-              <span class="act-label">Photos (<span id="projectPhotoCount">0</span>)</span>
-            </button>
-            <span class="dot-sep" aria-hidden="true">·</span>
-            <button
-              type="button"
-              id="projectLinksToggle"
-              class="text-action"
-              data-icon="link"
-              aria-expanded="false"
-              aria-controls="projectLinksDrawer"
-            >
-              <svg class="act-icon" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" set:html={INLINE_ICON_PATHS.link} />
-              <span class="act-label">Links</span>
-            </button>
           </span>
-        </div>
 
-        <!-- Project Gallery Photos Drawer -->
-        <div id="projectMediaDrawer" class="smooth-drawer" data-open="false" inert>
-          <div class="smooth-drawer-inner">
-            <div class="inline-panel">
-              <div class="panel-inputs">
-                <input id="projectPhotoUrlInput" type="text" class="line-input" placeholder="Add photo URL (/projects/…) or upload file" />
-                <div class="panel-actions">
-                  <label class="text-action" data-icon="photo">
-                    <svg class="act-icon" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" set:html={INLINE_ICON_PATHS.photo} />
-                    <span class="act-label">Upload photo</span>
-                    <input id="projectPhotoFileInput" type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden />
-                  </label>
-                  <button type="button" id="addProjectPhotoBtn" class="text-action strong-action">
-                    <span class="act-label">Add</span>
-                  </button>
-                  <span id="projectUploadStatus" class="status-note"></span>
-                </div>
-              </div>
-              <div id="projectPhotosList" class="project-photos-list"></div>
-            </div>
-          </div>
-        </div>
+          <span class="dot-sep" aria-hidden="true">·</span>
 
-        <!-- Project Optional Demo / GitHub Links Drawer -->
-        <div id="projectLinksDrawer" class="smooth-drawer" data-open="false" inert>
-          <div class="smooth-drawer-inner">
-            <div class="inline-panel">
-              <div class="panel-inputs">
-                <input id="projectDemoInput" type="url" class="line-input" placeholder="Live demo URL (optional)" />
-                <input id="projectGithubInput" type="url" class="line-input" placeholder="GitHub repository URL (optional)" />
-              </div>
-            </div>
-          </div>
+          <!-- Quiet Live Photo Count Indicator (Articles & Projects) -->
+          <span id="draftPhotoIndicator" class="photo-indicator" data-icon="photo" title="Photos in this draft">
+            <svg class="act-icon" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" set:html={INLINE_ICON_PATHS.photo} />
+            <span id="draftPhotoCount">0 photos</span>
+          </span>
         </div>
       </div>
 
@@ -410,19 +359,19 @@ const today = new Date().toISOString().slice(0, 10);
 
           <span class="tb-dot" aria-hidden="true">·</span>
 
-          <button type="button" class="tb-item tb-with-icon" id="openLinkPopover" data-icon="link" title="Insert inline link with icon (Ctrl+K)">
+          <button type="button" class="tb-item tb-with-icon" id="openLinkPopover" data-icon="link" title="Insert inline link or image URL (Ctrl+K)">
             <svg class="act-icon" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" set:html={INLINE_ICON_PATHS.link} />
             <span>link</span>
           </button>
         </div>
 
-        <!-- Inline Boxless Link + Colored Icon Bar -->
+        <!-- Inline Boxless Link + Colored Icon Bar (auto-inserts image URLs as inline images) -->
         <div id="linkDrawer" class="smooth-drawer" data-open="false" inert>
           <div class="smooth-drawer-inner">
             <div class="inline-panel">
               <div class="panel-inputs">
-                <input id="linkUrlInput" type="url" class="line-input" placeholder="https://example.com or /#projects" />
-                <input id="linkTextInput" type="text" class="line-input" placeholder="Link text" />
+                <input id="linkUrlInput" type="url" class="line-input" placeholder="https://example.com, /#projects, or image URL" />
+                <input id="linkTextInput" type="text" class="line-input" placeholder="Link text (or alt text for image)" />
               </div>
 
               <div class="panel-row">
@@ -453,7 +402,7 @@ const today = new Date().toISOString().slice(0, 10);
                     <span class="act-label">Cancel</span>
                   </button>
                   <button type="button" id="insertLinkBtn" class="text-action strong-action">
-                    <span class="act-label">Insert</span>
+                    <span class="act-label" id="insertLinkLabel">Insert</span>
                   </button>
                 </div>
               </div>
@@ -812,21 +761,9 @@ const today = new Date().toISOString().slice(0, 10);
     const postSlug = document.getElementById('postSlug') as HTMLInputElement;
     const postStatus = document.getElementById('postStatus') as HTMLSelectElement;
 
-    // Project-specific controls
+    // Project-specific controls & live draft photo indicator
     const projectProgressSelect = document.getElementById('projectProgressSelect') as HTMLSelectElement;
-    const projectMediaToggle = document.getElementById('projectMediaToggle') as HTMLButtonElement;
-    const projectMediaDrawer = document.getElementById('projectMediaDrawer') as HTMLElement;
-    const projectPhotoCount = document.getElementById('projectPhotoCount') as HTMLSpanElement;
-    const projectPhotoUrlInput = document.getElementById('projectPhotoUrlInput') as HTMLInputElement;
-    const projectPhotoFileInput = document.getElementById('projectPhotoFileInput') as HTMLInputElement;
-    const addProjectPhotoBtn = document.getElementById('addProjectPhotoBtn') as HTMLButtonElement;
-    const projectUploadStatus = document.getElementById('projectUploadStatus') as HTMLSpanElement;
-    const projectPhotosList = document.getElementById('projectPhotosList') as HTMLDivElement;
-
-    const projectLinksToggle = document.getElementById('projectLinksToggle') as HTMLButtonElement;
-    const projectLinksDrawer = document.getElementById('projectLinksDrawer') as HTMLElement;
-    const projectDemoInput = document.getElementById('projectDemoInput') as HTMLInputElement;
-    const projectGithubInput = document.getElementById('projectGithubInput') as HTMLInputElement;
+    const draftPhotoCount = document.getElementById('draftPhotoCount') as HTMLSpanElement;
 
     // Editor & preview
     const toolbarWrap = document.getElementById('toolbarWrap') as HTMLElement;
@@ -839,7 +776,7 @@ const today = new Date().toISOString().slice(0, 10);
     const wordCount = document.getElementById('wordCount') as HTMLSpanElement;
     const quickSpellLangBtn = document.getElementById('quickSpellLangBtn') as HTMLButtonElement;
 
-    // Inline link popover
+    // Inline link popover (also converts image URLs to inline images)
     const openLinkPopover = document.getElementById('openLinkPopover') as HTMLButtonElement;
     const linkDrawer = document.getElementById('linkDrawer') as HTMLElement;
     const linkUrlInput = document.getElementById('linkUrlInput') as HTMLInputElement;
@@ -847,6 +784,7 @@ const today = new Date().toISOString().slice(0, 10);
     const linkExtCheck = document.getElementById('linkExtCheck') as HTMLInputElement;
     const cancelLinkBtn = document.getElementById('cancelLinkBtn') as HTMLButtonElement;
     const insertLinkBtn = document.getElementById('insertLinkBtn') as HTMLButtonElement;
+    const insertLinkLabel = document.getElementById('insertLinkLabel') as HTMLSpanElement;
     const iconPicker = document.getElementById('iconPicker') as HTMLElement;
 
     // PWA Install Prompt
@@ -880,7 +818,6 @@ const today = new Date().toISOString().slice(0, 10);
     let appearanceManuallyCustomized = false;
     let selectedEntryIcon = 'doc';
     let selectedEntryColor = DEFAULT_COLORS.doc || '#15803d';
-    let projectImages: string[] = [];
     let isPreviewMode = false;
     let savedRange: Range | null = null;
     let selectedLinkIcon = 'globe';
@@ -942,37 +879,20 @@ const today = new Date().toISOString().slice(0, 10);
       });
     };
 
-    const renderProjectPhotosList = () => {
-      projectPhotoCount.textContent = String(projectImages.length);
-      if (projectImages.length === 0) {
-        projectPhotosList.innerHTML = '<p class="empty-photos">No gallery photos added yet.</p>';
-        return;
-      }
-      projectPhotosList.innerHTML = projectImages
-        .map(
-          (src, idx) => `
-          <div class="photo-thumb-item">
-            <img src="${escapeHtml(src)}" alt="Project photo ${idx + 1}" />
-            <div class="photo-thumb-meta">
-              <span class="photo-src mono">${escapeHtml(src.length > 44 ? `…${src.slice(-41)}` : src)}</span>
-              <button type="button" class="entry-delete" data-remove-photo="${idx}">remove</button>
-            </div>
-          </div>
-        `
-        )
+    const legacyImagesToFiguresHtml = (images: string[], fallbackAlt: string) =>
+      images
+        .map((src, idx) => {
+          const alt = `${fallbackAlt}${images.length > 1 ? ` ${idx + 1}` : ''}`.trim() || 'Image';
+          return `<figure><img src="${escapeHtml(src)}" alt="${escapeHtml(alt)}"></figure>`;
+        })
         .join('');
 
-      projectPhotosList.querySelectorAll<HTMLButtonElement>('[data-remove-photo]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          const idx = parseInt(btn.dataset.removePhoto || '-1', 10);
-          if (idx >= 0 && idx < projectImages.length) {
-            projectImages.splice(idx, 1);
-            renderProjectPhotosList();
-            persistDraftLocally();
-            if (isPreviewMode) syncPreview();
-          }
-        });
-      });
+    const legacyProjectBodyHtml = (proj: ProjectRecord) => {
+      if (proj.content?.trim()) return proj.content.trim();
+      const textHtml = paragraphsToHtml(proj.fullDescription || '');
+      const imgs = Array.isArray(proj.image) ? proj.image : proj.image ? [proj.image] : [];
+      const figsHtml = legacyImagesToFiguresHtml(imgs, proj.title || 'Project image');
+      return `${textHtml}${figsHtml}`.trim();
     };
 
     const updatePublishButtonLabel = () => {
@@ -997,21 +917,15 @@ const today = new Date().toISOString().slice(0, 10);
       articleMetaGroup.hidden = isProject;
       projectMetaGroup.hidden = !isProject;
 
-      if (!isProject) {
-        setDrawerOpen(projectMediaDrawer, false, projectMediaToggle);
-        setDrawerOpen(projectLinksDrawer, false, projectLinksToggle);
-      }
-
       postTitle.placeholder = isProject ? 'Project title' : 'Untitled';
       postSummary.placeholder = isProject
         ? 'Short one-sentence description shown on the homepage…'
         : 'Optional one-line summary…';
       editorSurface.dataset.placeholder = isProject
-        ? 'Write the expanded project story (or leave empty if in progress)…'
-        : 'Begin writing…';
+        ? 'Write the expanded project story — paste images anywhere between lines…'
+        : 'Begin writing — paste images anywhere between lines…';
 
       updatePublishButtonLabel();
-      renderProjectPhotosList();
     };
 
     const getCleanHtml = () => {
@@ -1058,15 +972,7 @@ const today = new Date().toISOString().slice(0, 10);
     const hasMeaningfulContent = () => {
       const text = getEditorPlainText();
       const hasMedia = Boolean(editorSurface.querySelector('img, hr'));
-      return Boolean(
-        postTitle.value.trim() ||
-        postSummary.value.trim() ||
-        text ||
-        hasMedia ||
-        projectImages.length > 0 ||
-        projectDemoInput.value.trim() ||
-        projectGithubInput.value.trim()
-      );
+      return Boolean(postTitle.value.trim() || postSummary.value.trim() || text || hasMedia);
     };
 
     const updateWordCount = () => {
@@ -1074,6 +980,9 @@ const today = new Date().toISOString().slice(0, 10);
       const words = text ? text.split(/\s+/).length : 0;
       const mins = Math.max(1, Math.round(words / 220));
       wordCount.textContent = `${words} ${words === 1 ? 'word' : 'words'} · ${mins} min read`;
+
+      const photos = editorSurface.querySelectorAll('img').length;
+      draftPhotoCount.textContent = `${photos} ${photos === 1 ? 'photo' : 'photos'}`;
     };
 
     const saveActivePointer = () => {
@@ -1095,17 +1004,13 @@ const today = new Date().toISOString().slice(0, 10);
       cleanHtml === (post.content || '').trim();
 
     const matchesPublishedProject = (proj: ProjectRecord, cleanHtml: string) => {
-      const existingImages = Array.isArray(proj.image) ? proj.image : proj.image ? [proj.image] : [];
-      const existingBody = (proj.content || paragraphsToHtml(proj.fullDescription || '')).trim();
+      const existingBody = legacyProjectBodyHtml(proj);
       return (
         postTitle.value.trim() === proj.title.trim() &&
         postSummary.value.trim() === (proj.description || '').trim() &&
         selectedEntryIcon === (proj.icon || 'cog') &&
         selectedEntryColor.toLowerCase() === (proj.iconColor || DEFAULT_COLORS[proj.icon || 'cog'] || '#b45309').toLowerCase() &&
         (projectProgressSelect.value === 'in-progress') === Boolean(proj.inProgress) &&
-        projectDemoInput.value.trim() === (proj.demo || '') &&
-        projectGithubInput.value.trim() === (proj.github || '') &&
-        JSON.stringify(projectImages) === JSON.stringify(existingImages) &&
         cleanHtml === existingBody
       );
     };
@@ -1172,9 +1077,9 @@ const today = new Date().toISOString().slice(0, 10);
         icon: selectedEntryIcon,
         iconColor: selectedEntryColor,
         content: cleanHtml,
-        images: [...projectImages],
-        demo: projectDemoInput.value.trim(),
-        github: projectGithubInput.value.trim(),
+        images: [],
+        demo: '',
+        github: '',
         inProgress: projectProgressSelect.value === 'in-progress',
         savedAt: now
       };
@@ -1252,11 +1157,17 @@ const today = new Date().toISOString().slice(0, 10);
       postDate.value = draft.date || todayIso();
       postSlug.value = draft.slug || '';
       postStatus.value = draft.status || 'published';
-      projectImages = Array.isArray(draft.images) ? [...draft.images] : [];
-      projectDemoInput.value = draft.demo || '';
-      projectGithubInput.value = draft.github || '';
       projectProgressSelect.value = draft.inProgress ? 'in-progress' : 'completed';
-      editorSurface.innerHTML = draft.content || '';
+
+      // Gracefully fold any legacy draft.images into inline figures if not already present in content
+      let initialHtml = draft.content || '';
+      if (Array.isArray(draft.images) && draft.images.length > 0) {
+        const missing = draft.images.filter((src) => src && !initialHtml.includes(src));
+        if (missing.length > 0) {
+          initialHtml += legacyImagesToFiguresHtml(missing, draft.title || 'Project image');
+        }
+      }
+      editorSurface.innerHTML = initialHtml;
       lockInlineIconEditability();
 
       syncAppearanceUi();
@@ -1308,9 +1219,6 @@ const today = new Date().toISOString().slice(0, 10);
       postDate.value = post.date || todayIso();
       postSlug.value = post.slug;
       postStatus.value = post.status || 'published';
-      projectImages = [];
-      projectDemoInput.value = '';
-      projectGithubInput.value = '';
       projectProgressSelect.value = 'completed';
       editorSurface.innerHTML = post.content || '<p><br></p>';
       lockInlineIconEditability();
@@ -1352,11 +1260,8 @@ const today = new Date().toISOString().slice(0, 10);
       postTitle.value = proj.title;
       postSummary.value = proj.description || '';
       postSlug.value = proj.slug;
-      projectImages = Array.isArray(proj.image) ? [...proj.image] : proj.image ? [proj.image] : [];
-      projectDemoInput.value = proj.demo || '';
-      projectGithubInput.value = proj.github || '';
       projectProgressSelect.value = proj.inProgress ? 'in-progress' : 'completed';
-      editorSurface.innerHTML = proj.content || paragraphsToHtml(proj.fullDescription || '');
+      editorSurface.innerHTML = legacyProjectBodyHtml(proj);
       lockInlineIconEditability();
 
       syncAppearanceUi();
@@ -1395,9 +1300,6 @@ const today = new Date().toISOString().slice(0, 10);
       postDate.value = todayIso();
       postSlug.value = '';
       postStatus.value = 'published';
-      projectImages = [];
-      projectDemoInput.value = '';
-      projectGithubInput.value = '';
       projectProgressSelect.value = 'completed';
       editorSurface.innerHTML = '';
 
@@ -1882,17 +1784,16 @@ const today = new Date().toISOString().slice(0, 10);
       try {
         if (activeKind === 'project') {
           const cleanHtml = getCleanHtml();
-          const imageValue = projectImages.length === 0 ? null : projectImages.length === 1 ? projectImages[0] : [...projectImages];
           const projectEntry: ProjectRecord = {
             slug,
             title,
             description: postSummary.value.trim(),
             fullDescription: htmlToParagraphs(cleanHtml),
             ...(cleanHtml ? { content: cleanHtml } : {}),
-            image: imageValue,
+            image: null,
             tags: [],
-            demo: projectDemoInput.value.trim() || null,
-            github: projectGithubInput.value.trim() || null,
+            demo: null,
+            github: null,
             icon: selectedEntryIcon,
             iconColor: selectedEntryColor,
             inProgress: projectProgressSelect.value === 'in-progress'
@@ -1904,7 +1805,7 @@ const today = new Date().toISOString().slice(0, 10);
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({
                 ...projectEntry,
-                images: projectImages,
+                images: [],
                 previousSlug: editingSlug
               })
             });
@@ -2268,58 +2169,6 @@ const today = new Date().toISOString().slice(0, 10);
     kindArticleBtn.addEventListener('click', () => switchKind('article'));
     kindProjectBtn.addEventListener('click', () => switchKind('project'));
 
-    // Project Gallery & Links Drawers
-    projectMediaToggle.addEventListener('click', () => {
-      const willOpen = projectMediaDrawer.getAttribute('data-open') !== 'true';
-      setDrawerOpen(projectMediaDrawer, willOpen, projectMediaToggle);
-      setDrawerOpen(projectLinksDrawer, false, projectLinksToggle);
-    });
-
-    projectLinksToggle.addEventListener('click', () => {
-      const willOpen = projectLinksDrawer.getAttribute('data-open') !== 'true';
-      setDrawerOpen(projectLinksDrawer, willOpen, projectLinksToggle);
-      setDrawerOpen(projectMediaDrawer, false, projectMediaToggle);
-    });
-
-    addProjectPhotoBtn.addEventListener('click', () => {
-      const src = projectPhotoUrlInput.value.trim();
-      if (!src) {
-        projectPhotoUrlInput.focus();
-        return;
-      }
-      projectImages.push(src);
-      projectPhotoUrlInput.value = '';
-      projectUploadStatus.textContent = '';
-      renderProjectPhotosList();
-      persistDraftLocally();
-      if (isPreviewMode) syncPreview();
-    });
-
-    projectPhotoUrlInput.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') {
-        e.preventDefault();
-        addProjectPhotoBtn.click();
-      }
-    });
-
-    projectPhotoFileInput.addEventListener('change', async () => {
-      const file = projectPhotoFileInput.files?.[0];
-      if (!file) return;
-      projectUploadStatus.textContent = 'Uploading…';
-      try {
-        const res = await uploadImageFile(file, 'projects');
-        projectImages.push(res.url);
-        projectUploadStatus.textContent = res.label;
-        renderProjectPhotosList();
-        persistDraftLocally();
-        if (isPreviewMode) syncPreview();
-      } catch (err) {
-        projectUploadStatus.textContent = err instanceof Error ? err.message : 'Upload failed';
-      } finally {
-        projectPhotoFileInput.value = '';
-      }
-    });
-
     // Selection helpers for toolbar popovers
     const captureSelection = () => {
       const sel = window.getSelection();
@@ -2415,13 +2264,55 @@ const today = new Date().toISOString().slice(0, 10);
     document.querySelector<HTMLButtonElement>('.tb-item[data-action="code"]')?.addEventListener('mousedown', (e) => e.preventDefault());
     document.querySelector<HTMLButtonElement>('.tb-item[data-action="code"]')?.addEventListener('click', toggleInlineCode);
 
-    // Inline Link + Icon Popover
+    // Smart image URL detection (handles extensions, CDN query hints, and extensionless internet image URLs)
+    const IMAGE_EXT_RE = /\.(?:png|jpe?g|webp|gif|avif|svg|bmp)(?:[?#]\S*)?$/i;
+    const IMAGE_QUERY_HINT_RE = /[?&](?:fm|format|ext)=(?:png|jpe?g|webp|gif|avif)\b/i;
+    const KNOWN_IMAGE_HOST_RE = /^https?:\/\/(?:images\.unsplash\.com\/photo-|i\.imgur\.com\/|i\.redd\.it\/|pbs\.twimg\.com\/media\/|lh\d+\.googleusercontent\.com\/)/i;
+
+    const normalizeLinkUrl = (rawUrl: string) =>
+      /^(https?:\/\/|mailto:|\/|#|data:image\/)/i.test(rawUrl) ? rawUrl : `https://${rawUrl}`;
+
+    const isObviousImageUrl = (url: string) =>
+      /^data:image\//i.test(url) ||
+      IMAGE_EXT_RE.test(url) ||
+      IMAGE_QUERY_HINT_RE.test(url) ||
+      KNOWN_IMAGE_HOST_RE.test(url);
+
+    const probeImageUrl = (url: string, timeoutMs = 1400): Promise<boolean> =>
+      new Promise((resolve) => {
+        if (!/^(https?:\/\/|\/|data:image\/)/i.test(url)) {
+          resolve(false);
+          return;
+        }
+        const img = new Image();
+        let settled = false;
+        const done = (ok: boolean) => {
+          if (settled) return;
+          settled = true;
+          window.clearTimeout(timer);
+          img.onload = null;
+          img.onerror = null;
+          resolve(ok);
+        };
+        const timer = window.setTimeout(() => done(false), timeoutMs);
+        img.onload = () => done(img.naturalWidth > 0);
+        img.onerror = () => done(false);
+        img.src = url;
+      });
+
+    // Inline Link + Icon Popover (auto-inserts image URLs as inline images)
+    let detectedImageUrl = '';
+    let linkProbeSeq = 0;
+    let linkProbeTimer: number | null = null;
+
     const openLinkDialog = () => {
       captureSelection();
       setDrawerOpen(linkDrawer, true);
       linkTextInput.value = savedRange ? savedRange.toString().trim() : '';
       linkUrlInput.value = '';
       linkExtCheck.checked = true;
+      detectedImageUrl = '';
+      insertLinkLabel.textContent = 'Insert';
       setTimeout(() => linkUrlInput.focus(), 40);
     };
 
@@ -2433,7 +2324,38 @@ const today = new Date().toISOString().slice(0, 10);
     });
 
     linkUrlInput.addEventListener('input', () => {
-      linkExtCheck.checked = /^https?:\/\//i.test(linkUrlInput.value.trim());
+      const raw = linkUrlInput.value.trim();
+      linkExtCheck.checked = /^https?:\/\//i.test(raw);
+      if (linkProbeTimer !== null) {
+        window.clearTimeout(linkProbeTimer);
+        linkProbeTimer = null;
+      }
+      detectedImageUrl = '';
+
+      if (!raw) {
+        insertLinkLabel.textContent = 'Insert';
+        return;
+      }
+
+      const candidate = normalizeLinkUrl(raw);
+      if (isObviousImageUrl(candidate)) {
+        detectedImageUrl = candidate;
+        insertLinkLabel.textContent = 'Insert image';
+        return;
+      }
+
+      insertLinkLabel.textContent = 'Insert';
+      if (/^(https?:\/\/|\/)/i.test(candidate) && !/^mailto:/i.test(candidate)) {
+        const seq = ++linkProbeSeq;
+        linkProbeTimer = window.setTimeout(async () => {
+          linkProbeTimer = null;
+          const ok = await probeImageUrl(candidate, 1400);
+          if (seq === linkProbeSeq && normalizeLinkUrl(linkUrlInput.value.trim()) === candidate) {
+            detectedImageUrl = ok ? candidate : '';
+            insertLinkLabel.textContent = ok ? 'Insert image' : 'Insert';
+          }
+        }, 200);
+      }
     });
 
     iconPicker.querySelectorAll<HTMLButtonElement>('[data-icon-choice]').forEach((btn) => {
@@ -2444,13 +2366,33 @@ const today = new Date().toISOString().slice(0, 10);
       });
     });
 
-    const insertInlineIconLink = () => {
+    const insertInlineIconLink = async () => {
       const rawUrl = linkUrlInput.value.trim();
       if (!rawUrl) {
         linkUrlInput.focus();
         return;
       }
-      const safeUrl = /^(https?:\/\/|mailto:|\/|#)/i.test(rawUrl) ? rawUrl : `https://${rawUrl}`;
+      const safeUrl = normalizeLinkUrl(rawUrl);
+
+      let shouldInsertAsImage = isObviousImageUrl(safeUrl) || detectedImageUrl === safeUrl;
+      if (!shouldInsertAsImage && /^(https?:\/\/|\/)/i.test(safeUrl) && !/^mailto:/i.test(safeUrl) && !/^#/.test(safeUrl)) {
+        insertLinkBtn.disabled = true;
+        insertLinkLabel.textContent = 'Checking…';
+        try {
+          shouldInsertAsImage = await probeImageUrl(safeUrl, 1200);
+        } finally {
+          insertLinkBtn.disabled = false;
+          insertLinkLabel.textContent = 'Insert';
+        }
+      }
+
+      if (shouldInsertAsImage) {
+        const altText = linkTextInput.value.trim();
+        setDrawerOpen(linkDrawer, false);
+        insertInlineFigureAtCaret(safeUrl, altText);
+        return;
+      }
+
       const label = linkTextInput.value.trim() || rawUrl.replace(/^https?:\/\//, '');
       const isExt = linkExtCheck.checked;
 
@@ -2729,21 +2671,6 @@ const today = new Date().toISOString().slice(0, 10);
 
       if (activeKind === 'project') {
         const inProgress = projectProgressSelect.value === 'in-progress';
-        const galleryHtml = projectImages.length
-          ? `<div class="preview-gallery ${projectImages.length > 1 ? 'multi' : ''}">${projectImages
-              .map((src, i) => `<img src="${escapeHtml(src)}" alt="${escapeHtml(title)} ${i + 1}" />`)
-              .join('')}</div>`
-          : '';
-        const demo = projectDemoInput.value.trim();
-        const gh = projectGithubInput.value.trim();
-        const linksHtml =
-          demo || gh
-            ? `<div class="preview-links">
-                ${demo ? `<a class="ilink" href="${escapeHtml(demo)}" target="_blank" rel="noopener noreferrer" data-icon="globe"><svg class="ilink-icon" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON_PATHS.globe}</svg>Live Demo<span class="ilink-ext" aria-hidden="true">↗</span></a>` : ''}
-                ${gh ? `<a class="ilink" href="${escapeHtml(gh)}" target="_blank" rel="noopener noreferrer" data-icon="code"><svg class="ilink-icon" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON_PATHS.code}</svg>Source Code<span class="ilink-ext" aria-hidden="true">↗</span></a>` : ''}
-              </div>`
-            : '';
-
         previewSurface.innerHTML = `
           <p class="preview-meta mono">Project preview · homepage layout</p>
           <div class="preview-project-head">
@@ -2754,8 +2681,6 @@ const today = new Date().toISOString().slice(0, 10);
           ${summary ? `<p class="preview-project-desc">${escapeHtml(summary)}</p>` : ''}
           <div class="preview-project-body">
             ${bodyHtml ? `<div class="prose">${bodyHtml}</div>` : ''}
-            ${galleryHtml}
-            ${linksHtml}
           </div>
         `;
         return;
@@ -2797,8 +2722,6 @@ const today = new Date().toISOString().slice(0, 10);
 
     previewToggle.addEventListener('click', () => togglePreview());
 
-    const DIRECT_IMAGE_URL_RE = /^(?:https?:\/\/\S+|\/(?:projects|writing)\/\S+)\.(?:png|jpe?g|webp|gif|avif)(?:\?\S*)?$/i;
-
     // Paste (simple copy-paste for images anywhere at cursor, or clean plain text) & Drag-and-Drop images
     editorSurface.addEventListener('paste', async (e) => {
       const dt = e.clipboardData;
@@ -2829,8 +2752,13 @@ const today = new Date().toISOString().slice(0, 10);
       const text = dt?.getData('text/plain') || '';
       const trimmedText = text.trim();
 
-      // Pasting a direct image URL (e.g. /projects/foo.jpg or https://.../pic.png) inserts it inline at cursor
-      if (trimmedText && !/\s/.test(trimmedText) && DIRECT_IMAGE_URL_RE.test(trimmedText)) {
+      // Pasting an image URL directly inserts it inline at cursor
+      if (
+        trimmedText &&
+        !/\s/.test(trimmedText) &&
+        /^(https?:\/\/|\/|data:image\/)/i.test(trimmedText) &&
+        isObviousImageUrl(trimmedText)
+      ) {
         e.preventDefault();
         captureSelection();
         insertInlineFigureAtCaret(trimmedText, '');
@@ -2958,7 +2886,7 @@ const today = new Date().toISOString().slice(0, 10);
       persistDraftLocally();
     });
 
-    [postSummary, postDate, postStatus, projectProgressSelect, projectDemoInput, projectGithubInput].forEach((el) => {
+    [postSummary, postDate, postStatus, projectProgressSelect].forEach((el) => {
       const onMetaChange = () => {
         updatePublishButtonLabel();
         persistDraftLocally();
@@ -3096,9 +3024,9 @@ const today = new Date().toISOString().slice(0, 10);
               description: postSummary.value.trim(),
               fullDescription: htmlToParagraphs(cleanHtml),
               content: cleanHtml,
-              image: projectImages.length === 0 ? null : projectImages.length === 1 ? projectImages[0] : projectImages,
-              demo: projectDemoInput.value.trim() || null,
-              github: projectGithubInput.value.trim() || null,
+              image: null,
+              demo: null,
+              github: null,
               icon: selectedEntryIcon,
               iconColor: selectedEntryColor,
               inProgress: projectProgressSelect.value === 'in-progress'
@@ -3875,47 +3803,13 @@ const today = new Date().toISOString().slice(0, 10);
     cursor: text;
   }
 
-  /* Project Gallery Thumbnails inside Drawer */
-  .project-photos-list {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
-    gap: 0.8rem;
-    margin-top: 0.35rem;
-  }
-
-  :global(.empty-photos) {
-    font-size: 0.78rem;
+  /* Quiet Read-Only Draft Photo Count Indicator */
+  .photo-indicator {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.28rem;
     color: var(--ink-muted);
-  }
-
-  :global(.photo-thumb-item) {
-    display: flex;
-    flex-direction: column;
-    gap: 0.3rem;
-  }
-
-  :global(.photo-thumb-item img) {
-    width: 100%;
-    aspect-ratio: 16 / 10;
-    object-fit: cover;
-    border: 1px solid var(--rule);
-    border-radius: 2px;
-    background: var(--surface);
-  }
-
-  :global(.photo-thumb-meta) {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 0.4rem;
-    font-size: 0.7rem;
-  }
-
-  :global(.photo-src) {
-    color: var(--ink-muted);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    user-select: none;
   }
 
   /* Sticky Boxless Formatting Line */
