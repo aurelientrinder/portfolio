@@ -1,15 +1,14 @@
 :root {
   color-scheme: light;
 
-  /* Early-2000s Minimal Black-on-White Palette */
+  /* Pure Black-on-White Minimal Palette */
   --bg: #ffffff;
   --surface: #fafafa;
-  --surface-hover: #f2f2f2;
+  --surface-hover: #f3f3f3;
   --ink: #111111;
-  --ink-secondary: #404040;
-  --ink-muted: #707070;
+  --ink-secondary: #4a4a4a;
+  --ink-muted: #767676;
   --rule: #e6e6e6;
-  --rule-strong: #111111;
   --underline: #c6c6c6;
 
   /* Unified Typography — Public Sans Everywhere */
@@ -19,7 +18,7 @@
   --font-mono: var(--font-main);
 
   /* Column & Rhythm */
-  --column-width: 650px;
+  --column-width: 620px;
   --ease: cubic-bezier(0.2, 0, 0, 1);
 }
 
@@ -36,7 +35,7 @@ html {
   color: var(--ink);
   font-family: var(--font-main);
   font-size: 16px;
-  line-height: 1.65;
+  line-height: 1.68;
   scroll-behavior: smooth;
   scrollbar-gutter: stable;
   -webkit-font-smoothing: antialiased;
@@ -73,7 +72,7 @@ button {
 .column {
   max-width: var(--column-width);
   margin: 0 auto;
-  padding: 4.5rem 1.5rem 5.5rem;
+  padding: 5rem 1.5rem 6rem;
 }
 
 .mono {
@@ -85,149 +84,95 @@ button {
   font-family: var(--font-main);
 }
 
-/* Curated Micro-Accents for Inline Icons & Links */
+/* Curated Icon-Only Micro-Colors (text stays pure black) */
 [data-icon='globe'],
-[data-icon-choice='globe'] { --link-accent: #1d4ed8; }
+[data-icon-choice='globe'] { --icon-color: #1d4ed8; }
 [data-icon='arrow'],
 [data-icon-choice='arrow'],
 [data-icon='link'],
-[data-icon-choice='link'] { --link-accent: #2563eb; }
+[data-icon-choice='link'] { --icon-color: #2563eb; }
 [data-icon='linkedin'],
-[data-icon-choice='linkedin'] { --link-accent: #0a66c2; }
+[data-icon-choice='linkedin'] { --icon-color: #0a66c2; }
 [data-icon='mail'],
-[data-icon-choice='mail'] { --link-accent: #c2410c; }
+[data-icon-choice='mail'] { --icon-color: #c2410c; }
 [data-icon='wrench'],
 [data-icon-choice='wrench'],
 [data-icon='cog'],
-[data-icon-choice='cog'] { --link-accent: #b45309; }
+[data-icon-choice='cog'] { --icon-color: #b45309; }
 [data-icon='wind'],
-[data-icon-choice='wind'] { --link-accent: #0369a1; }
+[data-icon-choice='wind'] { --icon-color: #0369a1; }
 [data-icon='disc'],
-[data-icon-choice='disc'] { --link-accent: #9f1239; }
+[data-icon-choice='disc'] { --icon-color: #9f1239; }
 [data-icon='doc'],
-[data-icon-choice='doc'] { --link-accent: #15803d; }
+[data-icon-choice='doc'] { --icon-color: #15803d; }
 [data-icon='pen'],
-[data-icon-choice='pen'] { --link-accent: #4338ca; }
+[data-icon-choice='pen'] { --icon-color: #4338ca; }
 [data-icon='book'],
-[data-icon-choice='book'] { --link-accent: #881337; }
+[data-icon-choice='book'] { --icon-color: #881337; }
 [data-icon='code'],
-[data-icon-choice='code'] { --link-accent: #0f766e; }
+[data-icon-choice='code'] { --icon-color: #0f766e; }
 [data-icon='photo'],
-[data-icon-choice='photo'] { --link-accent: #0e7490; }
+[data-icon-choice='photo'] { --icon-color: #0e7490; }
 [data-icon='spark'],
-[data-icon-choice='spark'] { --link-accent: #a16207; }
+[data-icon-choice='spark'] { --icon-color: #a16207; }
 
-/* Modern Inline Clickable Links with Colored Tiny Inline Icons */
+/* Text-Only Inline Links — zero box, black ink, color strictly on the inline icon */
 a.ilink {
-  --link-accent: #1d4ed8;
   display: inline-flex;
   align-items: baseline;
-  color: color-mix(in srgb, var(--link-accent) 28%, var(--ink));
-  background-color: color-mix(in srgb, var(--link-accent) 5.5%, transparent);
+  color: var(--ink);
+  background: transparent;
+  border: none;
+  padding: 0;
+  margin: 0;
   text-decoration: underline;
-  text-decoration-color: color-mix(in srgb, var(--link-accent) 42%, transparent);
+  text-decoration-color: var(--underline);
   text-decoration-thickness: 1px;
   text-underline-offset: 3px;
-  border-radius: 4px;
-  padding: 0.02em 0.3em 0.04em 0.26em;
-  margin: 0 0.04em;
   white-space: nowrap;
-  transition:
-    background-color 0.16s var(--ease),
-    text-decoration-color 0.16s var(--ease),
-    color 0.16s var(--ease);
+  transition: text-decoration-color 0.15s var(--ease);
 }
 
 a.ilink.writing-link {
   display: inline;
   white-space: normal;
-  background-color: transparent;
-  padding: 0.04em 0.22em;
-  margin: 0 -0.22em;
 }
 
 a.ilink:hover {
-  color: var(--link-accent);
-  background-color: color-mix(in srgb, var(--link-accent) 11%, transparent);
-  text-decoration-color: var(--link-accent);
+  color: var(--ink);
+  background: transparent;
+  text-decoration-color: var(--ink);
 }
 
 a.ilink .ilink-icon {
   display: inline-block;
   flex-shrink: 0;
-  width: 0.84em;
-  height: 0.84em;
+  width: 0.86em;
+  height: 0.86em;
   align-self: center;
   vertical-align: -0.14em;
-  margin-right: 0.3em;
-  color: var(--link-accent);
-  transition: transform 0.16s var(--ease), opacity 0.16s var(--ease);
+  margin-right: 0.28em;
+  color: var(--icon-color, var(--ink));
+  transition: transform 0.15s var(--ease);
 }
 
 a.ilink:hover .ilink-icon {
-  transform: scale(1.06);
+  transform: translateY(-0.5px);
 }
 
 a.ilink .ilink-ext {
   display: inline-block;
-  font-size: 0.75em;
+  font-size: 0.72em;
   line-height: 1;
-  margin-left: 0.18em;
-  color: color-mix(in srgb, var(--link-accent) 72%, var(--ink-muted));
+  margin-left: 0.16em;
+  color: var(--ink-muted);
   vertical-align: 0.1em;
-  transition: transform 0.16s var(--ease), color 0.16s var(--ease);
+  transition: transform 0.15s var(--ease), color 0.15s var(--ease);
 }
 
 a.ilink:hover .ilink-ext {
-  color: var(--link-accent);
+  color: var(--ink);
   transform: translate(1px, -1px);
-}
-
-/* Section Rules & Headings */
-.section-rule {
-  border: 0;
-  border-top: 1px solid var(--rule);
-  margin: 2.5rem 0;
-}
-
-.section-bar {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 1rem;
-  margin-bottom: 1.15rem;
-}
-
-.section-heading {
-  font-family: var(--font-main);
-  font-size: 0.76rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--ink-muted);
-}
-
-.section-action {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.32rem;
-  font-size: 0.78rem;
-  font-weight: 500;
-  color: color-mix(in srgb, var(--link-accent, var(--ink-muted)) 38%, var(--ink-muted));
-  text-decoration: none;
-  padding: 0.14rem 0.42rem;
-  margin: 0 -0.42rem;
-  border-radius: 4px;
-  transition: color 0.15s var(--ease), background-color 0.15s var(--ease);
-}
-
-.section-action svg {
-  color: var(--link-accent, currentColor);
-}
-
-.section-action:hover {
-  color: var(--link-accent, var(--ink));
-  background: color-mix(in srgb, var(--link-accent, var(--ink)) 8%, transparent);
 }
 
 /* Shared Rich-Text Prose (Reader + WYSIWYG Editor) */
@@ -235,12 +180,12 @@ a.ilink:hover .ilink-ext {
   color: var(--ink);
   font-family: var(--font-main);
   font-size: 0.98rem;
-  line-height: 1.68;
+  line-height: 1.7;
   word-wrap: break-word;
 }
 
 .prose p {
-  margin-bottom: 1.1rem;
+  margin-bottom: 1.15rem;
 }
 
 .prose p:last-child {
@@ -248,7 +193,7 @@ a.ilink:hover .ilink-ext {
 }
 
 .prose h2 {
-  font-size: 1.25rem;
+  font-size: 1.2rem;
   font-weight: 600;
   letter-spacing: -0.02em;
   line-height: 1.3;
@@ -257,7 +202,7 @@ a.ilink:hover .ilink-ext {
 }
 
 .prose h3 {
-  font-size: 1.06rem;
+  font-size: 1.04rem;
   font-weight: 600;
   letter-spacing: -0.015em;
   line-height: 1.35;
@@ -287,7 +232,7 @@ a.ilink:hover .ilink-ext {
 .prose blockquote {
   margin: 1.35rem 0;
   padding: 0.15rem 0 0.15rem 1.05rem;
-  border-left: 2px solid var(--ink);
+  border-left: 1.5px solid var(--ink);
   color: var(--ink-secondary);
   font-style: italic;
 }
@@ -345,7 +290,7 @@ a.ilink:hover .ilink-ext {
   max-width: 100%;
   height: auto;
   border: 1px solid var(--rule);
-  border-radius: 3px;
+  border-radius: 2px;
   background: var(--surface);
 }
 
@@ -356,20 +301,17 @@ a.ilink:hover .ilink-ext {
 }
 
 .prose a:not(.ilink) {
-  color: #1d4ed8;
+  color: var(--ink);
+  background: transparent;
   text-decoration: underline;
-  text-decoration-color: rgba(29, 78, 216, 0.38);
+  text-decoration-color: var(--underline);
   text-underline-offset: 3px;
   text-decoration-thickness: 1px;
-  border-radius: 3px;
-  padding: 0 0.14em;
-  margin: 0 -0.14em;
-  transition: background-color 0.15s var(--ease), text-decoration-color 0.15s var(--ease);
+  transition: text-decoration-color 0.15s var(--ease);
 }
 
 .prose a:not(.ilink):hover {
-  text-decoration-color: #1d4ed8;
-  background: rgba(29, 78, 216, 0.08);
+  text-decoration-color: var(--ink);
 }
 
 @media (max-width: 600px) {
@@ -378,6 +320,6 @@ a.ilink:hover .ilink-ext {
   }
 
   .column {
-    padding: 2.75rem 1.15rem 4rem;
+    padding: 3rem 1.2rem 4.5rem;
   }
 }

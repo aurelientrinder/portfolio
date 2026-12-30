@@ -106,18 +106,20 @@ const stats = estimateReadingTime(post.content);
     display: inline-flex;
     align-items: center;
     gap: 0.25rem;
-    color: var(--ink-muted);
-    text-decoration: none;
+    color: var(--ink);
+    text-decoration: underline;
+    text-decoration-color: var(--underline);
+    text-underline-offset: 3px;
+    text-decoration-thickness: 1px;
   }
 
   .edit-link svg {
-    color: var(--link-accent);
+    color: var(--icon-color, var(--ink));
   }
 
   .edit-link:hover {
-    color: var(--link-accent);
-    text-decoration: underline;
-    text-underline-offset: 3px;
+    color: var(--ink);
+    text-decoration-color: var(--ink);
   }
 
   .post-header {

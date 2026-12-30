@@ -2015,20 +2015,19 @@ const today = new Date().toISOString().slice(0, 10);
     justify-content: center;
     border: 1px solid var(--rule);
     background: var(--bg);
-    color: var(--link-accent, var(--ink-secondary));
+    color: var(--icon-color, var(--ink-secondary));
     border-radius: 3px;
     cursor: pointer;
     transition: border-color 0.12s var(--ease), color 0.12s var(--ease), background-color 0.12s var(--ease);
   }
 
   .icon-choice:hover {
-    border-color: var(--link-accent, var(--ink));
-    background: color-mix(in srgb, var(--link-accent, var(--ink)) 8%, var(--bg));
+    border-color: var(--ink);
   }
 
   .icon-choice.selected {
-    background: var(--link-accent, var(--ink));
-    border-color: var(--link-accent, var(--ink));
+    background: var(--ink);
+    border-color: var(--ink);
     color: var(--bg);
   }
 
