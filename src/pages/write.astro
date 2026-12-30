@@ -24,6 +24,7 @@ const today = new Date().toISOString().slice(0, 10);
   title="Write — Aurélien Trinder"
   description="Minimalist writing studio for Aurélien Trinder."
   noindex={true}
+  manifest="/write-manifest.json"
 >
   <div class="column writer-column">
     <!-- Boxless Text-Only Control Line -->
@@ -89,7 +90,7 @@ const today = new Date().toISOString().slice(0, 10);
       <div class="smooth-drawer-inner">
         <section class="drawer-content" aria-label="Saved entries">
           <p class="drawer-lead">
-            Saved entries <span id="modeBadge" class="muted-tag"></span>
+            Entries &amp; local drafts <span id="modeBadge" class="muted-tag"></span>
           </p>
           <ul id="entriesList" class="entries-list"></ul>
         </section>
@@ -101,11 +102,11 @@ const today = new Date().toISOString().slice(0, 10);
       <div class="smooth-drawer-inner">
         <section class="drawer-content" aria-label="Publishing settings">
           <p class="drawer-lead">
-            Publishing &amp; export <span id="ghStateBadge" class="muted-tag"></span>
+            Publishing &amp; app <span id="ghStateBadge" class="muted-tag"></span>
           </p>
 
           <p class="settings-copy">
-            In local dev, Publish writes straight to your repository. On the live Vercel site, connect a GitHub fine-grained token (scoped to <em>aurelientrinder/portfolio</em>, Contents: Read &amp; Write) to publish directly from this browser.
+            Drafts auto-save continuously in this browser. Connect a GitHub fine-grained token once (scoped to <em>aurelientrinder/portfolio</em>, Contents: Read &amp; Write on <em>main</em>) to publish directly to your live site, or install this page as a standalone desktop app from Chrome or Edge.
           </p>
 
           <div class="settings-fields">
@@ -135,6 +136,9 @@ const today = new Date().toISOString().slice(0, 10);
             </button>
             <button type="button" id="clearTokenBtn" class="text-action muted-action">
               <span class="act-label">Disconnect</span>
+            </button>
+            <button type="button" id="installAppBtn" class="text-action strong-action" hidden>
+              <span class="act-label">Install desktop app</span>
             </button>
             <span class="dot-sep" aria-hidden="true">·</span>
             <button type="button" id="copyMdBtn" class="text-action muted-action">
@@ -336,11 +340,30 @@ const today = new Date().toISOString().slice(0, 10);
     updatedAt: string;
   }
 
+  interface LocalDraft {
+    id: string;
+    editingSlug: string | null;
+    title: string;
+    summary: string;
+    date: string;
+    slug: string;
+    status: 'published' | 'draft';
+    content: string;
+    savedAt: number;
+  }
+
+  interface BeforeInstallPromptEvent extends Event {
+    prompt: () => Promise<void>;
+    userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
+  }
+
   const ICON_PATHS: Record<string, string> = JSON.parse(
     document.getElementById('iconPathsData')?.textContent || '{}'
   );
 
-  const LS_DRAFT_KEY = 'portfolio_writer_unsaved_v1';
+  const LS_LEGACY_DRAFT_KEY = 'portfolio_writer_unsaved_v1';
+  const LS_DRAFTS_KEY = 'portfolio_writer_drafts_v2';
+  const LS_ACTIVE_KEY = 'portfolio_writer_active_v2';
   const LS_GH_KEY = 'portfolio_writer_github_v1';
 
   const sanitizeSlug = (raw: string) =>
@@ -361,6 +384,14 @@ const today = new Date().toISOString().slice(0, 10);
 
   const todayIso = () => new Date().toISOString().slice(0, 10);
 
+  const formatClock = (ts: number) => {
+    try {
+      return new Date(ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    } catch {
+      return '';
+    }
+  };
+
   const toBase64Utf8 = (text: string) => {
     const bytes = new TextEncoder().encode(text);
     let binary = '';
@@ -378,7 +409,70 @@ const today = new Date().toISOString().slice(0, 10);
     toggleBtn?.setAttribute('aria-expanded', String(open));
   };
 
+  const makeDraftId = () => `draft:${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+  const postDraftId = (slug: string) => `post:${slug}`;
+
+  const readDraftMap = (): Record<string, LocalDraft> => {
+    try {
+      const raw = localStorage.getItem(LS_DRAFTS_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') return parsed as Record<string, LocalDraft>;
+      }
+    } catch {
+      // ignore corrupted storage
+    }
+    return {};
+  };
+
+  const writeDraftMap = (map: Record<string, LocalDraft>) => {
+    try {
+      localStorage.setItem(LS_DRAFTS_KEY, JSON.stringify(map));
+    } catch {
+      // ignore quota errors
+    }
+  };
+
+  const migrateLegacyDraft = () => {
+    try {
+      const legacyRaw = localStorage.getItem(LS_LEGACY_DRAFT_KEY);
+      if (!legacyRaw) return;
+      const d = JSON.parse(legacyRaw);
+      if (d && (d.title || d.content)) {
+        const id = d.editingSlug ? postDraftId(d.editingSlug) : makeDraftId();
+        const map = readDraftMap();
+        if (!map[id]) {
+          map[id] = {
+            id,
+            editingSlug: d.editingSlug || null,
+            title: d.title || '',
+            summary: d.summary || '',
+            date: d.date || todayIso(),
+            slug: d.slug || '',
+            status: d.status === 'draft' ? 'draft' : 'published',
+            content: d.content || '',
+            savedAt: d.savedAt || Date.now()
+          };
+          writeDraftMap(map);
+          localStorage.setItem(LS_ACTIVE_KEY, JSON.stringify({ id, editingSlug: d.editingSlug || null }));
+        }
+      }
+      localStorage.removeItem(LS_LEGACY_DRAFT_KEY);
+    } catch {
+      // ignore
+    }
+  };
+
+  // Register lightweight network-first service worker so /write is installable as a standalone app
+  if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('/write-sw.js', { scope: '/write' }).catch(() => {});
+    });
+  }
+
   document.addEventListener('DOMContentLoaded', async () => {
+    migrateLegacyDraft();
+
     // Elements
     const entriesToggle = document.getElementById('entriesToggle') as HTMLButtonElement;
     const entriesCount = document.getElementById('entriesCount') as HTMLSpanElement;
@@ -394,6 +488,7 @@ const today = new Date().toISOString().slice(0, 10);
     const ghTokenInput = document.getElementById('ghTokenInput') as HTMLInputElement;
     const saveSettingsBtn = document.getElementById('saveSettingsBtn') as HTMLButtonElement;
     const clearTokenBtn = document.getElementById('clearTokenBtn') as HTMLButtonElement;
+    const installAppBtn = document.getElementById('installAppBtn') as HTMLButtonElement;
 
     const copyMdBtn = document.getElementById('copyMdBtn') as HTMLButtonElement;
     const downloadMdBtn = document.getElementById('downloadMdBtn') as HTMLButtonElement;
@@ -444,10 +539,35 @@ const today = new Date().toISOString().slice(0, 10);
     const cancelImageBtn = document.getElementById('cancelImageBtn') as HTMLButtonElement;
     const insertImageBtn = document.getElementById('insertImageBtn') as HTMLButtonElement;
 
+    // PWA Install Prompt
+    let deferredInstallPrompt: BeforeInstallPromptEvent | null = null;
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e as BeforeInstallPromptEvent;
+      installAppBtn.hidden = false;
+    });
+
+    window.addEventListener('appinstalled', () => {
+      deferredInstallPrompt = null;
+      installAppBtn.hidden = true;
+      showNotice('Write app installed — you can now open it directly from your desktop or taskbar.');
+    });
+
+    installAppBtn.addEventListener('click', async () => {
+      if (!deferredInstallPrompt) return;
+      await deferredInstallPrompt.prompt();
+      const choice = await deferredInstallPrompt.userChoice;
+      if (choice.outcome === 'accepted') {
+        installAppBtn.hidden = true;
+      }
+      deferredInstallPrompt = null;
+    });
+
     // State
     let localApiAvailable = false;
     let posts: PostRecord[] = [];
     let editingSlug: string | null = null;
+    let activeDraftId: string = makeDraftId();
     let slugManuallyEdited = false;
     let isPreviewMode = false;
     let savedRange: Range | null = null;
@@ -526,6 +646,12 @@ const today = new Date().toISOString().slice(0, 10);
       return clone.innerHTML.trim();
     };
 
+    const hasMeaningfulContent = () => {
+      const text = (editorSurface.textContent || '').trim();
+      const hasMedia = Boolean(editorSurface.querySelector('img, hr'));
+      return Boolean(postTitle.value.trim() || postSummary.value.trim() || text || hasMedia);
+    };
+
     const updateWordCount = () => {
       const text = (editorSurface.textContent || '').trim();
       const words = text ? text.split(/\s+/).length : 0;
@@ -533,31 +659,81 @@ const today = new Date().toISOString().slice(0, 10);
       wordCount.textContent = `${words} ${words === 1 ? 'word' : 'words'} · ${mins} min read`;
     };
 
-    const persistDraftLocally = () => {
+    const saveActivePointer = () => {
       try {
-        localStorage.setItem(
-          LS_DRAFT_KEY,
-          JSON.stringify({
-            editingSlug,
-            title: postTitle.value,
-            summary: postSummary.value,
-            date: postDate.value,
-            slug: postSlug.value,
-            status: postStatus.value,
-            content: getCleanHtml(),
-            savedAt: Date.now()
-          })
-        );
+        localStorage.setItem(LS_ACTIVE_KEY, JSON.stringify({ id: activeDraftId, editingSlug }));
       } catch {
-        // ignore quota errors
+        // ignore
       }
     };
 
-    const clearLocalDraft = () => {
-      try {
-        localStorage.removeItem(LS_DRAFT_KEY);
-      } catch {
-        // ignore
+    const matchesPublishedPost = (post: PostRecord, cleanHtml: string) =>
+      postTitle.value.trim() === post.title.trim() &&
+      postSummary.value.trim() === (post.summary || '').trim() &&
+      (postDate.value || todayIso()) === (post.date || todayIso()) &&
+      (postSlug.value.trim() || post.slug) === post.slug &&
+      postStatus.value === (post.status || 'published') &&
+      cleanHtml === (post.content || '').trim();
+
+    const persistDraftLocally = (opts: { silent?: boolean } = {}) => {
+      const { silent = false } = opts;
+      const cleanHtml = getCleanHtml();
+      const map = readDraftMap();
+
+      if (!editingSlug && !hasMeaningfulContent()) {
+        if (map[activeDraftId]) {
+          delete map[activeDraftId];
+          writeDraftMap(map);
+          renderEntriesList();
+        }
+        saveActivePointer();
+        return;
+      }
+
+      if (editingSlug) {
+        const published = posts.find((p) => p.slug === editingSlug);
+        if (published && matchesPublishedPost(published, cleanHtml)) {
+          if (map[activeDraftId]) {
+            delete map[activeDraftId];
+            writeDraftMap(map);
+            renderEntriesList();
+          }
+          saveActivePointer();
+          if (!silent) {
+            saveStatus.textContent = 'Synced';
+            saveStatus.title = 'Matches published version';
+          }
+          return;
+        }
+      }
+
+      const now = Date.now();
+      map[activeDraftId] = {
+        id: activeDraftId,
+        editingSlug,
+        title: postTitle.value,
+        summary: postSummary.value,
+        date: postDate.value || todayIso(),
+        slug: postSlug.value,
+        status: postStatus.value === 'draft' ? 'draft' : 'published',
+        content: cleanHtml,
+        savedAt: now
+      };
+      writeDraftMap(map);
+      saveActivePointer();
+      renderEntriesList();
+
+      if (!silent) {
+        saveStatus.textContent = 'Auto-saved';
+        saveStatus.title = `Auto-saved locally at ${formatClock(now)}`;
+      }
+    };
+
+    const removeDraftById = (id: string) => {
+      const map = readDraftMap();
+      if (map[id]) {
+        delete map[id];
+        writeDraftMap(map);
       }
     };
 
@@ -571,8 +747,50 @@ const today = new Date().toISOString().slice(0, 10);
       }
     };
 
-    const loadPostIntoEditor = (post: PostRecord) => {
+    const lockInlineIconEditability = () => {
+      editorSurface.querySelectorAll('a.ilink svg, a.ilink .ilink-ext').forEach((el) => {
+        el.setAttribute('contenteditable', 'false');
+      });
+    };
+
+    const loadDraftIntoEditor = (draft: LocalDraft, statusMessage = 'Draft restored') => {
+      activeDraftId = draft.id;
+      editingSlug = draft.editingSlug;
+      slugManuallyEdited = Boolean(draft.slug || draft.editingSlug);
+      postTitle.value = draft.title || '';
+      postSummary.value = draft.summary || '';
+      postDate.value = draft.date || todayIso();
+      postSlug.value = draft.slug || '';
+      postStatus.value = draft.status || 'published';
+      editorSurface.innerHTML = draft.content || '';
+      lockInlineIconEditability();
+
+      updateWordCount();
+      updatePublishButtonLabel();
+      saveActivePointer();
+
+      const clock = formatClock(draft.savedAt);
+      saveStatus.textContent = statusMessage;
+      saveStatus.title = clock ? `Auto-saved locally at ${clock}` : '';
+
+      const url = new URL(window.location.href);
+      if (editingSlug) url.searchParams.set('slug', editingSlug);
+      else url.searchParams.delete('slug');
+      window.history.replaceState({}, '', url);
+
+      if (isPreviewMode) syncPreview();
+      renderEntriesList();
+    };
+
+    const loadPostIntoEditor = (post: PostRecord, opts: { ignoreLocalDraft?: boolean } = {}) => {
+      const localOverride = !opts.ignoreLocalDraft ? readDraftMap()[postDraftId(post.slug)] : undefined;
+      if (localOverride) {
+        loadDraftIntoEditor(localOverride, 'Auto-saved edits');
+        return;
+      }
+
       editingSlug = post.slug;
+      activeDraftId = postDraftId(post.slug);
       slugManuallyEdited = true;
       postTitle.value = post.title;
       postSummary.value = post.summary || '';
@@ -580,14 +798,13 @@ const today = new Date().toISOString().slice(0, 10);
       postSlug.value = post.slug;
       postStatus.value = post.status || 'published';
       editorSurface.innerHTML = post.content || '<p><br></p>';
-
-      editorSurface.querySelectorAll('a.ilink svg, a.ilink .ilink-ext').forEach((el) => {
-        el.setAttribute('contenteditable', 'false');
-      });
+      lockInlineIconEditability();
 
       updateWordCount();
       updatePublishButtonLabel();
+      saveActivePointer();
       saveStatus.textContent = '';
+      saveStatus.title = '';
 
       const url = new URL(window.location.href);
       url.searchParams.set('slug', post.slug);
@@ -597,8 +814,12 @@ const today = new Date().toISOString().slice(0, 10);
       renderEntriesList();
     };
 
-    const resetToNewPost = () => {
+    const resetToNewPost = (opts: { preserveCurrent?: boolean } = {}) => {
+      if (opts.preserveCurrent !== false) {
+        persistDraftLocally({ silent: true });
+      }
       editingSlug = null;
+      activeDraftId = makeDraftId();
       slugManuallyEdited = false;
       postTitle.value = '';
       postSummary.value = '';
@@ -606,10 +827,11 @@ const today = new Date().toISOString().slice(0, 10);
       postSlug.value = '';
       postStatus.value = 'published';
       editorSurface.innerHTML = '';
-      clearLocalDraft();
+      saveActivePointer();
       updateWordCount();
       updatePublishButtonLabel();
       saveStatus.textContent = '';
+      saveStatus.title = '';
 
       const url = new URL(window.location.href);
       url.searchParams.delete('slug');
@@ -621,16 +843,44 @@ const today = new Date().toISOString().slice(0, 10);
     };
 
     const renderEntriesList = () => {
-      entriesCount.textContent = String(posts.length);
-      if (posts.length === 0) {
-        entriesList.innerHTML = '<li class="entries-empty">No saved entries yet.</li>';
+      const draftMap = readDraftMap();
+      const standaloneDrafts = Object.values(draftMap)
+        .filter((d) => !d.editingSlug)
+        .sort((a, b) => b.savedAt - a.savedAt);
+
+      const totalCount = standaloneDrafts.length + posts.length;
+      entriesCount.textContent = String(totalCount);
+
+      if (totalCount === 0) {
+        entriesList.innerHTML = '<li class="entries-empty">No saved entries or drafts yet.</li>';
         return;
       }
 
-      entriesList.innerHTML = posts
-        .map(
-          (p) => `
-          <li class="entry-row ${p.slug === editingSlug ? 'active' : ''}">
+      const draftRows = standaloneDrafts.map((d) => {
+        const displayTitle = d.title.trim() || 'Untitled draft';
+        const isActive = d.id === activeDraftId;
+        return `
+          <li class="entry-row ${isActive ? 'active' : ''}">
+            <span class="entry-date mono">${escapeHtml(d.date || todayIso())}</span>
+            <div class="entry-body">
+              <button type="button" class="entry-open" data-open-draft="${escapeHtml(d.id)}" data-icon="pen">
+                <svg class="entry-doc-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON_PATHS.pen || ''}</svg>
+                <span class="entry-title">${escapeHtml(displayTitle)}</span>
+              </button>
+              <span class="muted-tag">(local draft)</span>
+            </div>
+            <div class="entry-actions">
+              <button type="button" class="entry-delete" data-discard-draft="${escapeHtml(d.id)}" aria-label="Discard ${escapeHtml(displayTitle)}">discard</button>
+            </div>
+          </li>
+        `;
+      });
+
+      const publishedRows = posts.map((p) => {
+        const hasEdits = Boolean(draftMap[postDraftId(p.slug)]);
+        const isActive = p.slug === editingSlug;
+        return `
+          <li class="entry-row ${isActive ? 'active' : ''}">
             <span class="entry-date mono">${escapeHtml(p.date)}</span>
             <div class="entry-body">
               <button type="button" class="entry-open" data-open-slug="${escapeHtml(p.slug)}" data-icon="doc">
@@ -638,18 +888,64 @@ const today = new Date().toISOString().slice(0, 10);
                 <span class="entry-title">${escapeHtml(p.title)}</span>
               </button>
               ${p.status === 'draft' ? '<span class="muted-tag">(draft)</span>' : ''}
+              ${hasEdits ? '<span class="muted-tag">(edited)</span>' : ''}
             </div>
             <div class="entry-actions">
+              ${hasEdits ? `<button type="button" class="entry-delete" data-revert-slug="${escapeHtml(p.slug)}">revert</button>` : ''}
               ${p.status === 'published' ? `<a href="/writing/${encodeURIComponent(p.slug)}" class="entry-link">view ↗</a>` : ''}
               <button type="button" class="entry-delete" data-delete-slug="${escapeHtml(p.slug)}" aria-label="Delete ${escapeHtml(p.title)}">delete</button>
             </div>
           </li>
-        `
-        )
-        .join('');
+        `;
+      });
+
+      entriesList.innerHTML = [...draftRows, ...publishedRows].join('');
+
+      entriesList.querySelectorAll<HTMLButtonElement>('[data-open-draft]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          persistDraftLocally({ silent: true });
+          const draft = readDraftMap()[btn.dataset.openDraft || ''];
+          if (draft) {
+            loadDraftIntoEditor(draft, 'Auto-saved');
+            setDrawerOpen(entriesDrawer, false, entriesToggle);
+          }
+        });
+      });
+
+      entriesList.querySelectorAll<HTMLButtonElement>('[data-discard-draft]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const id = btn.dataset.discardDraft;
+          if (!id) return;
+          if (!window.confirm('Discard this local draft? This cannot be undone.')) return;
+          removeDraftById(id);
+          if (activeDraftId === id) {
+            resetToNewPost({ preserveCurrent: false });
+          } else {
+            renderEntriesList();
+          }
+          showNotice('Discarded local draft.');
+        });
+      });
+
+      entriesList.querySelectorAll<HTMLButtonElement>('[data-revert-slug]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const slug = btn.dataset.revertSlug;
+          if (!slug) return;
+          if (!window.confirm(`Discard local unsaved edits to "${slug}"?`)) return;
+          removeDraftById(postDraftId(slug));
+          const found = posts.find((p) => p.slug === slug);
+          if (found && editingSlug === slug) {
+            loadPostIntoEditor(found, { ignoreLocalDraft: true });
+          } else {
+            renderEntriesList();
+          }
+          showNotice(`Reverted local edits to "${slug}".`);
+        });
+      });
 
       entriesList.querySelectorAll<HTMLButtonElement>('[data-open-slug]').forEach((btn) => {
         btn.addEventListener('click', () => {
+          persistDraftLocally({ silent: true });
           const found = posts.find((p) => p.slug === btn.dataset.openSlug);
           if (found) {
             loadPostIntoEditor(found);
@@ -669,24 +965,26 @@ const today = new Date().toISOString().slice(0, 10);
     };
 
     const initializePosts = async () => {
-      try {
-        const statusRes = await fetch('/__writer/status', { cache: 'no-store' });
-        if (statusRes.ok) {
-          localApiAvailable = true;
-          modeBadge.textContent = '· local dev';
-          const listRes = await fetch('/__writer/posts', { cache: 'no-store' });
-          if (listRes.ok) {
-            const data = await listRes.json();
-            posts = Array.isArray(data.posts) ? data.posts : [];
+      if (import.meta.env.DEV) {
+        try {
+          const statusRes = await fetch('/__writer/status', { cache: 'no-store' });
+          if (statusRes.ok) {
+            localApiAvailable = true;
+            modeBadge.textContent = '· local dev';
+            const listRes = await fetch('/__writer/posts', { cache: 'no-store' });
+            if (listRes.ok) {
+              const data = await listRes.json();
+              posts = Array.isArray(data.posts) ? data.posts : [];
+            }
           }
+        } catch {
+          localApiAvailable = false;
         }
-      } catch {
-        localApiAvailable = false;
       }
 
       if (!localApiAvailable) {
         const cfg = loadGhConfig();
-        modeBadge.textContent = cfg.token ? '· GitHub connected' : '· browser drafts';
+        modeBadge.textContent = cfg.token ? '· GitHub connected' : '· browser workspace';
         try {
           const res = await fetch('/writing/index.json', { cache: 'no-store' });
           if (res.ok) {
@@ -700,6 +998,7 @@ const today = new Date().toISOString().slice(0, 10);
 
       renderEntriesList();
 
+      // 1. Honor explicit ?slug=... (preserving any local auto-saved edits for that post!)
       const params = new URLSearchParams(window.location.search);
       const requestedSlug = params.get('slug');
       if (requestedSlug) {
@@ -710,27 +1009,33 @@ const today = new Date().toISOString().slice(0, 10);
         }
       }
 
+      // 2. Restore whichever draft or post was active when the window was last closed
+      const draftMap = readDraftMap();
       try {
-        const rawDraft = localStorage.getItem(LS_DRAFT_KEY);
-        if (rawDraft) {
-          const d = JSON.parse(rawDraft);
-          if (d.title || d.content) {
-            editingSlug = d.editingSlug || null;
-            postTitle.value = d.title || '';
-            postSummary.value = d.summary || '';
-            postDate.value = d.date || todayIso();
-            postSlug.value = d.slug || '';
-            slugManuallyEdited = Boolean(d.slug);
-            postStatus.value = d.status || 'published';
-            editorSurface.innerHTML = d.content || '';
-            updateWordCount();
-            updatePublishButtonLabel();
-            saveStatus.textContent = 'Draft restored';
+        const rawActive = localStorage.getItem(LS_ACTIVE_KEY);
+        if (rawActive) {
+          const active = JSON.parse(rawActive) as { id?: string; editingSlug?: string | null };
+          if (active.id && draftMap[active.id]) {
+            loadDraftIntoEditor(draftMap[active.id], 'Draft restored');
             return;
+          }
+          if (active.editingSlug) {
+            const match = posts.find((p) => p.slug === active.editingSlug);
+            if (match) {
+              loadPostIntoEditor(match);
+              return;
+            }
           }
         }
       } catch {
         // ignore
+      }
+
+      // 3. Fallback: if any unfinished local draft exists, restore the most recent one automatically
+      const latestDraft = Object.values(draftMap).sort((a, b) => b.savedAt - a.savedAt)[0];
+      if (latestDraft) {
+        loadDraftIntoEditor(latestDraft, 'Draft restored');
+        return;
       }
 
       updateWordCount();
@@ -833,7 +1138,7 @@ const today = new Date().toISOString().slice(0, 10);
       } as PostRecord & { previousSlug: string | null };
 
       publishBtn.disabled = true;
-      saveStatus.textContent = 'Saving…';
+      saveStatus.textContent = 'Publishing…';
 
       try {
         if (localApiAvailable) {
@@ -845,13 +1150,17 @@ const today = new Date().toISOString().slice(0, 10);
           const data = await res.json();
           if (!res.ok) throw new Error(data.error || 'Failed to save entry.');
 
+          removeDraftById(activeDraftId);
+          if (editingSlug) removeDraftById(postDraftId(editingSlug));
           posts = data.posts || posts;
           editingSlug = data.post.slug;
+          activeDraftId = postDraftId(editingSlug!);
           slugManuallyEdited = true;
-          clearLocalDraft();
+          saveActivePointer();
           renderEntriesList();
           updatePublishButtonLabel();
           saveStatus.textContent = 'Saved';
+          saveStatus.title = 'Saved to local repository';
 
           const url = new URL(window.location.href);
           url.searchParams.set('slug', editingSlug!);
@@ -899,14 +1208,23 @@ const today = new Date().toISOString().slice(0, 10);
             );
           }
 
+          removeDraftById(activeDraftId);
+          if (editingSlug) removeDraftById(postDraftId(editingSlug));
           posts = [fileRecord, ...posts.filter((p) => p.slug !== slug && p.slug !== editingSlug)];
           editingSlug = slug;
-          clearLocalDraft();
+          activeDraftId = postDraftId(slug);
+          slugManuallyEdited = true;
+          saveActivePointer();
           renderEntriesList();
           updatePublishButtonLabel();
           saveStatus.textContent = 'Published';
+          saveStatus.title = 'Committed to GitHub';
 
-          showNotice('Committed to GitHub (Vercel deploys shortly) — ', {
+          const url = new URL(window.location.href);
+          url.searchParams.set('slug', slug);
+          window.history.replaceState({}, '', url);
+
+          showNotice('Published to GitHub (live on aurelientrinder.com in ~15s) — ', {
             label: 'view commit ↗',
             href: result?.commit?.html_url || `https://github.com/${cfg.repo}`,
             external: true
@@ -915,10 +1233,9 @@ const today = new Date().toISOString().slice(0, 10);
         }
 
         persistDraftLocally();
-        saveStatus.textContent = 'Draft saved';
         setDrawerOpen(settingsDrawer, true, settingsToggle);
         setDrawerOpen(entriesDrawer, false, entriesToggle);
-        showNotice('Saved in this browser. Add a GitHub token in Settings to publish live, or export Markdown/JSON.');
+        showNotice('Draft auto-saved locally. Add your GitHub token in Settings to publish straight to aurelientrinder.com.');
       } catch (err) {
         saveStatus.textContent = 'Error';
         showNotice(err instanceof Error ? err.message : 'Could not save post.');
@@ -952,8 +1269,9 @@ const today = new Date().toISOString().slice(0, 10);
           posts = posts.filter((p) => p.slug !== slug);
         }
 
+        removeDraftById(postDraftId(slug));
         if (editingSlug === slug) {
-          resetToNewPost();
+          resetToNewPost({ preserveCurrent: false });
         } else {
           renderEntriesList();
         }
@@ -1318,7 +1636,6 @@ const today = new Date().toISOString().slice(0, 10);
 
     editorSurface.addEventListener('input', () => {
       updateWordCount();
-      saveStatus.textContent = 'Unsaved';
       persistDraftLocally();
     });
 
@@ -1345,22 +1662,34 @@ const today = new Date().toISOString().slice(0, 10);
       if (!slugManuallyEdited) {
         postSlug.value = sanitizeSlug(postTitle.value);
       }
-      saveStatus.textContent = 'Unsaved';
       persistDraftLocally();
     });
 
     postSlug.addEventListener('input', () => {
       slugManuallyEdited = postSlug.value.trim().length > 0;
-      saveStatus.textContent = 'Unsaved';
       persistDraftLocally();
     });
 
     [postSummary, postDate, postStatus].forEach((el) => {
-      el.addEventListener('input', () => {
+      const onMetaChange = () => {
         updatePublishButtonLabel();
-        saveStatus.textContent = 'Unsaved';
         persistDraftLocally();
-      });
+      };
+      el.addEventListener('input', onMetaChange);
+      el.addEventListener('change', onMetaChange);
+    });
+
+    // Always flush active draft before tab switch, hide, refresh, or window close
+    const flushNow = () => persistDraftLocally({ silent: true });
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') flushNow();
+    });
+    window.addEventListener('pagehide', flushNow);
+    window.addEventListener('beforeunload', flushNow);
+
+    // Keep entries drawer in sync if opened in another tab/window
+    window.addEventListener('storage', (e) => {
+      if (e.key === LS_DRAFTS_KEY) renderEntriesList();
     });
 
     // Top Drawer Toggles
@@ -1484,7 +1813,7 @@ const today = new Date().toISOString().slice(0, 10);
       downloadFile(`${slug}.json`, `${JSON.stringify(record, null, 2)}\n`, 'application/json;charset=utf-8');
     });
 
-    newPostBtn.addEventListener('click', resetToNewPost);
+    newPostBtn.addEventListener('click', () => resetToNewPost({ preserveCurrent: true }));
     publishBtn.addEventListener('click', publishCurrentPost);
 
     await initializePosts();

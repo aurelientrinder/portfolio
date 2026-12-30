@@ -5,12 +5,14 @@ interface Props {
   title?: string;
   description?: string;
   noindex?: boolean;
+  manifest?: string;
 }
 
 const {
   title = 'Aurélien Trinder',
   description = 'Personal website and engineering notebook of Aurélien Trinder — mechanical engineering student & volunteer engineer at TIMUPSINSA.',
-  noindex = false
+  noindex = false,
+  manifest
 } = Astro.props;
 ---
 
@@ -23,6 +25,8 @@ const {
     {noindex && <meta name="robots" content="noindex, nofollow" />}
     <meta name="theme-color" content="#ffffff" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2" />
+    {manifest && <link rel="manifest" href={manifest} />}
+    {manifest && <link rel="apple-touch-icon" href="/write-icon-192.png" />}
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
