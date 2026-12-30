@@ -1,4 +1,4 @@
-const CACHE_NAME = 'portfolio-write-v1';
+const CACHE_NAME = 'portfolio-write-v2';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
