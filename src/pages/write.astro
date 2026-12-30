@@ -231,7 +231,7 @@ const today = new Date().toISOString().slice(0, 10);
             </label>
           </div>
           <div class="popover-row">
-            <input id="imageCaptionInput" type="text" class="text-input" placeholder="Caption (optional, e.g. Fig. 01 — Lathe test setup)" />
+            <input id="imageCaptionInput" type="text" class="text-input" placeholder="Alt text (optional, describes the image)" />
           </div>
           <div class="popover-footer mono">
             <span id="uploadStatus" class="status-text"></span>
@@ -1208,14 +1208,8 @@ const today = new Date().toISOString().slice(0, 10);
       const fig = document.createElement('figure');
       const img = document.createElement('img');
       img.src = src;
-      img.alt = caption || postTitle.value.trim() || 'Figure';
+      img.alt = caption || postTitle.value.trim() || 'Image';
       fig.appendChild(img);
-
-      if (caption) {
-        const cap = document.createElement('figcaption');
-        cap.textContent = caption;
-        fig.appendChild(cap);
-      }
 
       const nextP = document.createElement('p');
       nextP.innerHTML = '<br>';

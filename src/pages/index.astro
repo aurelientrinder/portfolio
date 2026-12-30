@@ -127,7 +127,7 @@ const normalizedProjects = projects.map((project, idx) => {
                                   type="button"
                                   class="lightbox-trigger"
                                   data-lightbox-src={src}
-                                  data-lightbox-caption={`Fig. ${String(idx + 1).padStart(2, '0')}${project.images.length > 1 ? `.${imgIdx + 1}` : ''} — ${project.title}`}
+                                  data-lightbox-alt={`${project.title}${project.images.length > 1 ? ` — View ${imgIdx + 1}` : ''}`}
                                   aria-label={`Inspect ${project.title} image ${imgIdx + 1}`}
                                 >
                                   <img
@@ -137,9 +137,6 @@ const normalizedProjects = projects.map((project, idx) => {
                                     decoding="async"
                                   />
                                 </button>
-                                <figcaption class="mono">
-                                  Fig. {String(idx + 1).padStart(2, '0')}{project.images.length > 1 ? `.${imgIdx + 1}` : ''} — {project.title}
-                                </figcaption>
                               </figure>
                             ))}
                           </div>
@@ -199,7 +196,6 @@ const normalizedProjects = projects.map((project, idx) => {
     </button>
     <figure class="lightbox-figure">
       <img id="lightboxImg" src="" alt="" />
-      <figcaption class="mono" id="lightboxCaption"></figcaption>
     </figure>
   </div>
 </Layout>
@@ -227,16 +223,14 @@ const normalizedProjects = projects.map((project, idx) => {
     // Lightbox for project photos
     const lightbox = document.getElementById('lightbox');
     const lightboxImg = document.getElementById('lightboxImg') as HTMLImageElement | null;
-    const lightboxCaption = document.getElementById('lightboxCaption');
     const lightboxClose = document.getElementById('lightboxClose');
     let lastTrigger: HTMLElement | null = null;
 
-    const openLightbox = (src: string, caption: string, trigger: HTMLElement) => {
-      if (!lightbox || !lightboxImg || !lightboxCaption) return;
+    const openLightbox = (src: string, alt: string, trigger: HTMLElement) => {
+      if (!lightbox || !lightboxImg) return;
       lastTrigger = trigger;
       lightboxImg.src = src;
-      lightboxImg.alt = caption;
-      lightboxCaption.textContent = caption;
+      lightboxImg.alt = alt;
       lightbox.classList.add('open');
       lightbox.setAttribute('aria-hidden', 'false');
       document.body.style.overflow = 'hidden';
@@ -254,8 +248,8 @@ const normalizedProjects = projects.map((project, idx) => {
     document.querySelectorAll<HTMLElement>('.lightbox-trigger').forEach((btn) => {
       btn.addEventListener('click', () => {
         const src = btn.dataset.lightboxSrc || '';
-        const caption = btn.dataset.lightboxCaption || '';
-        if (src) openLightbox(src, caption, btn);
+        const alt = btn.dataset.lightboxAlt || '';
+        if (src) openLightbox(src, alt, btn);
       });
     });
 
@@ -502,12 +496,6 @@ const normalizedProjects = projects.map((project, idx) => {
     transform: scale(1.018);
   }
 
-  .project-figure figcaption {
-    margin-top: 0.4rem;
-    font-size: 0.74rem;
-    color: var(--ink-muted);
-  }
-
   .project-links {
     display: flex;
     gap: 1.1rem;
@@ -612,18 +600,11 @@ const normalizedProjects = projects.map((project, idx) => {
 
   .lightbox-figure img {
     max-width: 100%;
-    max-height: calc(100vh - 9rem);
+    max-height: calc(100vh - 7rem);
     object-fit: contain;
     border: 1px solid var(--rule);
     border-radius: 2px;
     background: var(--bg);
-  }
-
-  .lightbox-figure figcaption {
-    margin-top: 0.75rem;
-    font-size: 0.78rem;
-    color: var(--ink-muted);
-    text-align: center;
   }
 
   @media (max-width: 600px) {
