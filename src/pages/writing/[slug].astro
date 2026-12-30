@@ -1,0 +1,171 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import InlineLink from '../../components/InlineLink.astro';
+import { INLINE_ICON_PATHS } from '../../lib/icons';
+import { estimateReadingTime, getAllPosts, type WritingPost } from '../../lib/writing';
+
+export function getStaticPaths() {
+  const posts = getAllPosts({ includeDrafts: false });
+  return posts.map((post, index) => ({
+    params: { slug: post.slug },
+    props: {
+      post,
+      prevPost: posts[index + 1] || null,
+      nextPost: posts[index - 1] || null
+    }
+  }));
+}
+
+interface Props {
+  post: WritingPost;
+  prevPost: WritingPost | null;
+  nextPost: WritingPost | null;
+}
+
+const { post, prevPost, nextPost } = Astro.props;
+const stats = estimateReadingTime(post.content);
+const year = new Date().getFullYear();
+---
+
+<Layout
+  title={`${post.title} — Aurélien Trinder`}
+  description={post.summary || `${post.title} — writing by Aurélien Trinder.`}
+>
+  <div class="column">
+    <header class="site-header">
+      <a href="/" class="site-title">aurelientrinder.com</a>
+      <nav class="site-nav" aria-label="Primary">
+        <a href="/#projects">Projects</a>
+        <a href="/#writing" aria-current="page">Writing</a>
+        <a href={`/write?slug=${encodeURIComponent(post.slug)}`}>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" set:html={INLINE_ICON_PATHS.pen} />
+          Edit
+        </a>
+      </nav>
+    </header>
+
+    <main>
+      <div class="post-top-bar mono">
+        <a href="/#writing" class="back-link">← All writing</a>
+        <span class="post-meta">
+          <time datetime={post.date}>{post.date}</time>
+          <span aria-hidden="true">·</span>
+          <span>{stats.label}</span>
+        </span>
+      </div>
+
+      <article class="post-article">
+        <header class="post-header">
+          <h1 class="post-title">{post.title}</h1>
+          {post.summary && <p class="post-summary">{post.summary}</p>}
+        </header>
+
+        <div class="prose post-content" set:html={post.content} />
+      </article>
+
+      {(prevPost || nextPost) && (
+        <nav class="post-pager mono" aria-label="Adjacent posts">
+          <div>
+            {prevPost && (
+              <a href={`/writing/${prevPost.slug}`}>← {prevPost.title}</a>
+            )}
+          </div>
+          <div class="pager-right">
+            {nextPost && (
+              <a href={`/writing/${nextPost.slug}`}>{nextPost.title} →</a>
+            )}
+          </div>
+        </nav>
+      )}
+    </main>
+
+    <footer class="site-footer">
+      <span>© {year} Aurélien Trinder</span>
+      <div class="footer-links">
+        <InlineLink href="/" icon="arrow">Home</InlineLink>
+        <a href={`/write?slug=${encodeURIComponent(post.slug)}`}>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" set:html={INLINE_ICON_PATHS.pen} />
+          Edit entry
+        </a>
+      </div>
+    </footer>
+  </div>
+</Layout>
+
+<style>
+  .post-top-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+    font-size: 0.76rem;
+    color: var(--ink-muted);
+    margin-bottom: 1.85rem;
+  }
+
+  .back-link {
+    color: var(--ink-muted);
+    text-decoration: none;
+  }
+
+  .back-link:hover {
+    color: var(--ink);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .post-meta {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+  }
+
+  .post-header {
+    padding-bottom: 1.5rem;
+    margin-bottom: 1.75rem;
+    border-bottom: 1px solid var(--rule);
+  }
+
+  .post-title {
+    font-family: var(--font-serif);
+    font-size: 1.9rem;
+    font-weight: 500;
+    letter-spacing: -0.025em;
+    line-height: 1.22;
+    color: var(--ink);
+  }
+
+  .post-summary {
+    margin-top: 0.65rem;
+    font-size: 1.02rem;
+    line-height: 1.58;
+    color: var(--ink-secondary);
+    font-style: italic;
+  }
+
+  .post-pager {
+    margin-top: 3rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--rule);
+    display: flex;
+    justify-content: space-between;
+    gap: 1.5rem;
+    font-size: 0.76rem;
+  }
+
+  .post-pager a {
+    color: var(--ink-muted);
+    text-decoration: none;
+  }
+
+  .post-pager a:hover {
+    color: var(--ink);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .pager-right {
+    text-align: right;
+  }
+</style>

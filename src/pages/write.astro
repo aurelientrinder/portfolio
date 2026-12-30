@@ -1,0 +1,2133 @@
+---
+import Layout from '../layouts/Layout.astro';
+import { INLINE_ICON_PATHS } from '../lib/icons';
+
+const pickerIcons = [
+  'none',
+  'globe',
+  'arrow',
+  'link',
+  'doc',
+  'wrench',
+  'cog',
+  'book',
+  'code',
+  'mail',
+  'spark'
+] as const;
+
+const iconPathsJson = JSON.stringify(INLINE_ICON_PATHS);
+const today = new Date().toISOString().slice(0, 10);
+---
+
+<Layout
+  title="Write — Aurélien Trinder"
+  description="Minimalist writing interface for Aurélien Trinder's portfolio."
+>
+  <div class="column writer-column">
+    <!-- Top Writer Bar -->
+    <header class="writer-header">
+      <div class="writer-header-left mono">
+        <a href="/" class="header-link">← Home</a>
+        <span class="sep" aria-hidden="true">/</span>
+        <button type="button" id="entriesToggle" class="header-btn" aria-expanded="false">
+          Entries (<span id="entriesCount">0</span>)
+        </button>
+      </div>
+
+      <div class="writer-header-right mono">
+        <span id="saveStatus" class="status-text" aria-live="polite">Ready</span>
+        <button type="button" id="newPostBtn" class="header-btn">New</button>
+        <button type="button" id="previewToggle" class="header-btn" aria-pressed="false">Preview</button>
+        <button type="button" id="settingsToggle" class="header-btn" aria-expanded="false">Settings</button>
+        <button type="button" id="publishBtn" class="publish-btn">Publish</button>
+      </div>
+    </header>
+
+    <!-- Notification Banner -->
+    <div id="noticeBar" class="notice-bar mono" hidden>
+      <span id="noticeText"></span>
+      <div class="notice-actions">
+        <a id="noticeLink" href="#" hidden></a>
+        <button type="button" id="noticeDismiss" class="notice-dismiss" aria-label="Dismiss notice">×</button>
+      </div>
+    </div>
+
+    <!-- Collapsible Entries List Drawer -->
+    <section id="entriesPanel" class="drawer-panel" hidden aria-label="Saved entries">
+      <div class="drawer-head mono">
+        <span>All entries</span>
+        <span id="modeBadge" class="mode-badge">Checking storage…</span>
+      </div>
+      <ul id="entriesList" class="entries-list"></ul>
+    </section>
+
+    <!-- Collapsible Settings & Export Panel -->
+    <section id="settingsPanel" class="drawer-panel" hidden aria-label="Publishing settings">
+      <div class="drawer-head mono">
+        <span>Publishing &amp; Export</span>
+        <span id="ghStateBadge" class="mode-badge">Not connected</span>
+      </div>
+
+      <div class="settings-grid">
+        <div class="settings-block">
+          <p class="settings-help sans">
+            In local dev (<code>npm run dev</code>), Publish writes straight to <code>src/data/writing/</code>. On your live Vercel site, connect a GitHub fine-grained token (scoped to <code>aurelientrinder/portfolio</code> → <em>Contents: Read &amp; Write</em>) to publish directly from any browser.
+          </p>
+          <div class="settings-row">
+            <label class="field-label mono" for="ghRepoInput">Repository</label>
+            <input id="ghRepoInput" type="text" class="text-input mono" value="aurelientrinder/portfolio" />
+          </div>
+          <div class="settings-row">
+            <label class="field-label mono" for="ghBranchInput">Branch</label>
+            <input id="ghBranchInput" type="text" class="text-input mono" value="main" />
+          </div>
+          <div class="settings-row">
+            <label class="field-label mono" for="ghTokenInput">GitHub Token</label>
+            <input
+              id="ghTokenInput"
+              type="password"
+              class="text-input mono"
+              placeholder="github_pat_..."
+              autocomplete="off"
+            />
+          </div>
+          <div class="settings-actions mono">
+            <button type="button" id="saveSettingsBtn" class="small-btn solid">Save in browser</button>
+            <button type="button" id="clearTokenBtn" class="small-btn">Disconnect</button>
+          </div>
+        </div>
+
+        <div class="settings-block export-block">
+          <div class="field-label mono">Portable Export</div>
+          <div class="settings-actions mono">
+            <button type="button" id="copyMdBtn" class="small-btn">Copy Markdown</button>
+            <button type="button" id="downloadMdBtn" class="small-btn">Download .md</button>
+            <button type="button" id="downloadJsonBtn" class="small-btn">Download .json</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Document Metadata -->
+    <main id="writerMain">
+      <div class="meta-block">
+        <input
+          id="postTitle"
+          type="text"
+          class="title-input"
+          placeholder="Untitled entry"
+          autocomplete="off"
+          aria-label="Post title"
+        />
+
+        <input
+          id="postSummary"
+          type="text"
+          class="summary-input"
+          placeholder="Optional one-line summary for the homepage list…"
+          autocomplete="off"
+          aria-label="Post summary"
+        />
+
+        <div class="meta-strip mono">
+          <label class="meta-field">
+            <span>date</span>
+            <input id="postDate" type="date" value={today} />
+          </label>
+
+          <label class="meta-field slug-field">
+            <span>/writing/</span>
+            <input id="postSlug" type="text" placeholder="entry-slug" autocomplete="off" />
+          </label>
+
+          <label class="meta-field">
+            <span>status</span>
+            <select id="postStatus">
+              <option value="published">published</option>
+              <option value="draft">draft</option>
+            </select>
+          </label>
+        </div>
+      </div>
+
+      <!-- Minimal Sticky Rich-Text Toolbar -->
+      <div class="toolbar-wrap" id="toolbarWrap">
+        <div class="toolbar sans" role="toolbar" aria-label="Formatting">
+          <button type="button" class="tb-btn" data-cmd="bold" title="Bold (⌘B)"><strong>B</strong></button>
+          <button type="button" class="tb-btn" data-cmd="italic" title="Italic (⌘I)"><em>I</em></button>
+          <button type="button" class="tb-btn" data-cmd="strikeThrough" title="Strikethrough"><s>S</s></button>
+          <button type="button" class="tb-btn mono" data-action="code" title="Inline code (⌘E)">&lt;/&gt;</button>
+
+          <span class="tb-sep" aria-hidden="true"></span>
+
+          <button type="button" class="tb-btn mono" data-block="H2" title="Heading 2">H2</button>
+          <button type="button" class="tb-btn mono" data-block="H3" title="Heading 3">H3</button>
+          <button type="button" class="tb-btn" data-cmd="insertUnorderedList" title="Bullet list">• List</button>
+          <button type="button" class="tb-btn" data-cmd="insertOrderedList" title="Numbered list">1. List</button>
+          <button type="button" class="tb-btn" data-block="BLOCKQUOTE" title="Blockquote">“Quote”</button>
+          <button type="button" class="tb-btn" data-cmd="insertHorizontalRule" title="Divider line">—</button>
+
+          <span class="tb-sep" aria-hidden="true"></span>
+
+          <button type="button" class="tb-btn tb-icon-btn" id="openLinkPopover" title="Insert inline link with icon (⌘K)">
+            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" set:html={INLINE_ICON_PATHS.link} />
+            <span>Link</span>
+          </button>
+
+          <button type="button" class="tb-btn tb-icon-btn" id="openImagePopover" title="Insert image">
+            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" set:html={INLINE_ICON_PATHS.photo} />
+            <span>Image</span>
+          </button>
+        </div>
+
+        <!-- Inline Link + Icon Popover -->
+        <div id="linkPopover" class="inline-popover" hidden>
+          <div class="popover-row">
+            <input id="linkUrlInput" type="url" class="text-input mono" placeholder="https://example.com or /#projects" />
+            <input id="linkTextInput" type="text" class="text-input" placeholder="Link label" />
+          </div>
+
+          <div class="icon-picker-row">
+            <span class="mono picker-label">icon</span>
+            <div class="icon-picker" id="iconPicker" role="radiogroup" aria-label="Inline link icon">
+              {pickerIcons.map((name) => (
+                <button
+                  type="button"
+                  class={`icon-choice ${name === 'globe' ? 'selected' : ''}`}
+                  data-icon-choice={name}
+                  title={name === 'none' ? 'No icon' : name}
+                  aria-label={name === 'none' ? 'No icon' : `${name} icon`}
+                >
+                  {name === 'none' ? (
+                    <span class="mono" style="font-size: 0.68rem;">∅</span>
+                  ) : (
+                    <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" set:html={INLINE_ICON_PATHS[name]} />
+                  )}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div class="popover-footer mono">
+            <label class="checkbox-label">
+              <input id="linkExtCheck" type="checkbox" checked />
+              <span>external (↗)</span>
+            </label>
+            <div class="popover-actions">
+              <button type="button" id="cancelLinkBtn" class="small-btn">Cancel</button>
+              <button type="button" id="insertLinkBtn" class="small-btn solid">Insert link</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Inline Image Popover -->
+        <div id="imagePopover" class="inline-popover" hidden>
+          <div class="popover-row">
+            <input id="imageUrlInput" type="text" class="text-input mono" placeholder="Image URL (/projects/...) or upload file" />
+            <label class="small-btn upload-label mono">
+              Upload file
+              <input id="imageFileInput" type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden />
+            </label>
+          </div>
+          <div class="popover-row">
+            <input id="imageCaptionInput" type="text" class="text-input" placeholder="Caption (optional, e.g. Fig. 01 — Lathe test setup)" />
+          </div>
+          <div class="popover-footer mono">
+            <span id="uploadStatus" class="status-text"></span>
+            <div class="popover-actions">
+              <button type="button" id="cancelImageBtn" class="small-btn">Cancel</button>
+              <button type="button" id="insertImageBtn" class="small-btn solid">Insert image</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- WYSIWYG Writing Canvas -->
+      <div
+        id="editorSurface"
+        class="editor-surface prose"
+        contenteditable="true"
+        role="textbox"
+        aria-multiline="true"
+        aria-label="Article body"
+        data-placeholder="Begin writing…"
+        spellcheck="true"
+      ></div>
+
+      <!-- Live Reader Preview (toggled) -->
+      <article id="previewSurface" class="preview-surface" hidden>
+        <div class="preview-meta mono" id="previewMeta"></div>
+        <h1 class="preview-title" id="previewTitle"></h1>
+        <p class="preview-summary" id="previewSummary" hidden></p>
+        <hr class="preview-rule" />
+        <div class="prose" id="previewBody"></div>
+      </article>
+
+      <!-- Bottom Word Count & Shortcuts Bar -->
+      <footer class="writer-footer mono">
+        <span id="wordCount">0 words · 1 min read</span>
+        <span class="shortcuts-hint">⌘B bold · ⌘I italic · ⌘K link · ⌘S publish</span>
+      </footer>
+    </main>
+  </div>
+
+  <script id="iconPathsData" type="application/json" set:html={iconPathsJson} />
+</Layout>
+
+<script>
+  interface PostRecord {
+    slug: string;
+    title: string;
+    date: string;
+    summary: string;
+    status: 'published' | 'draft';
+    content: string;
+    updatedAt: string;
+  }
+
+  const ICON_PATHS: Record<string, string> = JSON.parse(
+    document.getElementById('iconPathsData')?.textContent || '{}'
+  );
+
+  const LS_DRAFT_KEY = 'portfolio_writer_unsaved_v1';
+  const LS_GH_KEY = 'portfolio_writer_github_v1';
+
+  const sanitizeSlug = (raw: string) =>
+    raw
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .slice(0, 80);
+
+  const escapeHtml = (str: string) =>
+    str
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+
+  const todayIso = () => new Date().toISOString().slice(0, 10);
+
+  const toBase64Utf8 = (text: string) => {
+    const bytes = new TextEncoder().encode(text);
+    let binary = '';
+    for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
+    return btoa(binary);
+  };
+
+  document.addEventListener('DOMContentLoaded', async () => {
+    // Elements
+    const entriesToggle = document.getElementById('entriesToggle') as HTMLButtonElement;
+    const entriesCount = document.getElementById('entriesCount') as HTMLSpanElement;
+    const entriesPanel = document.getElementById('entriesPanel') as HTMLElement;
+    const entriesList = document.getElementById('entriesList') as HTMLUListElement;
+    const modeBadge = document.getElementById('modeBadge') as HTMLSpanElement;
+
+    const settingsToggle = document.getElementById('settingsToggle') as HTMLButtonElement;
+    const settingsPanel = document.getElementById('settingsPanel') as HTMLElement;
+    const ghStateBadge = document.getElementById('ghStateBadge') as HTMLSpanElement;
+    const ghRepoInput = document.getElementById('ghRepoInput') as HTMLInputElement;
+    const ghBranchInput = document.getElementById('ghBranchInput') as HTMLInputElement;
+    const ghTokenInput = document.getElementById('ghTokenInput') as HTMLInputElement;
+    const saveSettingsBtn = document.getElementById('saveSettingsBtn') as HTMLButtonElement;
+    const clearTokenBtn = document.getElementById('clearTokenBtn') as HTMLButtonElement;
+
+    const copyMdBtn = document.getElementById('copyMdBtn') as HTMLButtonElement;
+    const downloadMdBtn = document.getElementById('downloadMdBtn') as HTMLButtonElement;
+    const downloadJsonBtn = document.getElementById('downloadJsonBtn') as HTMLButtonElement;
+
+    const newPostBtn = document.getElementById('newPostBtn') as HTMLButtonElement;
+    const previewToggle = document.getElementById('previewToggle') as HTMLButtonElement;
+    const publishBtn = document.getElementById('publishBtn') as HTMLButtonElement;
+    const saveStatus = document.getElementById('saveStatus') as HTMLSpanElement;
+
+    const noticeBar = document.getElementById('noticeBar') as HTMLElement;
+    const noticeText = document.getElementById('noticeText') as HTMLSpanElement;
+    const noticeLink = document.getElementById('noticeLink') as HTMLAnchorElement;
+    const noticeDismiss = document.getElementById('noticeDismiss') as HTMLButtonElement;
+
+    const postTitle = document.getElementById('postTitle') as HTMLInputElement;
+    const postSummary = document.getElementById('postSummary') as HTMLInputElement;
+    const postDate = document.getElementById('postDate') as HTMLInputElement;
+    const postSlug = document.getElementById('postSlug') as HTMLInputElement;
+    const postStatus = document.getElementById('postStatus') as HTMLSelectElement;
+
+    const toolbarWrap = document.getElementById('toolbarWrap') as HTMLElement;
+    const editorSurface = document.getElementById('editorSurface') as HTMLDivElement;
+    const previewSurface = document.getElementById('previewSurface') as HTMLElement;
+    const previewMeta = document.getElementById('previewMeta') as HTMLElement;
+    const previewTitle = document.getElementById('previewTitle') as HTMLElement;
+    const previewSummary = document.getElementById('previewSummary') as HTMLElement;
+    const previewBody = document.getElementById('previewBody') as HTMLElement;
+    const wordCount = document.getElementById('wordCount') as HTMLSpanElement;
+
+    // Popovers
+    const openLinkPopover = document.getElementById('openLinkPopover') as HTMLButtonElement;
+    const linkPopover = document.getElementById('linkPopover') as HTMLElement;
+    const linkUrlInput = document.getElementById('linkUrlInput') as HTMLInputElement;
+    const linkTextInput = document.getElementById('linkTextInput') as HTMLInputElement;
+    const linkExtCheck = document.getElementById('linkExtCheck') as HTMLInputElement;
+    const cancelLinkBtn = document.getElementById('cancelLinkBtn') as HTMLButtonElement;
+    const insertLinkBtn = document.getElementById('insertLinkBtn') as HTMLButtonElement;
+    const iconPicker = document.getElementById('iconPicker') as HTMLElement;
+
+    const openImagePopover = document.getElementById('openImagePopover') as HTMLButtonElement;
+    const imagePopover = document.getElementById('imagePopover') as HTMLElement;
+    const imageUrlInput = document.getElementById('imageUrlInput') as HTMLInputElement;
+    const imageFileInput = document.getElementById('imageFileInput') as HTMLInputElement;
+    const imageCaptionInput = document.getElementById('imageCaptionInput') as HTMLInputElement;
+    const uploadStatus = document.getElementById('uploadStatus') as HTMLSpanElement;
+    const cancelImageBtn = document.getElementById('cancelImageBtn') as HTMLButtonElement;
+    const insertImageBtn = document.getElementById('insertImageBtn') as HTMLButtonElement;
+
+    // State
+    let localApiAvailable = false;
+    let posts: PostRecord[] = [];
+    let editingSlug: string | null = null;
+    let slugManuallyEdited = false;
+    let isPreviewMode = false;
+    let savedRange: Range | null = null;
+    let selectedLinkIcon = 'globe';
+
+    // Load GitHub config from localStorage
+    const loadGhConfig = () => {
+      try {
+        const raw = localStorage.getItem(LS_GH_KEY);
+        if (!raw) return { repo: 'aurelientrinder/portfolio', branch: 'main', token: '' };
+        const parsed = JSON.parse(raw);
+        return {
+          repo: parsed.repo || 'aurelientrinder/portfolio',
+          branch: parsed.branch || 'main',
+          token: parsed.token || ''
+        };
+      } catch {
+        return { repo: 'aurelientrinder/portfolio', branch: 'main', token: '' };
+      }
+    };
+
+    const syncGhUi = () => {
+      const cfg = loadGhConfig();
+      ghRepoInput.value = cfg.repo;
+      ghBranchInput.value = cfg.branch;
+      ghTokenInput.value = cfg.token;
+      if (cfg.token) {
+        ghStateBadge.textContent = `Connected (${cfg.repo})`;
+      } else {
+        ghStateBadge.textContent = 'Not connected';
+      }
+    };
+
+    syncGhUi();
+
+    const showNotice = (message: string, link?: { label: string; href: string; external?: boolean }) => {
+      noticeText.textContent = message;
+      if (link) {
+        noticeLink.textContent = link.label;
+        noticeLink.href = link.href;
+        noticeLink.target = link.external ? '_blank' : '';
+        noticeLink.rel = link.external ? 'noopener noreferrer' : '';
+        noticeLink.hidden = false;
+      } else {
+        noticeLink.hidden = true;
+      }
+      noticeBar.hidden = false;
+    };
+
+    noticeDismiss.addEventListener('click', () => {
+      noticeBar.hidden = true;
+    });
+
+    // Clean semantic HTML serialization from contenteditable
+    const getCleanHtml = () => {
+      const clone = editorSurface.cloneNode(true) as HTMLDivElement;
+
+      // Remove editor-only attributes
+      clone.querySelectorAll('[contenteditable]').forEach((el) => el.removeAttribute('contenteditable'));
+      clone.querySelectorAll('script, style').forEach((el) => el.remove());
+
+      // Normalize bare <div> children from browser enter-key behavior into <p>
+      Array.from(clone.childNodes).forEach((node) => {
+        if (node.nodeType === Node.TEXT_NODE && node.textContent?.trim()) {
+          const p = document.createElement('p');
+          p.textContent = node.textContent;
+          node.replaceWith(p);
+        } else if (node.nodeType === Node.ELEMENT_NODE && (node as HTMLElement).tagName === 'DIV') {
+          const el = node as HTMLElement;
+          const p = document.createElement('p');
+          p.innerHTML = el.innerHTML;
+          el.replaceWith(p);
+        }
+      });
+
+      // Trim completely empty trailing paragraphs
+      while (clone.lastElementChild?.tagName === 'P') {
+        const html = clone.lastElementChild.innerHTML.replace(/<br\s*\/?>/gi, '').trim();
+        if (html === '' && clone.children.length > 1) {
+          clone.lastElementChild.remove();
+        } else {
+          break;
+        }
+      }
+
+      return clone.innerHTML.trim();
+    };
+
+    const updateWordCount = () => {
+      const text = (editorSurface.textContent || '').trim();
+      const words = text ? text.split(/\s+/).length : 0;
+      const mins = Math.max(1, Math.round(words / 220));
+      wordCount.textContent = `${words} ${words === 1 ? 'word' : 'words'} · ${mins} min read`;
+    };
+
+    const persistDraftLocally = () => {
+      try {
+        localStorage.setItem(
+          LS_DRAFT_KEY,
+          JSON.stringify({
+            editingSlug,
+            title: postTitle.value,
+            summary: postSummary.value,
+            date: postDate.value,
+            slug: postSlug.value,
+            status: postStatus.value,
+            content: getCleanHtml(),
+            savedAt: Date.now()
+          })
+        );
+      } catch {
+        // ignore storage quota errors
+      }
+    };
+
+    const clearLocalDraft = () => {
+      try {
+        localStorage.removeItem(LS_DRAFT_KEY);
+      } catch {
+        // ignore
+      }
+    };
+
+    const updatePublishButtonLabel = () => {
+      if (postStatus.value === 'draft') {
+        publishBtn.textContent = 'Save draft';
+      } else if (editingSlug) {
+        publishBtn.textContent = 'Update';
+      } else {
+        publishBtn.textContent = 'Publish';
+      }
+    };
+
+    // Load post into editor
+    const loadPostIntoEditor = (post: PostRecord) => {
+      editingSlug = post.slug;
+      slugManuallyEdited = true;
+      postTitle.value = post.title;
+      postSummary.value = post.summary || '';
+      postDate.value = post.date || todayIso();
+      postSlug.value = post.slug;
+      postStatus.value = post.status || 'published';
+      editorSurface.innerHTML = post.content || '<p><br></p>';
+
+      // Keep inline SVG icons non-editable inside contenteditable for smooth cursor navigation
+      editorSurface.querySelectorAll('a.ilink svg, a.ilink .ilink-ext').forEach((el) => {
+        el.setAttribute('contenteditable', 'false');
+      });
+
+      updateWordCount();
+      updatePublishButtonLabel();
+      saveStatus.textContent = `Editing ${post.slug}`;
+
+      // Update query string quietly
+      const url = new URL(window.location.href);
+      url.searchParams.set('slug', post.slug);
+      window.history.replaceState({}, '', url);
+
+      if (isPreviewMode) syncPreview();
+      renderEntriesList();
+    };
+
+    const resetToNewPost = () => {
+      editingSlug = null;
+      slugManuallyEdited = false;
+      postTitle.value = '';
+      postSummary.value = '';
+      postDate.value = todayIso();
+      postSlug.value = '';
+      postStatus.value = 'published';
+      editorSurface.innerHTML = '';
+      clearLocalDraft();
+      updateWordCount();
+      updatePublishButtonLabel();
+      saveStatus.textContent = 'New entry';
+
+      const url = new URL(window.location.href);
+      url.searchParams.delete('slug');
+      window.history.replaceState({}, '', url);
+
+      if (isPreviewMode) togglePreview(false);
+      renderEntriesList();
+      postTitle.focus();
+    };
+
+    const renderEntriesList = () => {
+      entriesCount.textContent = String(posts.length);
+      if (posts.length === 0) {
+        entriesList.innerHTML = '<li class="entries-empty mono">No saved entries yet.</li>';
+        return;
+      }
+
+      entriesList.innerHTML = posts
+        .map(
+          (p) => `
+          <li class="entry-row ${p.slug === editingSlug ? 'active' : ''}">
+            <button type="button" class="entry-open" data-open-slug="${escapeHtml(p.slug)}">
+              <span class="entry-date mono">${escapeHtml(p.date)}</span>
+              <span class="entry-title">${escapeHtml(p.title)}</span>
+              ${p.status === 'draft' ? '<span class="entry-draft mono">draft</span>' : ''}
+            </button>
+            <div class="entry-actions mono">
+              ${p.status === 'published' ? `<a href="/writing/${encodeURIComponent(p.slug)}" class="entry-view">view ↗</a>` : ''}
+              <button type="button" class="entry-delete" data-delete-slug="${escapeHtml(p.slug)}" aria-label="Delete ${escapeHtml(p.title)}">delete</button>
+            </div>
+          </li>
+        `
+        )
+        .join('');
+
+      entriesList.querySelectorAll<HTMLButtonElement>('[data-open-slug]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const found = posts.find((p) => p.slug === btn.dataset.openSlug);
+          if (found) {
+            loadPostIntoEditor(found);
+            entriesPanel.hidden = true;
+            entriesToggle.setAttribute('aria-expanded', 'false');
+          }
+        });
+      });
+
+      entriesList.querySelectorAll<HTMLButtonElement>('[data-delete-slug]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const slug = btn.dataset.deleteSlug;
+          if (!slug) return;
+          if (!window.confirm(`Delete "${slug}"? This cannot be undone.`)) return;
+          await deletePost(slug);
+        });
+      });
+    };
+
+    // Detect backend mode & load existing posts
+    const initializePosts = async () => {
+      try {
+        const statusRes = await fetch('/__writer/status', { cache: 'no-store' });
+        if (statusRes.ok) {
+          localApiAvailable = true;
+          modeBadge.textContent = 'Local dev (instant save)';
+          const listRes = await fetch('/__writer/posts', { cache: 'no-store' });
+          if (listRes.ok) {
+            const data = await listRes.json();
+            posts = Array.isArray(data.posts) ? data.posts : [];
+          }
+        }
+      } catch {
+        localApiAvailable = false;
+      }
+
+      if (!localApiAvailable) {
+        const cfg = loadGhConfig();
+        modeBadge.textContent = cfg.token ? 'GitHub direct publish' : 'Browser draft mode';
+        try {
+          const res = await fetch('/writing/index.json', { cache: 'no-store' });
+          if (res.ok) {
+            const data = await res.json();
+            posts = Array.isArray(data.posts) ? data.posts : [];
+          }
+        } catch {
+          posts = [];
+        }
+      }
+
+      renderEntriesList();
+
+      // Open post from ?slug=... if provided
+      const params = new URLSearchParams(window.location.search);
+      const requestedSlug = params.get('slug');
+      if (requestedSlug) {
+        const match = posts.find((p) => p.slug === requestedSlug);
+        if (match) {
+          loadPostIntoEditor(match);
+          return;
+        }
+      }
+
+      // Otherwise restore unsaved draft if one exists
+      try {
+        const rawDraft = localStorage.getItem(LS_DRAFT_KEY);
+        if (rawDraft) {
+          const d = JSON.parse(rawDraft);
+          if (d.title || d.content) {
+            editingSlug = d.editingSlug || null;
+            postTitle.value = d.title || '';
+            postSummary.value = d.summary || '';
+            postDate.value = d.date || todayIso();
+            postSlug.value = d.slug || '';
+            slugManuallyEdited = Boolean(d.slug);
+            postStatus.value = d.status || 'published';
+            editorSurface.innerHTML = d.content || '';
+            updateWordCount();
+            updatePublishButtonLabel();
+            saveStatus.textContent = 'Restored local draft';
+            return;
+          }
+        }
+      } catch {
+        // ignore
+      }
+
+      updateWordCount();
+      updatePublishButtonLabel();
+    };
+
+    // GitHub Contents API helper for static live deployment
+    const githubUpsertFile = async (
+      repo: string,
+      branch: string,
+      token: string,
+      filePath: string,
+      base64Content: string,
+      commitMessage: string
+    ) => {
+      const apiBase = `https://api.github.com/repos/${repo}/contents/${filePath}`;
+      const headers = {
+        Authorization: `Bearer ${token}`,
+        Accept: 'application/vnd.github+json',
+        'Content-Type': 'application/json'
+      };
+
+      let sha: string | undefined;
+      const getRes = await fetch(`${apiBase}?ref=${encodeURIComponent(branch)}`, { headers });
+      if (getRes.ok) {
+        const existing = await getRes.json();
+        sha = existing.sha;
+      }
+
+      const putRes = await fetch(apiBase, {
+        method: 'PUT',
+        headers,
+        body: JSON.stringify({
+          message: commitMessage,
+          content: base64Content,
+          branch,
+          ...(sha ? { sha } : {})
+        })
+      });
+
+      if (!putRes.ok) {
+        const err = await putRes.json().catch(() => ({}));
+        throw new Error(err.message || `GitHub API error (${putRes.status})`);
+      }
+
+      return putRes.json();
+    };
+
+    const githubDeleteFile = async (
+      repo: string,
+      branch: string,
+      token: string,
+      filePath: string,
+      commitMessage: string
+    ) => {
+      const apiBase = `https://api.github.com/repos/${repo}/contents/${filePath}`;
+      const headers = {
+        Authorization: `Bearer ${token}`,
+        Accept: 'application/vnd.github+json',
+        'Content-Type': 'application/json'
+      };
+
+      const getRes = await fetch(`${apiBase}?ref=${encodeURIComponent(branch)}`, { headers });
+      if (!getRes.ok) return;
+      const existing = await getRes.json();
+
+      const delRes = await fetch(apiBase, {
+        method: 'DELETE',
+        headers,
+        body: JSON.stringify({
+          message: commitMessage,
+          sha: existing.sha,
+          branch
+        })
+      });
+      if (!delRes.ok) {
+        const err = await delRes.json().catch(() => ({}));
+        throw new Error(err.message || `GitHub delete failed (${delRes.status})`);
+      }
+    };
+
+    // Publish / Save handler
+    const publishCurrentPost = async () => {
+      const title = postTitle.value.trim() || 'Untitled';
+      const slug = sanitizeSlug(postSlug.value || title);
+      if (!slug) {
+        showNotice('Add a title or slug before publishing.');
+        postTitle.focus();
+        return;
+      }
+      postSlug.value = slug;
+
+      const payload = {
+        slug,
+        previousSlug: editingSlug,
+        title,
+        date: postDate.value || todayIso(),
+        summary: postSummary.value.trim(),
+        status: postStatus.value === 'draft' ? 'draft' : 'published',
+        content: getCleanHtml(),
+        updatedAt: new Date().toISOString()
+      } as PostRecord & { previousSlug: string | null };
+
+      publishBtn.disabled = true;
+      saveStatus.textContent = 'Saving…';
+
+      try {
+        if (localApiAvailable) {
+          const res = await fetch('/__writer/posts', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.error || 'Failed to save entry.');
+
+          posts = data.posts || posts;
+          editingSlug = data.post.slug;
+          slugManuallyEdited = true;
+          clearLocalDraft();
+          renderEntriesList();
+          updatePublishButtonLabel();
+          saveStatus.textContent = 'Saved';
+
+          const url = new URL(window.location.href);
+          url.searchParams.set('slug', editingSlug!);
+          window.history.replaceState({}, '', url);
+
+          if (data.post.status === 'published') {
+            showNotice(`Published to src/data/writing/${editingSlug}.json`, {
+              label: `View /writing/${editingSlug} ↗`,
+              href: `/writing/${editingSlug}`
+            });
+          } else {
+            showNotice(`Saved draft to src/data/writing/${editingSlug}.json`);
+          }
+          return;
+        }
+
+        // Production GitHub publishing
+        const cfg = loadGhConfig();
+        if (cfg.token) {
+          const fileRecord: PostRecord = {
+            slug: payload.slug,
+            title: payload.title,
+            date: payload.date,
+            summary: payload.summary,
+            status: payload.status,
+            content: payload.content,
+            updatedAt: payload.updatedAt
+          };
+
+          const result = await githubUpsertFile(
+            cfg.repo,
+            cfg.branch,
+            cfg.token,
+            `src/data/writing/${slug}.json`,
+            toBase64Utf8(`${JSON.stringify(fileRecord, null, 2)}\n`),
+            `${editingSlug ? 'Update' : 'Publish'} writing: ${title}`
+          );
+
+          if (editingSlug && editingSlug !== slug) {
+            await githubDeleteFile(
+              cfg.repo,
+              cfg.branch,
+              cfg.token,
+              `src/data/writing/${editingSlug}.json`,
+              `Remove renamed writing entry: ${editingSlug}`
+            );
+          }
+
+          posts = [fileRecord, ...posts.filter((p) => p.slug !== slug && p.slug !== editingSlug)];
+          editingSlug = slug;
+          clearLocalDraft();
+          renderEntriesList();
+          updatePublishButtonLabel();
+          saveStatus.textContent = 'Published to GitHub';
+
+          showNotice('Committed to GitHub — Vercel will redeploy in ~15 seconds.', {
+            label: 'View commit ↗',
+            href: result?.commit?.html_url || `https://github.com/${cfg.repo}`,
+            external: true
+          });
+          return;
+        }
+
+        // Offline / browser-only fallback
+        persistDraftLocally();
+        saveStatus.textContent = 'Saved in browser';
+        settingsPanel.hidden = false;
+        settingsToggle.setAttribute('aria-expanded', 'true');
+        showNotice('Saved locally in this browser. Add a GitHub token in Settings to publish live, or export Markdown/JSON.');
+      } catch (err) {
+        saveStatus.textContent = 'Error';
+        showNotice(err instanceof Error ? err.message : 'Could not save post.');
+      } finally {
+        publishBtn.disabled = false;
+      }
+    };
+
+    const deletePost = async (slug: string) => {
+      try {
+        if (localApiAvailable) {
+          const res = await fetch(`/__writer/posts?slug=${encodeURIComponent(slug)}`, {
+            method: 'DELETE'
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.error || 'Delete failed.');
+          posts = data.posts || posts.filter((p) => p.slug !== slug);
+        } else {
+          const cfg = loadGhConfig();
+          if (!cfg.token) {
+            showNotice('Connect a GitHub token in Settings to delete published entries from the live site.');
+            return;
+          }
+          await githubDeleteFile(
+            cfg.repo,
+            cfg.branch,
+            cfg.token,
+            `src/data/writing/${slug}.json`,
+            `Delete writing entry: ${slug}`
+          );
+          posts = posts.filter((p) => p.slug !== slug);
+        }
+
+        if (editingSlug === slug) {
+          resetToNewPost();
+        } else {
+          renderEntriesList();
+        }
+        showNotice(`Deleted "${slug}".`);
+      } catch (err) {
+        showNotice(err instanceof Error ? err.message : 'Delete failed.');
+      }
+    };
+
+    // --- Selection Helpers for Popovers ---
+    const captureSelection = () => {
+      const sel = window.getSelection();
+      if (sel && sel.rangeCount > 0 && editorSurface.contains(sel.anchorNode)) {
+        savedRange = sel.getRangeAt(0).cloneRange();
+      } else {
+        savedRange = null;
+      }
+    };
+
+    const restoreSelection = () => {
+      editorSurface.focus();
+      const sel = window.getSelection();
+      if (!sel) return;
+      sel.removeAllRanges();
+      if (savedRange) {
+        sel.addRange(savedRange);
+      } else {
+        const range = document.createRange();
+        range.selectNodeContents(editorSurface);
+        range.collapse(false);
+        sel.addRange(range);
+      }
+    };
+
+    // --- Toolbar Commands ---
+    const updateActiveToolbarStates = () => {
+      document.querySelectorAll<HTMLButtonElement>('.tb-btn[data-cmd]').forEach((btn) => {
+        const cmd = btn.dataset.cmd!;
+        if (cmd === 'insertHorizontalRule') return;
+        try {
+          btn.classList.toggle('active', document.queryCommandState(cmd));
+        } catch {
+          btn.classList.remove('active');
+        }
+      });
+
+      const currentBlock = (document.queryCommandValue('formatBlock') || '').replace(/[<>]/g, '').toUpperCase();
+      document.querySelectorAll<HTMLButtonElement>('.tb-btn[data-block]').forEach((btn) => {
+        btn.classList.toggle('active', currentBlock === btn.dataset.block);
+      });
+    };
+
+    document.querySelectorAll<HTMLButtonElement>('.tb-btn[data-cmd]').forEach((btn) => {
+      btn.addEventListener('mousedown', (e) => e.preventDefault());
+      btn.addEventListener('click', () => {
+        editorSurface.focus();
+        document.execCommand(btn.dataset.cmd!, false);
+        updateActiveToolbarStates();
+        persistDraftLocally();
+      });
+    });
+
+    document.querySelectorAll<HTMLButtonElement>('.tb-btn[data-block]').forEach((btn) => {
+      btn.addEventListener('mousedown', (e) => e.preventDefault());
+      btn.addEventListener('click', () => {
+        editorSurface.focus();
+        const tag = btn.dataset.block!;
+        const current = (document.queryCommandValue('formatBlock') || '').replace(/[<>]/g, '').toUpperCase();
+        document.execCommand('formatBlock', false, current === tag ? 'P' : tag);
+        updateActiveToolbarStates();
+        persistDraftLocally();
+      });
+    });
+
+    const toggleInlineCode = () => {
+      editorSurface.focus();
+      const sel = window.getSelection();
+      if (!sel || sel.rangeCount === 0) return;
+      const range = sel.getRangeAt(0);
+      const anchorEl = sel.anchorNode instanceof HTMLElement ? sel.anchorNode : sel.anchorNode?.parentElement;
+      const existingCode = anchorEl?.closest('code');
+
+      if (existingCode && editorSurface.contains(existingCode)) {
+        const textNode = document.createTextNode(existingCode.textContent || '');
+        existingCode.replaceWith(textNode);
+      } else {
+        const text = range.toString() || 'code';
+        const code = document.createElement('code');
+        code.textContent = text;
+        range.deleteContents();
+        range.insertNode(code);
+        const space = document.createTextNode('\u00A0');
+        code.after(space);
+        range.setStartAfter(space);
+        range.collapse(true);
+        sel.removeAllRanges();
+        sel.addRange(range);
+      }
+      persistDraftLocally();
+    };
+
+    document.querySelector<HTMLButtonElement>('.tb-btn[data-action="code"]')?.addEventListener('mousedown', (e) => e.preventDefault());
+    document.querySelector<HTMLButtonElement>('.tb-btn[data-action="code"]')?.addEventListener('click', toggleInlineCode);
+
+    // --- Link + Inline Icon Popover ---
+    const openLinkDialog = () => {
+      captureSelection();
+      imagePopover.hidden = true;
+      linkPopover.hidden = false;
+      const selectedText = savedRange ? savedRange.toString().trim() : '';
+      linkTextInput.value = selectedText;
+      linkUrlInput.value = '';
+      linkExtCheck.checked = true;
+      linkUrlInput.focus();
+    };
+
+    openLinkPopover.addEventListener('mousedown', (e) => e.preventDefault());
+    openLinkPopover.addEventListener('click', () => {
+      if (!linkPopover.hidden) {
+        linkPopover.hidden = true;
+      } else {
+        openLinkDialog();
+      }
+    });
+
+    linkUrlInput.addEventListener('input', () => {
+      const val = linkUrlInput.value.trim();
+      linkExtCheck.checked = /^https?:\/\//i.test(val);
+    });
+
+    iconPicker.querySelectorAll<HTMLButtonElement>('[data-icon-choice]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        selectedLinkIcon = btn.dataset.iconChoice || 'none';
+        iconPicker.querySelectorAll('.icon-choice').forEach((b) => b.classList.remove('selected'));
+        btn.classList.add('selected');
+      });
+    });
+
+    const insertInlineIconLink = () => {
+      const rawUrl = linkUrlInput.value.trim();
+      if (!rawUrl) {
+        linkUrlInput.focus();
+        return;
+      }
+      const safeUrl = /^(https?:\/\/|mailto:|\/|#)/i.test(rawUrl) ? rawUrl : `https://${rawUrl}`;
+      const label = linkTextInput.value.trim() || rawUrl.replace(/^https?:\/\//, '');
+      const isExt = linkExtCheck.checked;
+
+      restoreSelection();
+      const sel = window.getSelection();
+      if (!sel || sel.rangeCount === 0) return;
+      const range = sel.getRangeAt(0);
+      range.deleteContents();
+
+      const a = document.createElement('a');
+      a.className = 'ilink';
+      a.href = safeUrl;
+      if (isExt) {
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer';
+      }
+      if (selectedLinkIcon !== 'none' && ICON_PATHS[selectedLinkIcon]) {
+        a.dataset.icon = selectedLinkIcon;
+        const svgWrap = document.createElement('span');
+        svgWrap.innerHTML = `<svg class="ilink-icon" contenteditable="false" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON_PATHS[selectedLinkIcon]}</svg>`;
+        if (svgWrap.firstChild) a.appendChild(svgWrap.firstChild);
+      }
+      a.appendChild(document.createTextNode(label));
+      if (isExt) {
+        const ext = document.createElement('span');
+        ext.className = 'ilink-ext';
+        ext.setAttribute('aria-hidden', 'true');
+        ext.setAttribute('contenteditable', 'false');
+        ext.textContent = '↗';
+        a.appendChild(ext);
+      }
+
+      range.insertNode(a);
+      const trailingSpace = document.createTextNode(' ');
+      a.after(trailingSpace);
+      range.setStartAfter(trailingSpace);
+      range.collapse(true);
+      sel.removeAllRanges();
+      sel.addRange(range);
+
+      linkPopover.hidden = true;
+      updateWordCount();
+      persistDraftLocally();
+    };
+
+    insertLinkBtn.addEventListener('click', insertInlineIconLink);
+    cancelLinkBtn.addEventListener('click', () => {
+      linkPopover.hidden = true;
+      editorSurface.focus();
+    });
+
+    [linkUrlInput, linkTextInput].forEach((input) => {
+      input.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          insertInlineIconLink();
+        } else if (e.key === 'Escape') {
+          linkPopover.hidden = true;
+          editorSurface.focus();
+        }
+      });
+    });
+
+    // --- Image Popover & Upload ---
+    openImagePopover.addEventListener('mousedown', (e) => e.preventDefault());
+    openImagePopover.addEventListener('click', () => {
+      if (!imagePopover.hidden) {
+        imagePopover.hidden = true;
+        return;
+      }
+      captureSelection();
+      linkPopover.hidden = true;
+      imagePopover.hidden = false;
+      imageUrlInput.value = '';
+      imageCaptionInput.value = '';
+      uploadStatus.textContent = '';
+      imageUrlInput.focus();
+    });
+
+    cancelImageBtn.addEventListener('click', () => {
+      imagePopover.hidden = true;
+      editorSurface.focus();
+    });
+
+    imageFileInput.addEventListener('change', async () => {
+      const file = imageFileInput.files?.[0];
+      if (!file) return;
+      uploadStatus.textContent = 'Uploading…';
+
+      const dataUrl = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result || ''));
+        reader.onerror = () => reject(new Error('Could not read file.'));
+        reader.readAsDataURL(file);
+      });
+
+      try {
+        if (localApiAvailable) {
+          const res = await fetch('/__writer/upload', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ filename: file.name, dataUrl })
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.error || 'Upload failed.');
+          imageUrlInput.value = data.url;
+          uploadStatus.textContent = `Uploaded → ${data.url}`;
+        } else {
+          const cfg = loadGhConfig();
+          if (cfg.token) {
+            const base64 = dataUrl.split(',')[1] || '';
+            const ext = (file.name.split('.').pop() || 'png').toLowerCase().replace(/[^a-z0-9]/g, '');
+            const cleanName = `${Date.now()}-${sanitizeSlug(file.name.replace(/\.[^.]+$/, '')) || 'image'}.${ext}`;
+            await githubUpsertFile(
+              cfg.repo,
+              cfg.branch,
+              cfg.token,
+              `public/writing/${cleanName}`,
+              base64,
+              `Upload image ${cleanName}`
+            );
+            imageUrlInput.value = `/writing/${cleanName}`;
+            uploadStatus.textContent = `Committed → /writing/${cleanName}`;
+          } else {
+            imageUrlInput.value = dataUrl;
+            uploadStatus.textContent = 'Embedded inline (connect GitHub for file upload)';
+          }
+        }
+      } catch (err) {
+        uploadStatus.textContent = err instanceof Error ? err.message : 'Upload failed';
+      } finally {
+        imageFileInput.value = '';
+      }
+    });
+
+    insertImageBtn.addEventListener('click', () => {
+      const src = imageUrlInput.value.trim();
+      if (!src) {
+        imageUrlInput.focus();
+        return;
+      }
+      const caption = imageCaptionInput.value.trim();
+
+      restoreSelection();
+      const sel = window.getSelection();
+      if (!sel || sel.rangeCount === 0) return;
+      const range = sel.getRangeAt(0);
+      range.deleteContents();
+
+      const fig = document.createElement('figure');
+      const img = document.createElement('img');
+      img.src = src;
+      img.alt = caption || postTitle.value.trim() || 'Figure';
+      fig.appendChild(img);
+
+      if (caption) {
+        const cap = document.createElement('figcaption');
+        cap.textContent = caption;
+        fig.appendChild(cap);
+      }
+
+      const nextP = document.createElement('p');
+      nextP.innerHTML = '<br>';
+
+      range.insertNode(nextP);
+      range.insertNode(fig);
+      range.setStart(nextP, 0);
+      range.collapse(true);
+      sel.removeAllRanges();
+      sel.addRange(range);
+
+      imagePopover.hidden = true;
+      updateWordCount();
+      persistDraftLocally();
+    });
+
+    // --- Preview Mode ---
+    const syncPreview = () => {
+      const title = postTitle.value.trim() || 'Untitled entry';
+      const summary = postSummary.value.trim();
+      const date = postDate.value || todayIso();
+      const text = (editorSurface.textContent || '').trim();
+      const words = text ? text.split(/\s+/).length : 0;
+      const mins = Math.max(1, Math.round(words / 220));
+
+      previewMeta.textContent = `${date} · ${mins} min read`;
+      previewTitle.textContent = title;
+      previewSummary.textContent = summary;
+      previewSummary.hidden = !summary;
+      previewBody.innerHTML = getCleanHtml() || '<p><em>Nothing written yet.</em></p>';
+    };
+
+    const togglePreview = (force?: boolean) => {
+      isPreviewMode = typeof force === 'boolean' ? force : !isPreviewMode;
+      previewToggle.setAttribute('aria-pressed', String(isPreviewMode));
+      previewToggle.classList.toggle('active', isPreviewMode);
+      toolbarWrap.hidden = isPreviewMode;
+      editorSurface.hidden = isPreviewMode;
+      previewSurface.hidden = !isPreviewMode;
+      if (isPreviewMode) syncPreview();
+    };
+
+    previewToggle.addEventListener('click', () => togglePreview());
+
+    // --- Clean Paste Handler (strip noisy external styling) ---
+    editorSurface.addEventListener('paste', (e) => {
+      e.preventDefault();
+      const text = e.clipboardData?.getData('text/plain') || '';
+      if (!text) return;
+
+      const lines = text.split(/\r?\n\r?\n/).filter((l) => l.trim().length > 0);
+      if (lines.length <= 1) {
+        document.execCommand('insertText', false, text);
+      } else {
+        const html = lines.map((p) => `<p>${escapeHtml(p).replace(/\r?\n/g, '<br>')}</p>`).join('');
+        document.execCommand('insertHTML', false, html);
+      }
+      updateWordCount();
+      persistDraftLocally();
+    });
+
+    // --- Editor Keyboard Shortcuts & Input ---
+    editorSurface.addEventListener('input', () => {
+      updateWordCount();
+      saveStatus.textContent = 'Unsaved';
+      persistDraftLocally();
+    });
+
+    editorSurface.addEventListener('keyup', updateActiveToolbarStates);
+    editorSurface.addEventListener('mouseup', updateActiveToolbarStates);
+
+    document.addEventListener('keydown', (e) => {
+      const mod = e.metaKey || e.ctrlKey;
+      if (!mod) return;
+
+      if (e.key.toLowerCase() === 's') {
+        e.preventDefault();
+        publishCurrentPost();
+      } else if (e.key.toLowerCase() === 'k' && document.activeElement === editorSurface) {
+        e.preventDefault();
+        openLinkDialog();
+      } else if (e.key.toLowerCase() === 'e' && document.activeElement === editorSurface) {
+        e.preventDefault();
+        toggleInlineCode();
+      }
+    });
+
+    // --- Metadata Inputs ---
+    postTitle.addEventListener('input', () => {
+      if (!slugManuallyEdited) {
+        postSlug.value = sanitizeSlug(postTitle.value);
+      }
+      saveStatus.textContent = 'Unsaved';
+      persistDraftLocally();
+    });
+
+    postSlug.addEventListener('input', () => {
+      slugManuallyEdited = postSlug.value.trim().length > 0;
+      saveStatus.textContent = 'Unsaved';
+      persistDraftLocally();
+    });
+
+    [postSummary, postDate, postStatus].forEach((el) => {
+      el.addEventListener('input', () => {
+        updatePublishButtonLabel();
+        saveStatus.textContent = 'Unsaved';
+        persistDraftLocally();
+      });
+    });
+
+    // --- Drawers & Buttons ---
+    entriesToggle.addEventListener('click', () => {
+      const willOpen = entriesPanel.hidden;
+      entriesPanel.hidden = !willOpen;
+      settingsPanel.hidden = true;
+      entriesToggle.setAttribute('aria-expanded', String(willOpen));
+      settingsToggle.setAttribute('aria-expanded', 'false');
+    });
+
+    settingsToggle.addEventListener('click', () => {
+      const willOpen = settingsPanel.hidden;
+      settingsPanel.hidden = !willOpen;
+      entriesPanel.hidden = true;
+      settingsToggle.setAttribute('aria-expanded', String(willOpen));
+      entriesToggle.setAttribute('aria-expanded', 'false');
+    });
+
+    saveSettingsBtn.addEventListener('click', () => {
+      localStorage.setItem(
+        LS_GH_KEY,
+        JSON.stringify({
+          repo: ghRepoInput.value.trim() || 'aurelientrinder/portfolio',
+          branch: ghBranchInput.value.trim() || 'main',
+          token: ghTokenInput.value.trim()
+        })
+      );
+      syncGhUi();
+      if (!localApiAvailable) {
+        modeBadge.textContent = ghTokenInput.value.trim() ? 'GitHub direct publish' : 'Browser draft mode';
+      }
+      showNotice('Publishing settings saved in this browser.');
+    });
+
+    clearTokenBtn.addEventListener('click', () => {
+      const cfg = loadGhConfig();
+      localStorage.setItem(LS_GH_KEY, JSON.stringify({ ...cfg, token: '' }));
+      syncGhUi();
+      if (!localApiAvailable) modeBadge.textContent = 'Browser draft mode';
+      showNotice('Disconnected GitHub token.');
+    });
+
+    // --- Markdown & JSON Export ---
+    const htmlToSimpleMarkdown = (html: string) => {
+      const div = document.createElement('div');
+      div.innerHTML = html;
+
+      const walk = (node: Node): string => {
+        if (node.nodeType === Node.TEXT_NODE) return node.textContent || '';
+        if (node.nodeType !== Node.ELEMENT_NODE) return '';
+        const el = node as HTMLElement;
+        const inner = Array.from(el.childNodes).map(walk).join('');
+        switch (el.tagName) {
+          case 'H2': return `## ${inner.trim()}\n\n`;
+          case 'H3': return `### ${inner.trim()}\n\n`;
+          case 'P': return `${inner.trim()}\n\n`;
+          case 'STRONG':
+          case 'B': return `**${inner}**`;
+          case 'EM':
+          case 'I': return `*${inner}*`;
+          case 'S':
+          case 'DEL': return `~~${inner}~~`;
+          case 'CODE': return `\`${inner}\``;
+          case 'A': {
+            const label = (el.textContent || '').replace(/↗$/, '').trim();
+            return `[${label}](${el.getAttribute('href') || '#'})`;
+          }
+          case 'BLOCKQUOTE':
+            return inner.trim().split('\n').map((l) => `> ${l}`).join('\n') + '\n\n';
+          case 'UL':
+            return Array.from(el.children).map((li) => `- ${walk(li).trim()}`).join('\n') + '\n\n';
+          case 'OL':
+            return Array.from(el.children).map((li, i) => `${i + 1}. ${walk(li).trim()}`).join('\n') + '\n\n';
+          case 'HR': return `---\n\n`;
+          case 'FIGURE': {
+            const img = el.querySelector('img');
+            const cap = el.querySelector('figcaption')?.textContent?.trim() || '';
+            return img ? `![${cap}](${img.getAttribute('src') || ''})\n\n` : '';
+          }
+          case 'BR': return '\n';
+          case 'SVG': return '';
+          default: return inner;
+        }
+      };
+
+      const title = postTitle.value.trim() || 'Untitled';
+      const date = postDate.value || todayIso();
+      const summary = postSummary.value.trim();
+      const frontmatter = `---\ntitle: "${title}"\ndate: ${date}\nsummary: "${summary}"\n---\n\n`;
+      return frontmatter + Array.from(div.childNodes).map(walk).join('').replace(/\n{3,}/g, '\n\n').trim() + '\n';
+    };
+
+    const downloadFile = (filename: string, content: string, mime: string) => {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(url);
+    };
+
+    copyMdBtn.addEventListener('click', async () => {
+      await navigator.clipboard.writeText(htmlToSimpleMarkdown(getCleanHtml()));
+      showNotice('Copied entry as Markdown.');
+    });
+
+    downloadMdBtn.addEventListener('click', () => {
+      const slug = sanitizeSlug(postSlug.value || postTitle.value || 'entry') || 'entry';
+      downloadFile(`${slug}.md`, htmlToSimpleMarkdown(getCleanHtml()), 'text/markdown;charset=utf-8');
+    });
+
+    downloadJsonBtn.addEventListener('click', () => {
+      const slug = sanitizeSlug(postSlug.value || postTitle.value || 'entry') || 'entry';
+      const record: PostRecord = {
+        slug,
+        title: postTitle.value.trim() || 'Untitled',
+        date: postDate.value || todayIso(),
+        summary: postSummary.value.trim(),
+        status: postStatus.value === 'draft' ? 'draft' : 'published',
+        content: getCleanHtml(),
+        updatedAt: new Date().toISOString()
+      };
+      downloadFile(`${slug}.json`, `${JSON.stringify(record, null, 2)}\n`, 'application/json;charset=utf-8');
+    });
+
+    newPostBtn.addEventListener('click', resetToNewPost);
+    publishBtn.addEventListener('click', publishCurrentPost);
+
+    await initializePosts();
+  });
+</script>
+
+<style>
+  .writer-column {
+    padding-top: 2.75rem;
+  }
+
+  /* Writer Header */
+  .writer-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+    padding-bottom: 1rem;
+    border-bottom: 1px solid var(--rule);
+    margin-bottom: 1.5rem;
+    font-size: 0.76rem;
+  }
+
+  .writer-header-left,
+  .writer-header-right {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    flex-wrap: wrap;
+  }
+
+  .sep {
+    color: var(--rule);
+  }
+
+  .header-link {
+    color: var(--ink-muted);
+    text-decoration: none;
+  }
+
+  .header-link:hover {
+    color: var(--ink);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .header-btn {
+    background: transparent;
+    border: 1px solid transparent;
+    color: var(--ink-muted);
+    font: inherit;
+    padding: 0.25rem 0.5rem;
+    border-radius: 3px;
+    cursor: pointer;
+    transition: color 0.14s var(--ease), background-color 0.14s var(--ease), border-color 0.14s var(--ease);
+  }
+
+  .header-btn:hover,
+  .header-btn.active,
+  .header-btn[aria-expanded='true'] {
+    color: var(--ink);
+    background: var(--surface-hover);
+    border-color: var(--rule);
+  }
+
+  .status-text {
+    font-size: 0.72rem;
+    color: var(--ink-muted);
+    margin-right: 0.25rem;
+  }
+
+  .publish-btn {
+    font: inherit;
+    font-weight: 500;
+    background: var(--ink);
+    color: var(--bg);
+    border: 1px solid var(--ink);
+    border-radius: 3px;
+    padding: 0.3rem 0.75rem;
+    cursor: pointer;
+    transition: opacity 0.15s var(--ease);
+  }
+
+  .publish-btn:hover {
+    opacity: 0.84;
+  }
+
+  .publish-btn:disabled {
+    opacity: 0.5;
+    cursor: wait;
+  }
+
+  /* Notice Bar */
+  .notice-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+    font-size: 0.74rem;
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    border-left: 2px solid var(--ink);
+    border-radius: 3px;
+    padding: 0.6rem 0.8rem;
+    margin-bottom: 1.25rem;
+  }
+
+  .notice-bar[hidden] {
+    display: none;
+  }
+
+  .notice-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  .notice-bar a {
+    color: var(--ink);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .notice-dismiss {
+    background: none;
+    border: none;
+    color: var(--ink-muted);
+    font-size: 1rem;
+    line-height: 1;
+    cursor: pointer;
+    padding: 0 0.15rem;
+  }
+
+  .notice-dismiss:hover {
+    color: var(--ink);
+  }
+
+  /* Collapsible Drawers (Entries / Settings) */
+  .drawer-panel {
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    border-radius: 4px;
+    padding: 1rem 1.1rem;
+    margin-bottom: 1.75rem;
+  }
+
+  .drawer-panel[hidden] {
+    display: none;
+  }
+
+  .drawer-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    font-size: 0.74rem;
+    color: var(--ink-muted);
+    padding-bottom: 0.65rem;
+    margin-bottom: 0.75rem;
+    border-bottom: 1px solid var(--rule);
+  }
+
+  .mode-badge {
+    font-size: 0.68rem;
+    color: var(--ink);
+    border: 1px solid var(--rule);
+    background: var(--bg);
+    padding: 0.1rem 0.45rem;
+    border-radius: 3px;
+  }
+
+  .entries-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+
+  .entries-empty {
+    font-size: 0.76rem;
+    color: var(--ink-muted);
+    padding: 0.35rem 0;
+  }
+
+  :global(.entry-row) {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.35rem 0.45rem;
+    border-radius: 3px;
+  }
+
+  :global(.entry-row:hover),
+  :global(.entry-row.active) {
+    background: var(--bg);
+    box-shadow: inset 0 0 0 1px var(--rule);
+  }
+
+  :global(.entry-open) {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: baseline;
+    gap: 0.7rem;
+    background: none;
+    border: none;
+    text-align: left;
+    cursor: pointer;
+    font-family: var(--font-serif);
+    font-size: 0.94rem;
+    color: var(--ink);
+  }
+
+  :global(.entry-date) {
+    font-size: 0.72rem;
+    color: var(--ink-muted);
+    flex-shrink: 0;
+  }
+
+  :global(.entry-title) {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  :global(.entry-draft) {
+    font-size: 0.64rem;
+    color: var(--ink-muted);
+    border: 1px solid var(--rule);
+    padding: 0 0.3rem;
+    border-radius: 2px;
+  }
+
+  :global(.entry-actions) {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    font-size: 0.72rem;
+    flex-shrink: 0;
+  }
+
+  :global(.entry-view) {
+    color: var(--ink-muted);
+    text-decoration: none;
+  }
+
+  :global(.entry-view:hover) {
+    color: var(--ink);
+    text-decoration: underline;
+  }
+
+  :global(.entry-delete) {
+    background: none;
+    border: none;
+    font: inherit;
+    color: var(--ink-muted);
+    cursor: pointer;
+  }
+
+  :global(.entry-delete:hover) {
+    color: var(--ink);
+    text-decoration: underline;
+  }
+
+  /* Settings Panel */
+  .settings-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 1.1rem;
+  }
+
+  .settings-help {
+    font-size: 0.82rem;
+    line-height: 1.55;
+    color: var(--ink-secondary);
+    margin-bottom: 0.85rem;
+  }
+
+  .settings-help code {
+    font-family: var(--font-mono);
+    font-size: 0.86em;
+    background: var(--bg);
+    border: 1px solid var(--rule);
+    padding: 0.05rem 0.25rem;
+    border-radius: 2px;
+  }
+
+  .settings-row {
+    display: grid;
+    grid-template-columns: 7.5rem minmax(0, 1fr);
+    gap: 0.65rem;
+    align-items: center;
+    margin-bottom: 0.5rem;
+  }
+
+  .field-label {
+    font-size: 0.72rem;
+    color: var(--ink-muted);
+  }
+
+  .settings-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 0.65rem;
+  }
+
+  .export-block {
+    padding-top: 0.85rem;
+    border-top: 1px solid var(--rule);
+  }
+
+  .text-input {
+    width: 100%;
+    font-family: var(--font-sans);
+    font-size: 0.8rem;
+    color: var(--ink);
+    background: var(--bg);
+    border: 1px solid var(--rule);
+    border-radius: 3px;
+    padding: 0.4rem 0.55rem;
+  }
+
+  .text-input.mono {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+  }
+
+  .text-input:focus {
+    outline: none;
+    border-color: var(--ink);
+  }
+
+  .small-btn {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    color: var(--ink);
+    background: var(--bg);
+    border: 1px solid var(--rule);
+    border-radius: 3px;
+    padding: 0.32rem 0.65rem;
+    cursor: pointer;
+    transition: border-color 0.14s var(--ease), background-color 0.14s var(--ease);
+  }
+
+  .small-btn:hover {
+    border-color: var(--ink);
+    background: var(--surface-hover);
+  }
+
+  .small-btn.solid {
+    background: var(--ink);
+    color: var(--bg);
+    border-color: var(--ink);
+  }
+
+  .small-btn.solid:hover {
+    opacity: 0.86;
+  }
+
+  /* Document Metadata Inputs */
+  .meta-block {
+    margin-bottom: 1.25rem;
+  }
+
+  .title-input {
+    display: block;
+    width: 100%;
+    border: none;
+    background: transparent;
+    font-family: var(--font-serif);
+    font-size: 1.95rem;
+    font-weight: 500;
+    letter-spacing: -0.025em;
+    line-height: 1.2;
+    color: var(--ink);
+    padding: 0.2rem 0;
+  }
+
+  .title-input::placeholder {
+    color: #b8b8b8;
+  }
+
+  .title-input:focus {
+    outline: none;
+  }
+
+  .summary-input {
+    display: block;
+    width: 100%;
+    border: none;
+    background: transparent;
+    font-family: var(--font-serif);
+    font-style: italic;
+    font-size: 0.98rem;
+    line-height: 1.5;
+    color: var(--ink-secondary);
+    padding: 0.35rem 0 0.75rem;
+  }
+
+  .summary-input::placeholder {
+    color: #b8b8b8;
+  }
+
+  .summary-input:focus {
+    outline: none;
+  }
+
+  .meta-strip {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 1rem;
+    font-size: 0.72rem;
+    color: var(--ink-muted);
+    padding-top: 0.25rem;
+  }
+
+  .meta-field {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+  }
+
+  .meta-field input,
+  .meta-field select {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    color: var(--ink);
+    background: transparent;
+    border: none;
+    border-bottom: 1px solid transparent;
+    padding: 0.1rem 0.15rem;
+  }
+
+  .meta-field input:hover,
+  .meta-field input:focus,
+  .meta-field select:hover,
+  .meta-field select:focus {
+    outline: none;
+    border-bottom-color: var(--ink);
+  }
+
+  .slug-field input {
+    min-width: 11rem;
+  }
+
+  /* Minimal Sticky Toolbar */
+  .toolbar-wrap {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    background: var(--bg);
+    margin-bottom: 1.5rem;
+  }
+
+  .toolbar-wrap[hidden] {
+    display: none;
+  }
+
+  .toolbar {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.2rem;
+    padding: 0.45rem 0;
+    border-top: 1px solid var(--rule);
+    border-bottom: 1px solid var(--rule);
+  }
+
+  .tb-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.3rem;
+    min-width: 28px;
+    height: 28px;
+    padding: 0 0.45rem;
+    font-size: 0.76rem;
+    color: var(--ink-secondary);
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 3px;
+    cursor: pointer;
+    transition: background-color 0.12s var(--ease), color 0.12s var(--ease), border-color 0.12s var(--ease);
+  }
+
+  .tb-btn:hover {
+    color: var(--ink);
+    background: var(--surface-hover);
+  }
+
+  .tb-btn.active {
+    color: var(--bg);
+    background: var(--ink);
+  }
+
+  .tb-sep {
+    width: 1px;
+    height: 16px;
+    background: var(--rule);
+    margin: 0 0.25rem;
+  }
+
+  /* Popovers */
+  .inline-popover {
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    border-top: none;
+    border-radius: 0 0 4px 4px;
+    padding: 0.75rem 0.85rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+  }
+
+  .inline-popover[hidden] {
+    display: none;
+  }
+
+  .popover-row {
+    display: grid;
+    grid-template-columns: 1.2fr 1fr;
+    gap: 0.5rem;
+  }
+
+  .upload-label {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    white-space: nowrap;
+  }
+
+  .icon-picker-row {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    flex-wrap: wrap;
+  }
+
+  .picker-label {
+    font-size: 0.7rem;
+    color: var(--ink-muted);
+  }
+
+  .icon-picker {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+  }
+
+  .icon-choice {
+    width: 26px;
+    height: 26px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--rule);
+    background: var(--bg);
+    color: var(--ink-secondary);
+    border-radius: 3px;
+    cursor: pointer;
+    transition: border-color 0.12s var(--ease), color 0.12s var(--ease), background-color 0.12s var(--ease);
+  }
+
+  .icon-choice:hover {
+    border-color: var(--ink);
+    color: var(--ink);
+  }
+
+  .icon-choice.selected {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: var(--bg);
+  }
+
+  .popover-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+    font-size: 0.72rem;
+  }
+
+  .checkbox-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    color: var(--ink-muted);
+    cursor: pointer;
+  }
+
+  .checkbox-label input {
+    accent-color: var(--ink);
+  }
+
+  .popover-actions {
+    display: inline-flex;
+    gap: 0.4rem;
+  }
+
+  /* WYSIWYG Canvas */
+  .editor-surface {
+    min-height: 360px;
+    padding: 0.25rem 0 3rem;
+    outline: none;
+  }
+
+  .editor-surface:empty::before {
+    content: attr(data-placeholder);
+    color: #b8b8b8;
+    pointer-events: none;
+  }
+
+  /* Live Preview */
+  .preview-surface {
+    padding: 0.5rem 0 2.5rem;
+  }
+
+  .preview-surface[hidden] {
+    display: none;
+  }
+
+  .preview-meta {
+    font-size: 0.74rem;
+    color: var(--ink-muted);
+    margin-bottom: 0.65rem;
+  }
+
+  .preview-title {
+    font-family: var(--font-serif);
+    font-size: 1.9rem;
+    font-weight: 500;
+    letter-spacing: -0.025em;
+    line-height: 1.22;
+  }
+
+  .preview-summary {
+    margin-top: 0.55rem;
+    font-style: italic;
+    color: var(--ink-secondary);
+  }
+
+  .preview-rule {
+    border: 0;
+    border-top: 1px solid var(--rule);
+    margin: 1.4rem 0 1.6rem;
+  }
+
+  /* Writer Footer */
+  .writer-footer {
+    margin-top: 2rem;
+    padding-top: 0.9rem;
+    border-top: 1px solid var(--rule);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+    font-size: 0.72rem;
+    color: var(--ink-muted);
+  }
+
+  @media (max-width: 600px) {
+    .popover-row,
+    .settings-row {
+      grid-template-columns: 1fr;
+    }
+
+    .shortcuts-hint {
+      display: none;
+    }
+  }
+</style>
