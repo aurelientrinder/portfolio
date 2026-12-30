@@ -4,7 +4,10 @@ import {
   CURATED_FILL_COLORS,
   CURATED_ICON_COLORS,
   DEFAULT_ICON_COLOR,
+  DEFAULT_ICON_FILL,
   ENTRY_PICKER_ICON_META,
+  getDarkIconColor,
+  getDarkIconFill,
   INLINE_ICON_PATHS
 } from '../lib/icons';
 
@@ -30,15 +33,39 @@ const linkPickerIcons = [
   'spark'
 ] as const;
 
+const linkMenuQuickSet = new Set<string>([...linkPickerIcons, 'linkedin']);
+const linkMenuAllIcons = [
+  ...ENTRY_PICKER_ICON_META,
+  { name: 'link' as const, label: 'Link', category: 'general' as const },
+  { name: 'arrow' as const, label: 'Arrow', category: 'general' as const },
+  { name: 'mail' as const, label: 'Email', category: 'general' as const },
+  { name: 'linkedin' as const, label: 'LinkedIn', category: 'general' as const }
+];
+
 const iconPathsJson = JSON.stringify(INLINE_ICON_PATHS);
 const defaultIconColorsJson = JSON.stringify(DEFAULT_ICON_COLOR);
-const editorIconCss = Object.entries(INLINE_ICON_PATHS)
+const buildEditorIconDataUrl = (inner: string, stroke: string, fill: string, holeBg: string) => {
+  const styledInner = inner
+    .replace(/fill="var\(--icon-fill,\s*none\)"/g, `fill="${fill}"`)
+    .replace(/fill="var\(--bg,\s*#ffffff\)"/g, `fill="${holeBg}"`);
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="${stroke}" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">${styledInner}</svg>`;
+  return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+};
+const editorIconLightRules = Object.entries(INLINE_ICON_PATHS)
   .map(([name, inner]) => {
-    const maskInner = inner.replace(/fill="var\([^"]*\)"/g, 'fill="none"');
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">${maskInner}</svg>`;
-    return `.editor-surface a.ilink[data-icon="${name}"]:not(:has(> svg.ilink-icon))::before{--ilink-mask:url("data:image/svg+xml,${encodeURIComponent(svg)}");}`;
+    const stroke = DEFAULT_ICON_COLOR[name as keyof typeof DEFAULT_ICON_COLOR] || '#111111';
+    const fill = DEFAULT_ICON_FILL[name as keyof typeof DEFAULT_ICON_FILL] || 'none';
+    return `.editor-surface a.ilink[data-icon="${name}"]{--ilink-img-light:${buildEditorIconDataUrl(inner, stroke, fill, '#ffffff')};}`;
   })
   .join('\n');
+const editorIconDarkRules = Object.entries(INLINE_ICON_PATHS)
+  .map(([name, inner]) => {
+    const stroke = getDarkIconColor(DEFAULT_ICON_COLOR[name as keyof typeof DEFAULT_ICON_COLOR] || '#111111');
+    const fill = getDarkIconFill(DEFAULT_ICON_FILL[name as keyof typeof DEFAULT_ICON_FILL] || 'none');
+    return `.editor-surface a.ilink[data-icon="${name}"]{--ilink-img-dark:${buildEditorIconDataUrl(inner, stroke, fill, '#111111')};}`;
+  })
+  .join('\n');
+const editorIconCss = `${editorIconLightRules}\n@media (prefers-color-scheme: dark) {\n${editorIconDarkRules}\n}`;
 const today = new Date().toISOString().slice(0, 10);
 ---
 
@@ -282,7 +309,7 @@ const today = new Date().toISOString().slice(0, 10);
                         title={m.label}
                         aria-label={`${m.label} icon`}
                       >
-                        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" set:html={INLINE_ICON_PATHS[m.name]} />
+                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" set:html={INLINE_ICON_PATHS[m.name]} />
                       </button>
                     ))}
                   </div>
@@ -314,7 +341,7 @@ const today = new Date().toISOString().slice(0, 10);
                 <div class="curated-colors" id="entryFillPicker" role="radiogroup" aria-label="Icon fill color">
                   <button
                     type="button"
-                    class="fill-none-choice selected"
+                    class="fill-none-choice"
                     data-entry-fill="none"
                     title="No fill"
                     aria-label="No fill"
@@ -327,7 +354,7 @@ const today = new Date().toISOString().slice(0, 10);
                   {fillTintColors.map((c) => (
                     <button
                       type="button"
-                      class="color-dot-choice tint-swatch"
+                      class={`color-dot-choice tint-swatch ${c.hex === '#dcfce7' ? 'selected' : ''}`}
                       data-entry-fill={c.hex}
                       title={`${c.label} tint`}
                       aria-label={`${c.label} tint fill`}
@@ -408,7 +435,7 @@ const today = new Date().toISOString().slice(0, 10);
 
           <!-- Quiet Live Photo Count Indicator (Articles & Projects) -->
           <span id="draftPhotoIndicator" class="photo-indicator" data-icon="photo" title="Photos in this draft">
-            <svg class="act-icon" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" set:html={INLINE_ICON_PATHS.photo} />
+            <svg class="act-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" set:html={INLINE_ICON_PATHS.photo} />
             <span id="draftPhotoCount">0 photos</span>
           </span>
         </div>
@@ -434,7 +461,7 @@ const today = new Date().toISOString().slice(0, 10);
           <span class="tb-dot" aria-hidden="true">·</span>
 
           <button type="button" class="tb-item tb-with-icon" id="openLinkPopover" data-icon="link" title="Insert inline link or image URL (Ctrl+K)">
-            <svg class="act-icon" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" set:html={INLINE_ICON_PATHS.link} />
+            <svg class="act-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" set:html={INLINE_ICON_PATHS.link} />
             <span>link</span>
           </button>
         </div>
@@ -500,6 +527,173 @@ const today = new Date().toISOString().slice(0, 10);
         ></div>
         <span id="editorSmoothCaret" class="smooth-caret" aria-hidden="true"></span>
         <div id="spellPopover" class="spell-popover" role="dialog" aria-label="Spelling options" hidden></div>
+
+        <!-- Right-Click Inline Link Customization Menu -->
+        <div id="linkContextMenu" class="link-context-menu" role="dialog" aria-label="Customize link" hidden>
+          <div class="link-menu-head mono">
+            <span class="link-menu-title">Link</span>
+            <div class="link-menu-quick-actions">
+              <button type="button" id="linkMenuOpenBtn" class="link-menu-action" title="Open link in new tab">
+                <span>Open ↗</span>
+              </button>
+              <span class="tb-dot" aria-hidden="true">·</span>
+              <button type="button" id="linkMenuCopyBtn" class="link-menu-action" title="Copy URL">
+                <span id="linkMenuCopyLabel">Copy URL</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="link-menu-fields">
+            <label class="link-menu-field">
+              <span class="link-menu-label mono">url</span>
+              <input
+                id="linkMenuUrlInput"
+                type="url"
+                class="line-input link-menu-input"
+                placeholder="https://example.com or /#projects"
+                autocomplete="off"
+                spellcheck="false"
+              />
+            </label>
+            <label class="link-menu-field">
+              <span class="link-menu-label mono">text</span>
+              <input
+                id="linkMenuTextInput"
+                type="text"
+                class="line-input link-menu-input"
+                placeholder="Link text"
+                autocomplete="off"
+              />
+            </label>
+          </div>
+
+          <div class="link-menu-section">
+            <div class="link-menu-row-head">
+              <span class="link-menu-label mono">icon</span>
+              <div class="icon-cat-tabs mono" id="linkMenuIconCats" role="radiogroup" aria-label="Link icon category">
+                <button type="button" class="kind-btn active" data-link-icon-filter="quick" aria-checked="true" role="radio">quick</button>
+                <span class="kind-slash" aria-hidden="true">/</span>
+                <button type="button" class="kind-btn" data-link-icon-filter="mechanical" aria-checked="false" role="radio">mech</button>
+                <span class="kind-slash" aria-hidden="true">/</span>
+                <button type="button" class="kind-btn" data-link-icon-filter="aerospace" aria-checked="false" role="radio">aero</button>
+                <span class="kind-slash" aria-hidden="true">/</span>
+                <button type="button" class="kind-btn" data-link-icon-filter="general" aria-checked="false" role="radio">general</button>
+              </div>
+            </div>
+
+            <div class="link-menu-icons" id="linkMenuIconPicker" role="radiogroup" aria-label="Link icon">
+              <button
+                type="button"
+                class="icon-choice"
+                data-link-menu-icon="none"
+                data-icon-choice="none"
+                title="No icon"
+                aria-label="No icon"
+              >
+                <span class="none-glyph">∅</span>
+              </button>
+              {linkMenuAllIcons.map((m) => (
+                <button
+                  type="button"
+                  class="icon-choice"
+                  data-link-menu-icon={m.name}
+                  data-icon-choice={m.name}
+                  data-link-menu-cat={m.category}
+                  data-link-menu-quick={linkMenuQuickSet.has(m.name) ? 'true' : 'false'}
+                  title={m.label}
+                  aria-label={`${m.label} icon`}
+                  hidden={!linkMenuQuickSet.has(m.name)}
+                >
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" set:html={INLINE_ICON_PATHS[m.name]} />
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div id="linkMenuColorSection" class="link-menu-colors">
+            <div class="link-menu-color-row">
+              <span class="link-menu-label mono">stroke</span>
+              <div class="curated-colors link-menu-swatches" id="linkMenuColorPicker" role="radiogroup" aria-label="Link icon stroke color">
+                {CURATED_ICON_COLORS.map((c) => (
+                  <button
+                    type="button"
+                    class="color-dot-choice"
+                    data-link-menu-color={c.hex}
+                    title={c.label}
+                    aria-label={`${c.label} stroke`}
+                    style={`--swatch: ${c.hex};`}
+                  ></button>
+                ))}
+                <label class="custom-color-choice" id="linkMenuCustomStrokeLabel" title="Custom stroke color">
+                  <input id="linkMenuCustomStroke" type="color" value="#1d4ed8" aria-label="Custom stroke color" />
+                  <span class="custom-color-glyph" aria-hidden="true">+</span>
+                </label>
+                <button type="button" id="linkMenuResetColorBtn" class="link-menu-reset mono" title="Reset to icon default color" hidden>
+                  auto
+                </button>
+              </div>
+            </div>
+
+            <div class="link-menu-color-row">
+              <span class="link-menu-label mono">fill</span>
+              <div class="curated-colors link-menu-swatches" id="linkMenuFillPicker" role="radiogroup" aria-label="Link icon fill color">
+                <button
+                  type="button"
+                  class="fill-none-choice selected"
+                  data-link-menu-fill="none"
+                  title="No fill"
+                  aria-label="No fill"
+                >
+                  <svg viewBox="0 0 14 14" width="14" height="14" fill="none" aria-hidden="true">
+                    <circle cx="7" cy="7" r="5.6" stroke="currentColor" stroke-width="1.15" />
+                    <path d="M3.2 10.8L10.8 3.2" stroke="currentColor" stroke-width="1.15" stroke-linecap="round" />
+                  </svg>
+                </button>
+                {fillTintColors.map((c) => (
+                  <button
+                    type="button"
+                    class="color-dot-choice tint-swatch"
+                    data-link-menu-fill={c.hex}
+                    title={`${c.label} tint`}
+                    aria-label={`${c.label} tint fill`}
+                    style={`--swatch: ${c.hex};`}
+                  ></button>
+                ))}
+                <span class="swatch-break" aria-hidden="true"></span>
+                {fillSolidColors.map((c) => (
+                  <button
+                    type="button"
+                    class="color-dot-choice"
+                    data-link-menu-fill={c.hex}
+                    title={`${c.label} fill`}
+                    aria-label={`${c.label} fill`}
+                    style={`--swatch: ${c.hex};`}
+                  ></button>
+                ))}
+                <label class="custom-color-choice" id="linkMenuCustomFillLabel" title="Custom fill color">
+                  <input id="linkMenuCustomFill" type="color" value="#dbeafe" aria-label="Custom fill color" />
+                  <span class="custom-color-glyph" aria-hidden="true">+</span>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <div class="link-menu-footer">
+            <div class="link-menu-footer-left">
+              <label class="ext-check">
+                <input id="linkMenuExtCheck" type="checkbox" />
+                <span>New tab ↗</span>
+              </label>
+              <span class="tb-dot" aria-hidden="true">·</span>
+              <button type="button" id="linkMenuUnlinkBtn" class="link-menu-action danger">
+                <span>Unlink</span>
+              </button>
+            </div>
+            <button type="button" id="linkMenuDoneBtn" class="text-action strong-action">
+              <span class="act-label">Done</span>
+            </button>
+          </div>
+        </div>
       </div>
 
       <!-- Live Preview (adapts between Article reader & Homepage Project entry) -->
@@ -541,7 +735,7 @@ const today = new Date().toISOString().slice(0, 10);
     type SpellSettingLang
   } from '../lib/spell-checker';
   import { formatPostDate } from '../lib/date';
-  import { getDarkIconColor, getDarkIconFill } from '../lib/icons';
+  import { getDarkIconColor, getDarkIconFill, getMatchingTintForColor } from '../lib/icons';
 
   type EntryKind = 'article' | 'project';
 
@@ -612,11 +806,60 @@ const today = new Date().toISOString().slice(0, 10);
   const LS_ACTIVE_KEY = 'portfolio_writer_active_v2';
   const LS_GH_KEY = 'portfolio_writer_github_v1';
 
+  const sanitizeHex = (raw: unknown): string => {
+    if (typeof raw !== 'string') return '';
+    const t = raw.trim().toLowerCase();
+    return /^#[0-9a-f]{6}$/.test(t) ? t : '';
+  };
+
   const sanitizeFillHex = (raw: unknown): string => {
     if (typeof raw !== 'string') return '';
     const t = raw.trim().toLowerCase();
-    if (!t || t === 'none' || t === 'transparent') return '';
+    if (!t) return '';
+    if (t === 'none' || t === 'transparent') return 'none';
     return /^#[0-9a-f]{6}$/.test(t) ? t : '';
+  };
+
+  const getLinkCustomStroke = (a: HTMLAnchorElement): string =>
+    sanitizeHex(a.style.getPropertyValue('--icon-light')) ||
+    sanitizeHex(a.style.getPropertyValue('--icon-color'));
+
+  const getLinkCustomFill = (a: HTMLAnchorElement): string =>
+    sanitizeFillHex(a.style.getPropertyValue('--fill-light')) ||
+    sanitizeFillHex(a.style.getPropertyValue('--icon-fill'));
+
+  const setLinkStrokeToken = (a: HTMLAnchorElement, hex: string | null) => {
+    a.style.removeProperty('--icon-color');
+    if (hex) {
+      a.setAttribute('data-adaptive-stroke', '');
+      a.style.setProperty('--icon-light', hex);
+      a.style.setProperty('--icon-dark', getDarkIconColor(hex));
+    } else {
+      a.removeAttribute('data-adaptive-stroke');
+      a.style.removeProperty('--icon-light');
+      a.style.removeProperty('--icon-dark');
+    }
+  };
+
+  const setLinkFillToken = (a: HTMLAnchorElement, fill: string | null) => {
+    a.style.removeProperty('--icon-fill');
+    if (fill) {
+      a.setAttribute('data-adaptive-fill', '');
+      a.style.setProperty('--fill-light', fill);
+      a.style.setProperty('--fill-dark', getDarkIconFill(fill));
+    } else {
+      a.removeAttribute('data-adaptive-fill');
+      a.style.removeProperty('--fill-light');
+      a.style.removeProperty('--fill-dark');
+    }
+  };
+
+  const buildEditorIconUrl = (inner: string, stroke: string, fill: string, holeBg: string) => {
+    const filledInner = inner
+      .replace(/fill="var\(--icon-fill,\s*none\)"/g, `fill="${fill}"`)
+      .replace(/fill="var\(--bg,\s*#ffffff\)"/g, `fill="${holeBg}"`);
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="${stroke}" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">${filledInner}</svg>`;
+    return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
   };
 
   const normalizeSingleLine = (raw: string) => raw.replace(/[\r\n]+/g, ' ').trim();
@@ -899,6 +1142,27 @@ const today = new Date().toISOString().slice(0, 10);
     const insertLinkLabel = document.getElementById('insertLinkLabel') as HTMLSpanElement;
     const iconPicker = document.getElementById('iconPicker') as HTMLElement;
 
+    // Right-click inline link customization menu
+    const linkContextMenu = document.getElementById('linkContextMenu') as HTMLElement;
+    const linkMenuOpenBtn = document.getElementById('linkMenuOpenBtn') as HTMLButtonElement;
+    const linkMenuCopyBtn = document.getElementById('linkMenuCopyBtn') as HTMLButtonElement;
+    const linkMenuCopyLabel = document.getElementById('linkMenuCopyLabel') as HTMLSpanElement;
+    const linkMenuUrlInput = document.getElementById('linkMenuUrlInput') as HTMLInputElement;
+    const linkMenuTextInput = document.getElementById('linkMenuTextInput') as HTMLInputElement;
+    const linkMenuIconCats = document.getElementById('linkMenuIconCats') as HTMLElement;
+    const linkMenuIconPicker = document.getElementById('linkMenuIconPicker') as HTMLElement;
+    const linkMenuColorSection = document.getElementById('linkMenuColorSection') as HTMLElement;
+    const linkMenuColorPicker = document.getElementById('linkMenuColorPicker') as HTMLElement;
+    const linkMenuCustomStrokeLabel = document.getElementById('linkMenuCustomStrokeLabel') as HTMLLabelElement;
+    const linkMenuCustomStroke = document.getElementById('linkMenuCustomStroke') as HTMLInputElement;
+    const linkMenuResetColorBtn = document.getElementById('linkMenuResetColorBtn') as HTMLButtonElement;
+    const linkMenuFillPicker = document.getElementById('linkMenuFillPicker') as HTMLElement;
+    const linkMenuCustomFillLabel = document.getElementById('linkMenuCustomFillLabel') as HTMLLabelElement;
+    const linkMenuCustomFill = document.getElementById('linkMenuCustomFill') as HTMLInputElement;
+    const linkMenuExtCheck = document.getElementById('linkMenuExtCheck') as HTMLInputElement;
+    const linkMenuUnlinkBtn = document.getElementById('linkMenuUnlinkBtn') as HTMLButtonElement;
+    const linkMenuDoneBtn = document.getElementById('linkMenuDoneBtn') as HTMLButtonElement;
+
     // PWA Install Prompt
     let deferredInstallPrompt: BeforeInstallPromptEvent | null = null;
     window.addEventListener('beforeinstallprompt', (e) => {
@@ -931,10 +1195,17 @@ const today = new Date().toISOString().slice(0, 10);
     let appearanceManuallyCustomized = false;
     let selectedEntryIcon = 'doc';
     let selectedEntryColor = DEFAULT_COLORS.doc || '#15803d';
-    let selectedEntryFill = '';
+    let selectedEntryFill = getMatchingTintForColor(selectedEntryColor);
     let isPreviewMode = false;
     let savedRange: Range | null = null;
     let selectedLinkIcon = 'globe';
+    let activeEditingLink: HTMLAnchorElement | null = null;
+    let activeLinkMenuFilter = 'quick';
+    let linkMenuInitialHref = '';
+    let linkMenuInitialText = '';
+    let linkMenuTextDirty = false;
+    let linkMenuCopyTimer: number | null = null;
+    let dismissLinkContextMenu: ((opts?: { restoreFocus?: boolean }) => void) | null = null;
     let editorCaret: SmoothCaretController | null = null;
     let titleCaret: SmoothCaretController | null = null;
     let summaryCaret: SmoothCaretController | null = null;
@@ -1005,9 +1276,9 @@ const today = new Date().toISOString().slice(0, 10);
     // Sync title icon & curated stroke/fill pickers UI
     const syncAppearanceUi = () => {
       const pathMarkup = ICON_PATHS[selectedEntryIcon] || ICON_PATHS.doc || '';
-      const fillCss = selectedEntryFill || 'none';
+      const fillCss = selectedEntryFill || getMatchingTintForColor(selectedEntryColor);
       const darkStroke = getDarkIconColor(selectedEntryColor);
-      const darkFill = getDarkIconFill(selectedEntryFill);
+      const darkFill = getDarkIconFill(fillCss);
       titleIconSvg.innerHTML = pathMarkup;
       titleIconBtn.setAttribute('data-adaptive-stroke', '');
       titleIconBtn.setAttribute('data-adaptive-fill', '');
@@ -1043,20 +1314,21 @@ const today = new Date().toISOString().slice(0, 10);
 
       let matchedFill = false;
       entryFillPicker.querySelectorAll<HTMLButtonElement>('[data-entry-fill]').forEach((btn) => {
-        const val = (btn.dataset.entryFill || '').toLowerCase();
-        const isMatch = (!selectedEntryFill && val === 'none') || (Boolean(selectedEntryFill) && val === selectedEntryFill.toLowerCase());
+        const val = (btn.dataset.entryFill || 'none').toLowerCase();
+        const isMatch = val === fillCss.toLowerCase();
         btn.classList.toggle('selected', isMatch);
         if (isMatch) matchedFill = true;
       });
-      if (selectedEntryFill) {
-        customFillColor.value = selectedEntryFill;
+      if (fillCss && fillCss !== 'none') {
+        customFillColor.value = fillCss;
       }
-      if (selectedEntryFill && !matchedFill) {
-        customFillLabel.style.setProperty('--swatch', selectedEntryFill);
+      const isCustomFillSwatch = Boolean(fillCss && fillCss !== 'none' && !matchedFill);
+      if (isCustomFillSwatch) {
+        customFillLabel.style.setProperty('--swatch', fillCss);
       } else {
         customFillLabel.style.removeProperty('--swatch');
       }
-      customFillLabel.classList.toggle('selected', Boolean(selectedEntryFill) && !matchedFill);
+      customFillLabel.classList.toggle('selected', isCustomFillSwatch);
     };
 
     const legacyImagesToFiguresHtml = (images: string[], fallbackAlt: string) =>
@@ -1177,6 +1449,9 @@ const today = new Date().toISOString().slice(0, 10);
           a.remove();
           return;
         }
+        a.removeAttribute('data-editing');
+        a.removeAttribute('data-has-fill');
+
         if (!a.querySelector('.ilink-label')) {
           const contentNodes = Array.from(a.childNodes).filter(
             (n) =>
@@ -1193,14 +1468,45 @@ const today = new Date().toISOString().slice(0, 10);
             contentNodes.forEach((n) => labelSpan.appendChild(n));
           }
         }
+
         const icon = a.dataset.icon;
-        if (icon && ICON_PATHS[icon] && !a.querySelector('svg.ilink-icon')) {
+        a.querySelectorAll('svg.ilink-icon').forEach((svg) => svg.remove());
+        const customColor = getLinkCustomStroke(a);
+        const customFill = getLinkCustomFill(a);
+        a.removeAttribute('data-adaptive-stroke');
+        a.removeAttribute('data-adaptive-fill');
+
+        if (icon && ICON_PATHS[icon]) {
           const svgWrap = document.createElement('span');
-          svgWrap.innerHTML = `<svg class="ilink-icon" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON_PATHS[icon]}</svg>`;
+          svgWrap.innerHTML = `<svg class="ilink-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON_PATHS[icon]}</svg>`;
           if (svgWrap.firstChild) a.prepend(svgWrap.firstChild);
+
+          const styleParts: string[] = [];
+          const defaultColor = (DEFAULT_COLORS[icon] || '#111111').toLowerCase();
+          const defaultFill = getMatchingTintForColor(defaultColor);
+          const hasCustomColor = Boolean(customColor && customColor !== defaultColor);
+          const effectiveColor = hasCustomColor ? customColor : defaultColor;
+          const effectiveFill = customFill || getMatchingTintForColor(effectiveColor);
+
+          if (hasCustomColor) {
+            a.setAttribute('data-adaptive-stroke', '');
+            styleParts.push(`--icon-light: ${customColor};`, `--icon-dark: ${getDarkIconColor(customColor)};`);
+          }
+          if (effectiveFill === 'none' || effectiveFill !== defaultFill) {
+            a.setAttribute('data-adaptive-fill', '');
+            styleParts.push(`--fill-light: ${effectiveFill};`, `--fill-dark: ${getDarkIconFill(effectiveFill)};`);
+          }
+          if (styleParts.length > 0) a.setAttribute('style', styleParts.join(' '));
+          else a.removeAttribute('style');
+        } else {
+          a.removeAttribute('data-icon');
+          a.removeAttribute('style');
         }
+
         if (a.dataset.ext === 'true') {
           a.removeAttribute('data-ext');
+          a.target = '_blank';
+          a.rel = 'noopener noreferrer';
           if (!a.querySelector('.ilink-ext')) {
             const ext = document.createElement('span');
             ext.className = 'ilink-ext';
@@ -1208,6 +1514,8 @@ const today = new Date().toISOString().slice(0, 10);
             ext.textContent = '↗';
             a.appendChild(ext);
           }
+        } else {
+          a.querySelectorAll('.ilink-ext').forEach((ext) => ext.remove());
         }
       });
 
@@ -1291,25 +1599,34 @@ const today = new Date().toISOString().slice(0, 10);
       }
     };
 
-    const matchesPublishedPost = (post: PostRecord, cleanHtml: string) =>
-      normalizeSingleLine(postTitle.value) === post.title.trim() &&
-      normalizeSingleLine(postSummary.value) === (post.summary || '').trim() &&
-      (postDate.value || todayIso()) === (post.date || todayIso()) &&
-      (postSlug.value.trim() || post.slug) === post.slug &&
-      postStatus.value === (post.status || 'published') &&
-      selectedEntryIcon === (post.icon || 'doc') &&
-      selectedEntryColor.toLowerCase() === (post.iconColor || DEFAULT_COLORS[post.icon || 'doc'] || '#15803d').toLowerCase() &&
-      selectedEntryFill.toLowerCase() === sanitizeFillHex(post.iconFill) &&
-      cleanHtml === (post.content || '').trim();
+    const matchesPublishedPost = (post: PostRecord, cleanHtml: string) => {
+      const postColor = (post.iconColor || DEFAULT_COLORS[post.icon || 'doc'] || '#15803d').toLowerCase();
+      const postFill = (sanitizeFillHex(post.iconFill) || getMatchingTintForColor(postColor)).toLowerCase();
+      const activeFill = (selectedEntryFill || getMatchingTintForColor(selectedEntryColor)).toLowerCase();
+      return (
+        normalizeSingleLine(postTitle.value) === post.title.trim() &&
+        normalizeSingleLine(postSummary.value) === (post.summary || '').trim() &&
+        (postDate.value || todayIso()) === (post.date || todayIso()) &&
+        (postSlug.value.trim() || post.slug) === post.slug &&
+        postStatus.value === (post.status || 'published') &&
+        selectedEntryIcon === (post.icon || 'doc') &&
+        selectedEntryColor.toLowerCase() === postColor &&
+        activeFill === postFill &&
+        cleanHtml === (post.content || '').trim()
+      );
+    };
 
     const matchesPublishedProject = (proj: ProjectRecord, cleanHtml: string) => {
       const existingBody = legacyProjectBodyHtml(proj);
+      const projColor = (proj.iconColor || DEFAULT_COLORS[proj.icon || 'cog'] || '#b45309').toLowerCase();
+      const projFill = (sanitizeFillHex(proj.iconFill) || getMatchingTintForColor(projColor)).toLowerCase();
+      const activeFill = (selectedEntryFill || getMatchingTintForColor(selectedEntryColor)).toLowerCase();
       return (
         normalizeSingleLine(postTitle.value) === proj.title.trim() &&
         normalizeSingleLine(postSummary.value) === (proj.description || '').trim() &&
         selectedEntryIcon === (proj.icon || 'cog') &&
-        selectedEntryColor.toLowerCase() === (proj.iconColor || DEFAULT_COLORS[proj.icon || 'cog'] || '#b45309').toLowerCase() &&
-        selectedEntryFill.toLowerCase() === sanitizeFillHex(proj.iconFill) &&
+        selectedEntryColor.toLowerCase() === projColor &&
+        activeFill === projFill &&
         (projectProgressSelect.value === 'in-progress') === Boolean(proj.inProgress) &&
         cleanHtml === existingBody
       );
@@ -1422,7 +1739,7 @@ const today = new Date().toISOString().slice(0, 10);
           tools.setAttribute('contenteditable', 'false');
           tools.innerHTML =
             '<button type="button" class="fig-tool-btn fig-round-btn" data-fig-act="round" aria-pressed="false" title="Toggle slight rounded corners">' +
-            '<svg class="fig-tool-icon" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="5"/></svg>' +
+            '<svg class="fig-tool-icon" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="5" fill="var(--icon-fill, none)"/></svg>' +
             '<span>round</span>' +
             '</button>' +
             '<span class="fig-dot" aria-hidden="true">·</span>' +
@@ -1630,12 +1947,35 @@ const today = new Date().toISOString().slice(0, 10);
       return null;
     };
 
+    const syncInlineLinkEditorVisual = (a: HTMLAnchorElement) => {
+      const icon = a.dataset.icon || '';
+      const customColor = getLinkCustomStroke(a);
+      const customFill = getLinkCustomFill(a);
+      a.style.removeProperty('--ilink-img');
+
+      if (icon && ICON_PATHS[icon] && (customColor || customFill)) {
+        const defaultColor = (DEFAULT_COLORS[icon] || '#111111').toLowerCase();
+        const strokeColor = customColor || defaultColor;
+        const fillColor = customFill === 'none' ? 'none' : customFill || getMatchingTintForColor(strokeColor);
+        const defaultFill = getMatchingTintForColor(defaultColor);
+        if (strokeColor === defaultColor && fillColor === defaultFill) {
+          a.style.removeProperty('--ilink-img-light');
+          a.style.removeProperty('--ilink-img-dark');
+          return;
+        }
+        const darkStroke = getDarkIconColor(strokeColor);
+        const darkFill = getDarkIconFill(fillColor);
+        a.style.setProperty('--ilink-img-light', buildEditorIconUrl(ICON_PATHS[icon], strokeColor, fillColor, '#ffffff'));
+        a.style.setProperty('--ilink-img-dark', buildEditorIconUrl(ICON_PATHS[icon], darkStroke, darkFill, '#111111'));
+      } else {
+        a.style.removeProperty('--ilink-img-light');
+        a.style.removeProperty('--ilink-img-dark');
+      }
+    };
+
     const hydrateInlineLinks = () => {
       editorSurface.querySelectorAll<HTMLAnchorElement>('a.ilink').forEach((a) => {
-        const icon = a.dataset.icon;
-        if (icon && ICON_PATHS[icon]) {
-          a.querySelectorAll('svg.ilink-icon').forEach((svg) => svg.remove());
-        }
+        a.querySelectorAll('svg.ilink-icon').forEach((svg) => svg.remove());
         const extNodes = a.querySelectorAll('.ilink-ext');
         if (extNodes.length > 0) {
           a.dataset.ext = 'true';
@@ -1651,6 +1991,8 @@ const today = new Date().toISOString().slice(0, 10);
           }
         }
         a.removeAttribute('contenteditable');
+        delete a.dataset.editing;
+        syncInlineLinkEditorVisual(a);
         ensureAnchorBeforeLink(a);
         ensureAnchorAfterLink(a);
       });
@@ -1783,6 +2125,7 @@ const today = new Date().toISOString().slice(0, 10);
     };
 
     const lockInlineIconEditability = () => {
+      dismissLinkContextMenu?.({ restoreFocus: false });
       hydrateInlineLinks();
       hydrateInlineFigures();
     };
@@ -1799,7 +2142,7 @@ const today = new Date().toISOString().slice(0, 10);
 
       selectedEntryIcon = draft.icon && ICON_PATHS[draft.icon] ? draft.icon : activeKind === 'project' ? 'cog' : 'doc';
       selectedEntryColor = draft.iconColor || DEFAULT_COLORS[selectedEntryIcon] || '#111111';
-      selectedEntryFill = sanitizeFillHex(draft.iconFill);
+      selectedEntryFill = sanitizeFillHex(draft.iconFill) || getMatchingTintForColor(selectedEntryColor);
 
       postTitle.value = (draft.title || '').replace(/[\r\n]+/g, ' ');
       postSummary.value = (draft.summary || '').replace(/[\r\n]+/g, ' ');
@@ -1865,7 +2208,7 @@ const today = new Date().toISOString().slice(0, 10);
 
       selectedEntryIcon = post.icon && ICON_PATHS[post.icon] ? post.icon : 'doc';
       selectedEntryColor = post.iconColor || DEFAULT_COLORS[selectedEntryIcon] || '#15803d';
-      selectedEntryFill = sanitizeFillHex(post.iconFill);
+      selectedEntryFill = sanitizeFillHex(post.iconFill) || getMatchingTintForColor(selectedEntryColor);
 
       postTitle.value = post.title;
       postSummary.value = post.summary || '';
@@ -1911,7 +2254,7 @@ const today = new Date().toISOString().slice(0, 10);
 
       selectedEntryIcon = proj.icon && ICON_PATHS[proj.icon] ? proj.icon : 'cog';
       selectedEntryColor = proj.iconColor || DEFAULT_COLORS[selectedEntryIcon] || '#b45309';
-      selectedEntryFill = sanitizeFillHex(proj.iconFill);
+      selectedEntryFill = sanitizeFillHex(proj.iconFill) || getMatchingTintForColor(selectedEntryColor);
 
       postTitle.value = proj.title;
       postSummary.value = proj.description || '';
@@ -1942,6 +2285,7 @@ const today = new Date().toISOString().slice(0, 10);
     };
 
     const resetToNewEntry = (opts: { preserveCurrent?: boolean; kind?: EntryKind } = {}) => {
+      dismissLinkContextMenu?.({ restoreFocus: false });
       if (opts.preserveCurrent !== false) {
         persistDraftLocally({ silent: true });
       }
@@ -1954,7 +2298,7 @@ const today = new Date().toISOString().slice(0, 10);
 
       selectedEntryIcon = activeKind === 'project' ? 'cog' : 'doc';
       selectedEntryColor = DEFAULT_COLORS[selectedEntryIcon] || '#111111';
-      selectedEntryFill = '';
+      selectedEntryFill = getMatchingTintForColor(selectedEntryColor);
 
       postTitle.value = '';
       postSummary.value = '';
@@ -2010,9 +2354,9 @@ const today = new Date().toISOString().slice(0, 10);
                   const displayTitle = d.title.trim() || (d.kind === 'project' ? 'Untitled project' : 'Untitled draft');
                   const isActive = d.id === activeDraftId;
                   const svgInner = ICON_PATHS[d.icon] || ICON_PATHS.pen || '';
-                  const fill = sanitizeFillHex(d.iconFill) || 'none';
+                  const fill = sanitizeFillHex(d.iconFill) || getMatchingTintForColor(d.iconColor);
                   const darkColor = getDarkIconColor(d.iconColor);
-                  const darkFill = getDarkIconFill(d.iconFill);
+                  const darkFill = getDarkIconFill(fill);
                   return `
                     <li class="entry-row ${isActive ? 'active' : ''}">
                       <span class="entry-date mono">${escapeHtml(d.kind === 'project' ? 'project' : d.date || todayIso())}</span>
@@ -2048,9 +2392,9 @@ const today = new Date().toISOString().slice(0, 10);
                   const isActive = (editingKind || activeKind) === 'project' && p.slug === editingSlug;
                   const svgInner = ICON_PATHS[p.icon] || ICON_PATHS.cog || '';
                   const color = p.iconColor || DEFAULT_COLORS[p.icon] || '#b45309';
-                  const fill = sanitizeFillHex(p.iconFill) || 'none';
+                  const fill = sanitizeFillHex(p.iconFill) || getMatchingTintForColor(color);
                   const darkColor = getDarkIconColor(color);
-                  const darkFill = getDarkIconFill(p.iconFill);
+                  const darkFill = getDarkIconFill(fill);
                   return `
                     <li class="entry-row ${isActive ? 'active' : ''}">
                       <span class="entry-date mono">project</span>
@@ -2089,9 +2433,9 @@ const today = new Date().toISOString().slice(0, 10);
                   const isActive = (editingKind || activeKind) === 'article' && p.slug === editingSlug;
                   const iconKey = p.icon && ICON_PATHS[p.icon] ? p.icon : 'doc';
                   const color = p.iconColor || DEFAULT_COLORS[iconKey] || '#15803d';
-                  const fill = sanitizeFillHex(p.iconFill) || 'none';
+                  const fill = sanitizeFillHex(p.iconFill) || getMatchingTintForColor(color);
                   const darkColor = getDarkIconColor(color);
-                  const darkFill = getDarkIconFill(p.iconFill);
+                  const darkFill = getDarkIconFill(fill);
                   return `
                     <li class="entry-row ${isActive ? 'active' : ''}">
                       <span class="entry-date mono">${escapeHtml(p.date)}</span>
@@ -2930,9 +3274,12 @@ const today = new Date().toISOString().slice(0, 10);
     entryIconPicker.querySelectorAll<HTMLButtonElement>('[data-entry-icon]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const nextIcon = btn.dataset.entryIcon || 'doc';
+        const prevColor = selectedEntryColor;
+        const fillWasAuto = !selectedEntryFill || selectedEntryFill.toLowerCase() === getMatchingTintForColor(prevColor).toLowerCase();
         selectedEntryIcon = nextIcon;
         if (!appearanceManuallyCustomized && DEFAULT_COLORS[nextIcon]) {
           selectedEntryColor = DEFAULT_COLORS[nextIcon];
+          if (fillWasAuto) selectedEntryFill = getMatchingTintForColor(selectedEntryColor);
         }
         appearanceManuallyCustomized = true;
         syncAppearanceUi();
@@ -2943,8 +3290,11 @@ const today = new Date().toISOString().slice(0, 10);
 
     entryColorPicker.querySelectorAll<HTMLButtonElement>('[data-entry-color]').forEach((btn) => {
       btn.addEventListener('click', () => {
+        const prevColor = selectedEntryColor;
+        const fillWasAuto = !selectedEntryFill || selectedEntryFill.toLowerCase() === getMatchingTintForColor(prevColor).toLowerCase();
         const nextColor = btn.dataset.entryColor || '#111111';
         selectedEntryColor = nextColor;
+        if (fillWasAuto) selectedEntryFill = getMatchingTintForColor(nextColor);
         appearanceManuallyCustomized = true;
         syncAppearanceUi();
         persistDraftLocally();
@@ -2953,9 +3303,12 @@ const today = new Date().toISOString().slice(0, 10);
     });
 
     const onCustomStrokeChange = () => {
-      const hex = sanitizeFillHex(customStrokeColor.value);
+      const hex = sanitizeHex(customStrokeColor.value);
       if (!hex) return;
+      const prevColor = selectedEntryColor;
+      const fillWasAuto = !selectedEntryFill || selectedEntryFill.toLowerCase() === getMatchingTintForColor(prevColor).toLowerCase();
       selectedEntryColor = hex;
+      if (fillWasAuto) selectedEntryFill = getMatchingTintForColor(hex);
       appearanceManuallyCustomized = true;
       syncAppearanceUi();
       persistDraftLocally();
@@ -2967,7 +3320,7 @@ const today = new Date().toISOString().slice(0, 10);
     entryFillPicker.querySelectorAll<HTMLButtonElement>('[data-entry-fill]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const raw = btn.dataset.entryFill || 'none';
-        selectedEntryFill = sanitizeFillHex(raw);
+        selectedEntryFill = sanitizeFillHex(raw) || 'none';
         appearanceManuallyCustomized = true;
         syncAppearanceUi();
         persistDraftLocally();
@@ -2976,7 +3329,7 @@ const today = new Date().toISOString().slice(0, 10);
     });
 
     const onCustomFillChange = () => {
-      const hex = sanitizeFillHex(customFillColor.value);
+      const hex = sanitizeHex(customFillColor.value);
       if (!hex) return;
       selectedEntryFill = hex;
       appearanceManuallyCustomized = true;
@@ -3000,6 +3353,7 @@ const today = new Date().toISOString().slice(0, 10);
       if (!appearanceManuallyCustomized) {
         selectedEntryIcon = nextKind === 'project' ? 'cog' : 'doc';
         selectedEntryColor = DEFAULT_COLORS[selectedEntryIcon] || '#111111';
+        selectedEntryFill = getMatchingTintForColor(selectedEntryColor);
         syncAppearanceUi();
       }
       syncKindUi();
@@ -3319,6 +3673,573 @@ const today = new Date().toISOString().slice(0, 10);
           editorSurface.focus();
         }
       });
+    });
+
+    // Right-Click Inline Link Customization Menu
+    const getLinkLabelElement = (a: HTMLAnchorElement): HTMLSpanElement => {
+      let labelSpan = a.querySelector<HTMLSpanElement>('.ilink-label');
+      if (!labelSpan) {
+        const innerNodes = Array.from(a.childNodes).filter(
+          (n) =>
+            !(
+              n.nodeType === Node.ELEMENT_NODE &&
+              ((n as HTMLElement).classList.contains('ilink-icon') ||
+                (n as HTMLElement).classList.contains('ilink-ext'))
+            )
+        );
+        labelSpan = document.createElement('span');
+        labelSpan.className = 'ilink-label';
+        a.appendChild(labelSpan);
+        innerNodes.forEach((n) => labelSpan!.appendChild(n));
+      }
+      return labelSpan;
+    };
+
+    const getLinkCleanText = (a: HTMLAnchorElement) =>
+      (getLinkLabelElement(a).textContent || '').replace(/\u200B/g, '');
+
+    const setLinkMenuIconFilter = (filter: string) => {
+      activeLinkMenuFilter = filter;
+      linkMenuIconCats.querySelectorAll<HTMLButtonElement>('[data-link-icon-filter]').forEach((tab) => {
+        const active = tab.dataset.linkIconFilter === filter;
+        tab.classList.toggle('active', active);
+        tab.setAttribute('aria-checked', String(active));
+      });
+      linkMenuIconPicker.querySelectorAll<HTMLButtonElement>('[data-link-menu-icon]').forEach((btn) => {
+        const iconName = btn.dataset.linkMenuIcon || '';
+        if (iconName === 'none') {
+          btn.hidden = false;
+          return;
+        }
+        if (filter === 'quick') {
+          btn.hidden = btn.dataset.linkMenuQuick !== 'true';
+        } else {
+          btn.hidden = btn.dataset.linkMenuCat !== filter;
+        }
+      });
+    };
+
+    const positionLinkContextMenu = (linkEl: HTMLAnchorElement) => {
+      if (linkContextMenu.hidden || !linkEl.isConnected) return;
+      const stageRect = editorStage.getBoundingClientRect();
+      const linkRect = linkEl.getBoundingClientRect();
+      const menuW = linkContextMenu.offsetWidth || 348;
+      const menuH = linkContextMenu.offsetHeight || 280;
+      const stageW = editorStage.clientWidth || stageRect.width || 680;
+
+      // Clamp horizontally inside both the editor stage and the viewport
+      const desiredLeft = linkRect.left - stageRect.left;
+      const minViewportLeft = 12 - stageRect.left;
+      const maxViewportLeft = window.innerWidth - 12 - menuW - stageRect.left;
+      const maxStageLeft = Math.max(0, stageW - menuW);
+      const clampedLeft = Math.max(
+        Math.max(0, minViewportLeft),
+        Math.min(desiredLeft, Math.min(maxStageLeft, maxViewportLeft))
+      );
+
+      // Prefer below the link; flip above if overflowing the viewport bottom and room exists above
+      const spaceBelow = window.innerHeight - linkRect.bottom;
+      const spaceAbove = linkRect.top;
+      let top = linkRect.bottom - stageRect.top + 8;
+      if (spaceBelow < menuH + 16 && spaceAbove > spaceBelow && linkRect.top - menuH - 8 >= 8) {
+        top = linkRect.top - stageRect.top - menuH - 8;
+      }
+
+      linkContextMenu.style.left = `${Math.round(clampedLeft)}px`;
+      linkContextMenu.style.top = `${Math.round(top)}px`;
+    };
+
+    const syncLinkContextMenuUi = () => {
+      const linkEl = activeEditingLink;
+      if (!linkEl) return;
+
+      const rawHref = linkEl.getAttribute('href') || '';
+      const hasUrl = Boolean(rawHref.trim());
+      linkMenuOpenBtn.disabled = !hasUrl;
+      linkMenuCopyBtn.disabled = !hasUrl;
+
+      const rawIcon = linkEl.dataset.icon;
+      const currentIcon = rawIcon && ICON_PATHS[rawIcon] ? rawIcon : 'none';
+      const hasIcon = currentIcon !== 'none';
+
+      linkMenuIconPicker.querySelectorAll<HTMLButtonElement>('[data-link-menu-icon]').forEach((btn) => {
+        const selected = btn.dataset.linkMenuIcon === currentIcon;
+        btn.classList.toggle('selected', selected);
+        btn.setAttribute('aria-checked', String(selected));
+      });
+
+      linkMenuColorSection.hidden = !hasIcon;
+
+      if (hasIcon) {
+        const customColor = getLinkCustomStroke(linkEl);
+        const defaultColor = (DEFAULT_COLORS[currentIcon] || '#111111').toLowerCase();
+        const effectiveColor = customColor || defaultColor;
+        const isCustomColorActive = Boolean(customColor && customColor !== defaultColor);
+
+        let matchedPresetColor = false;
+        linkMenuColorPicker.querySelectorAll<HTMLButtonElement>('[data-link-menu-color]').forEach((btn) => {
+          const match = (btn.dataset.linkMenuColor || '').toLowerCase() === effectiveColor;
+          btn.classList.toggle('selected', match);
+          btn.setAttribute('aria-checked', String(match));
+          if (match) matchedPresetColor = true;
+        });
+        linkMenuCustomStroke.value = effectiveColor;
+        linkMenuCustomStrokeLabel.classList.toggle('selected', !matchedPresetColor);
+        linkMenuCustomStrokeLabel.style.setProperty('--swatch', !matchedPresetColor ? effectiveColor : 'transparent');
+        linkMenuResetColorBtn.hidden = !isCustomColorActive;
+
+        const rawFill = getLinkCustomFill(linkEl);
+        const effectiveFill = rawFill || getMatchingTintForColor(effectiveColor);
+        let matchedPresetFill = false;
+        linkMenuFillPicker.querySelectorAll<HTMLButtonElement>('[data-link-menu-fill]').forEach((btn) => {
+          const val = (btn.dataset.linkMenuFill || 'none').toLowerCase();
+          const match = val === effectiveFill.toLowerCase();
+          btn.classList.toggle('selected', match);
+          btn.setAttribute('aria-checked', String(match));
+          if (match) matchedPresetFill = true;
+        });
+        if (effectiveFill && effectiveFill !== 'none') {
+          linkMenuCustomFill.value = effectiveFill;
+        }
+        const isCustomFillSwatch = Boolean(effectiveFill && effectiveFill !== 'none' && !matchedPresetFill);
+        linkMenuCustomFillLabel.classList.toggle('selected', isCustomFillSwatch);
+        linkMenuCustomFillLabel.style.setProperty('--swatch', isCustomFillSwatch ? effectiveFill : 'transparent');
+      }
+
+      const isExt = linkEl.dataset.ext === 'true' || linkEl.getAttribute('target') === '_blank';
+      linkMenuExtCheck.checked = isExt;
+    };
+
+    const commitLinkMenuMutation = (opts: { reposition?: boolean } = {}) => {
+      if (!activeEditingLink) return;
+      syncInlineLinkEditorVisual(activeEditingLink);
+      updateWordCount();
+      persistDraftLocally();
+      spellChecker?.reposition();
+      if (isPreviewMode) syncPreview();
+      if (opts.reposition) {
+        requestAnimationFrame(() => {
+          if (activeEditingLink && !linkContextMenu.hidden) {
+            positionLinkContextMenu(activeEditingLink);
+          }
+        });
+      }
+    };
+
+    const closeLinkContextMenu = (opts: { restoreFocus?: boolean } = {}) => {
+      const { restoreFocus = false } = opts;
+      const targetLink = activeEditingLink;
+      if (linkMenuCopyTimer !== null) {
+        window.clearTimeout(linkMenuCopyTimer);
+        linkMenuCopyTimer = null;
+      }
+      linkMenuCopyLabel.textContent = 'Copy URL';
+
+      if (targetLink && targetLink.isConnected) {
+        // Guard against leaving a blank URL or blank label text when dismissing
+        const typedUrl = linkMenuUrlInput.value.trim();
+        if (!typedUrl && linkMenuInitialHref) {
+          targetLink.setAttribute('href', linkMenuInitialHref);
+        } else if (typedUrl) {
+          targetLink.setAttribute('href', normalizeLinkUrl(typedUrl));
+        }
+
+        if (linkMenuTextDirty) {
+          const typedText = linkMenuTextInput.value.trim();
+          if (!typedText && linkMenuInitialText) {
+            getLinkLabelElement(targetLink).textContent = linkMenuInitialText;
+          }
+        }
+        delete targetLink.dataset.editing;
+        commitLinkMenuMutation();
+      }
+
+      activeEditingLink = null;
+      linkMenuTextDirty = false;
+      linkContextMenu.hidden = true;
+
+      if (restoreFocus && targetLink && targetLink.isConnected && !isPreviewMode) {
+        editorSurface.focus();
+        placeCaretAfterLink(targetLink, { instant: true });
+      }
+    };
+
+    dismissLinkContextMenu = closeLinkContextMenu;
+
+    const openLinkContextMenu = (linkEl: HTMLAnchorElement) => {
+      if (!editorSurface.contains(linkEl)) return;
+
+      // Normalize any pasted plain <a> into an .ilink so all customization controls work identically
+      if (!linkEl.classList.contains('ilink')) {
+        linkEl.classList.add('ilink');
+      }
+      linkEl.querySelectorAll('svg.ilink-icon').forEach((svg) => svg.remove());
+      const extNodes = linkEl.querySelectorAll('.ilink-ext');
+      if (extNodes.length > 0) {
+        linkEl.dataset.ext = 'true';
+        extNodes.forEach((el) => el.remove());
+      }
+      getLinkLabelElement(linkEl);
+      ensureAnchorBeforeLink(linkEl);
+      ensureAnchorAfterLink(linkEl);
+      syncInlineLinkEditorVisual(linkEl);
+
+      // Cleanly close any previously active target or competing popovers
+      if (activeEditingLink && activeEditingLink !== linkEl) {
+        closeLinkContextMenu({ restoreFocus: false });
+      }
+      spellChecker?.hidePopover();
+      setDrawerOpen(linkDrawer, false);
+
+      activeEditingLink = linkEl;
+      linkEl.dataset.editing = 'true';
+
+      const rawHref = linkEl.getAttribute('href') || '';
+      const rawText = getLinkCleanText(linkEl);
+      linkMenuInitialHref = rawHref;
+      linkMenuInitialText = rawText;
+      linkMenuTextDirty = false;
+
+      linkMenuUrlInput.value = rawHref;
+      linkMenuTextInput.value = rawText;
+
+      // Auto-select the icon tab containing the link's current icon (defaulting to quick)
+      const currentIcon = linkEl.dataset.icon && ICON_PATHS[linkEl.dataset.icon] ? linkEl.dataset.icon : 'none';
+      if (currentIcon === 'none') {
+        setLinkMenuIconFilter('quick');
+      } else {
+        const iconBtn = linkMenuIconPicker.querySelector<HTMLButtonElement>(
+          `[data-link-menu-icon="${CSS.escape(currentIcon)}"]`
+        );
+        if (iconBtn?.dataset.linkMenuQuick === 'true') {
+          setLinkMenuIconFilter('quick');
+        } else if (iconBtn?.dataset.linkMenuCat) {
+          setLinkMenuIconFilter(iconBtn.dataset.linkMenuCat);
+        } else {
+          setLinkMenuIconFilter('quick');
+        }
+      }
+
+      syncLinkContextMenuUi();
+      linkContextMenu.hidden = false;
+      positionLinkContextMenu(linkEl);
+
+      requestAnimationFrame(() => {
+        if (activeEditingLink === linkEl && !linkContextMenu.hidden) {
+          positionLinkContextMenu(linkEl);
+          linkMenuUrlInput.focus();
+          linkMenuUrlInput.select();
+        }
+      });
+    };
+
+    editorSurface.addEventListener('contextmenu', (e) => {
+      const target = e.target as HTMLElement | null;
+      const linkEl = target?.closest<HTMLAnchorElement>('a') || null;
+      if (linkEl && editorSurface.contains(linkEl)) {
+        e.preventDefault();
+        e.stopPropagation();
+        openLinkContextMenu(linkEl);
+      } else if (!linkContextMenu.hidden) {
+        closeLinkContextMenu({ restoreFocus: false });
+      }
+    });
+
+    linkMenuUrlInput.addEventListener('input', () => {
+      if (!activeEditingLink) return;
+      const raw = linkMenuUrlInput.value.trim();
+      if (raw) {
+        activeEditingLink.setAttribute('href', normalizeLinkUrl(raw));
+      }
+      linkMenuOpenBtn.disabled = !raw;
+      linkMenuCopyBtn.disabled = !raw;
+      commitLinkMenuMutation();
+    });
+
+    linkMenuTextInput.addEventListener('input', () => {
+      if (!activeEditingLink) return;
+      linkMenuTextDirty = true;
+      const nextText = linkMenuTextInput.value;
+      if (nextText.trim()) {
+        getLinkLabelElement(activeEditingLink).textContent = nextText;
+        commitLinkMenuMutation({ reposition: true });
+      }
+    });
+
+    [linkMenuUrlInput, linkMenuTextInput].forEach((input) => {
+      input.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          closeLinkContextMenu({ restoreFocus: true });
+        } else if (e.key === 'Escape') {
+          e.preventDefault();
+          closeLinkContextMenu({ restoreFocus: true });
+        }
+      });
+    });
+
+    linkMenuIconCats.querySelectorAll<HTMLButtonElement>('[data-link-icon-filter]').forEach((tab) => {
+      tab.addEventListener('click', () => {
+        setLinkMenuIconFilter(tab.dataset.linkIconFilter || 'quick');
+        if (activeEditingLink && !linkContextMenu.hidden) {
+          positionLinkContextMenu(activeEditingLink);
+        }
+      });
+    });
+
+    linkMenuIconPicker.querySelectorAll<HTMLButtonElement>('[data-link-menu-icon]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (!activeEditingLink) return;
+        const prevIcon = activeEditingLink.dataset.icon || '';
+        const prevCustomColor = getLinkCustomStroke(activeEditingLink);
+        const prevEffectiveColor = prevCustomColor || DEFAULT_COLORS[prevIcon] || '#111111';
+        const prevRawFill = getLinkCustomFill(activeEditingLink);
+        const fillWasAuto = !prevRawFill || prevRawFill === getMatchingTintForColor(prevEffectiveColor);
+
+        const nextIcon = btn.dataset.linkMenuIcon || 'none';
+        if (nextIcon === 'none' || !ICON_PATHS[nextIcon]) {
+          delete activeEditingLink.dataset.icon;
+          setLinkStrokeToken(activeEditingLink, null);
+          setLinkFillToken(activeEditingLink, null);
+        } else {
+          activeEditingLink.dataset.icon = nextIcon;
+          if (!prevCustomColor && fillWasAuto) {
+            setLinkFillToken(activeEditingLink, null);
+          }
+        }
+        syncLinkContextMenuUi();
+        commitLinkMenuMutation({ reposition: true });
+      });
+    });
+
+    const applyLinkMenuStrokeColor = (hex: string) => {
+      if (!activeEditingLink) return;
+      const icon = activeEditingLink.dataset.icon || '';
+      const defaultColor = (DEFAULT_COLORS[icon] || '#111111').toLowerCase();
+      const prevColor = getLinkCustomStroke(activeEditingLink) || defaultColor;
+      const prevRawFill = getLinkCustomFill(activeEditingLink);
+      const fillWasAuto = !prevRawFill || prevRawFill === getMatchingTintForColor(prevColor);
+      const nextColor = hex.toLowerCase();
+
+      if (nextColor === defaultColor) {
+        setLinkStrokeToken(activeEditingLink, null);
+        if (fillWasAuto) {
+          setLinkFillToken(activeEditingLink, null);
+        }
+      } else {
+        setLinkStrokeToken(activeEditingLink, nextColor);
+        if (fillWasAuto) {
+          setLinkFillToken(activeEditingLink, getMatchingTintForColor(nextColor));
+        }
+      }
+      syncLinkContextMenuUi();
+      commitLinkMenuMutation();
+    };
+
+    linkMenuColorPicker.querySelectorAll<HTMLButtonElement>('[data-link-menu-color]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const hex = sanitizeHex(btn.dataset.linkMenuColor);
+        if (hex) applyLinkMenuStrokeColor(hex);
+      });
+    });
+
+    const onLinkMenuCustomStroke = () => {
+      const hex = sanitizeHex(linkMenuCustomStroke.value);
+      if (hex) applyLinkMenuStrokeColor(hex);
+    };
+    linkMenuCustomStroke.addEventListener('input', onLinkMenuCustomStroke);
+    linkMenuCustomStroke.addEventListener('change', onLinkMenuCustomStroke);
+
+    linkMenuResetColorBtn.addEventListener('click', () => {
+      if (!activeEditingLink) return;
+      const icon = activeEditingLink.dataset.icon || '';
+      const defaultColor = (DEFAULT_COLORS[icon] || '#111111').toLowerCase();
+      const prevColor = getLinkCustomStroke(activeEditingLink) || defaultColor;
+      const prevRawFill = getLinkCustomFill(activeEditingLink);
+      const fillWasAuto = !prevRawFill || prevRawFill === getMatchingTintForColor(prevColor);
+
+      setLinkStrokeToken(activeEditingLink, null);
+      if (fillWasAuto) {
+        setLinkFillToken(activeEditingLink, null);
+      }
+      syncLinkContextMenuUi();
+      commitLinkMenuMutation();
+    });
+
+    const applyLinkMenuFillColor = (raw: string) => {
+      if (!activeEditingLink) return;
+      const icon = activeEditingLink.dataset.icon || '';
+      const defaultColor = (DEFAULT_COLORS[icon] || '#111111').toLowerCase();
+      const customColor = getLinkCustomStroke(activeEditingLink);
+      const effectiveColor = customColor || defaultColor;
+      const fillVal = sanitizeFillHex(raw);
+
+      if (fillVal === 'none') {
+        setLinkFillToken(activeEditingLink, 'none');
+      } else if (fillVal) {
+        if (!customColor && fillVal === getMatchingTintForColor(defaultColor)) {
+          setLinkFillToken(activeEditingLink, null);
+        } else {
+          setLinkFillToken(activeEditingLink, fillVal);
+        }
+      } else {
+        if (!customColor) setLinkFillToken(activeEditingLink, null);
+        else setLinkFillToken(activeEditingLink, getMatchingTintForColor(effectiveColor));
+      }
+      syncLinkContextMenuUi();
+      commitLinkMenuMutation();
+    };
+
+    linkMenuFillPicker.querySelectorAll<HTMLButtonElement>('[data-link-menu-fill]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        applyLinkMenuFillColor(btn.dataset.linkMenuFill || 'none');
+      });
+    });
+
+    const onLinkMenuCustomFill = () => {
+      const hex = sanitizeHex(linkMenuCustomFill.value);
+      if (hex) applyLinkMenuFillColor(hex);
+    };
+    linkMenuCustomFill.addEventListener('input', onLinkMenuCustomFill);
+    linkMenuCustomFill.addEventListener('change', onLinkMenuCustomFill);
+
+    linkMenuExtCheck.addEventListener('change', () => {
+      if (!activeEditingLink) return;
+      if (linkMenuExtCheck.checked) {
+        activeEditingLink.target = '_blank';
+        activeEditingLink.rel = 'noopener noreferrer';
+        activeEditingLink.dataset.ext = 'true';
+      } else {
+        activeEditingLink.removeAttribute('target');
+        activeEditingLink.removeAttribute('rel');
+        delete activeEditingLink.dataset.ext;
+      }
+      commitLinkMenuMutation({ reposition: true });
+    });
+
+    linkMenuOpenBtn.addEventListener('click', () => {
+      if (!activeEditingLink) return;
+      const raw = linkMenuUrlInput.value.trim() || activeEditingLink.getAttribute('href') || '';
+      if (!raw) return;
+      const safeUrl = normalizeLinkUrl(raw);
+      window.open(safeUrl, '_blank', 'noopener,noreferrer');
+    });
+
+    linkMenuCopyBtn.addEventListener('click', async () => {
+      if (!activeEditingLink) return;
+      const raw = linkMenuUrlInput.value.trim() || activeEditingLink.getAttribute('href') || '';
+      if (!raw) return;
+      const safeUrl = normalizeLinkUrl(raw);
+      try {
+        await navigator.clipboard.writeText(safeUrl);
+        linkMenuCopyLabel.textContent = 'Copied';
+        if (linkMenuCopyTimer !== null) window.clearTimeout(linkMenuCopyTimer);
+        linkMenuCopyTimer = window.setTimeout(() => {
+          linkMenuCopyTimer = null;
+          linkMenuCopyLabel.textContent = 'Copy URL';
+        }, 1200);
+      } catch {
+        // Fallback when clipboard API is unavailable
+        linkMenuUrlInput.focus();
+        linkMenuUrlInput.select();
+      }
+    });
+
+    linkMenuUnlinkBtn.addEventListener('click', () => {
+      const targetLink = activeEditingLink;
+      if (!targetLink || !targetLink.isConnected) {
+        closeLinkContextMenu({ restoreFocus: false });
+        return;
+      }
+
+      const parent = targetLink.parentNode;
+      if (!parent) {
+        closeLinkContextMenu({ restoreFocus: false });
+        return;
+      }
+
+      // Extract the link's text/inline formatting cleanly without leaving .ilink-label behind
+      const labelSpan = targetLink.querySelector('.ilink-label');
+      const sourceNodes = labelSpan
+        ? Array.from(labelSpan.childNodes)
+        : Array.from(targetLink.childNodes).filter(
+            (n) =>
+              !(
+                n.nodeType === Node.ELEMENT_NODE &&
+                ((n as HTMLElement).classList.contains('ilink-icon') ||
+                  (n as HTMLElement).classList.contains('ilink-ext'))
+              )
+          );
+
+      const frag = document.createDocumentFragment();
+      let lastInserted: Node | null = null;
+      sourceNodes.forEach((node) => {
+        if (node.nodeType === Node.TEXT_NODE) {
+          const cleaned = (node.textContent || '').replace(/\u200B/g, '');
+          if (cleaned.length > 0) {
+            const t = document.createTextNode(cleaned);
+            frag.appendChild(t);
+            lastInserted = t;
+          }
+        } else {
+          frag.appendChild(node);
+          lastInserted = node;
+        }
+      });
+
+      activeEditingLink = null;
+      linkMenuTextDirty = false;
+      linkContextMenu.hidden = true;
+
+      if (frag.childNodes.length > 0) {
+        parent.replaceChild(frag, targetLink);
+      } else {
+        targetLink.remove();
+      }
+
+      cleanupInlineLinksOnInput();
+      editorSurface.focus();
+      if (lastInserted && lastInserted.isConnected) {
+        if (lastInserted.nodeType === Node.TEXT_NODE) {
+          setCollapsedCaret(lastInserted, (lastInserted.textContent || '').length, true);
+        } else {
+          const idx = Array.from(parent.childNodes).indexOf(lastInserted as ChildNode);
+          if (idx >= 0) setCollapsedCaret(parent, idx + 1, true);
+        }
+      }
+      updateWordCount();
+      persistDraftLocally();
+      spellChecker?.scheduleCheck({ immediate: true, skipActiveWord: false });
+      editorCaret?.sync({ instant: true });
+      if (isPreviewMode) syncPreview();
+    });
+
+    linkMenuDoneBtn.addEventListener('click', () => {
+      closeLinkContextMenu({ restoreFocus: true });
+    });
+
+    document.addEventListener('mousedown', (e) => {
+      if (linkContextMenu.hidden) return;
+      const target = e.target as Node | null;
+      if (target && linkContextMenu.contains(target)) return;
+      // Right-clicking another link is handled by contextmenu directly
+      if (e.button === 2 && target instanceof HTMLElement && target.closest('a') && editorSurface.contains(target)) {
+        return;
+      }
+      closeLinkContextMenu({ restoreFocus: false });
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !linkContextMenu.hidden) {
+        e.preventDefault();
+        closeLinkContextMenu({ restoreFocus: true });
+      }
+    });
+
+    window.addEventListener('resize', () => {
+      if (activeEditingLink && !linkContextMenu.hidden) {
+        positionLinkContextMenu(activeEditingLink);
+      }
     });
 
     // Block-level inline image insertion anywhere between lines
@@ -3817,9 +4738,9 @@ const today = new Date().toISOString().slice(0, 10);
       const summary = normalizeSingleLine(postSummary.value);
       const bodyHtml = getCleanHtml();
       const svgPath = ICON_PATHS[selectedEntryIcon] || ICON_PATHS.doc || '';
-      const fillCss = selectedEntryFill || 'none';
+      const fillCss = selectedEntryFill || getMatchingTintForColor(selectedEntryColor);
       const darkStroke = getDarkIconColor(selectedEntryColor);
-      const darkFill = getDarkIconFill(selectedEntryFill);
+      const darkFill = getDarkIconFill(fillCss);
 
       if (activeKind === 'project') {
         const inProgress = projectProgressSelect.value === 'in-progress';
@@ -3863,6 +4784,7 @@ const today = new Date().toISOString().slice(0, 10);
       editorSurface.hidden = isPreviewMode;
       previewSurface.hidden = !isPreviewMode;
       if (isPreviewMode) {
+        dismissLinkContextMenu?.({ restoreFocus: false });
         editorCaret?.hide();
         spellChecker?.hidePopover();
         spellChecker?.clearOverlay();
@@ -4241,6 +5163,16 @@ const today = new Date().toISOString().slice(0, 10);
         publishCurrent();
       } else if (e.key.toLowerCase() === 'k' && document.activeElement === editorSurface) {
         e.preventDefault();
+        const sel = window.getSelection();
+        if (sel && sel.rangeCount > 0 && sel.isCollapsed && editorSurface.contains(sel.anchorNode)) {
+          const anchorEl =
+            sel.anchorNode instanceof HTMLElement ? sel.anchorNode : sel.anchorNode?.parentElement;
+          const existingLink = anchorEl?.closest<HTMLAnchorElement>('a') || null;
+          if (existingLink && editorSurface.contains(existingLink)) {
+            openLinkContextMenu(existingLink);
+            return;
+          }
+        }
         openLinkDialog();
       } else if (e.key.toLowerCase() === 'e' && document.activeElement === editorSurface) {
         e.preventDefault();
@@ -4602,15 +5534,16 @@ const today = new Date().toISOString().slice(0, 10);
     color: var(--ink-muted);
     text-decoration: none;
     cursor: pointer;
-    transition: color 0.18s var(--ease), opacity 0.15s var(--ease);
+    opacity: var(--item-opacity, 1);
+    transition: color 0.18s var(--ease), --item-opacity 0.15s var(--ease);
   }
 
   .text-action:active {
-    opacity: 0.7;
+    --item-opacity: 0.7;
   }
 
   .text-action:disabled {
-    opacity: 0.45;
+    --item-opacity: 0.45;
     cursor: wait;
   }
 
@@ -4654,36 +5587,45 @@ const today = new Date().toISOString().slice(0, 10);
 
   .back-home .back-arrow {
     display: inline-block;
-    transition: transform 0.24s var(--ease);
+    transform: translateX(var(--icon-tx, 0px));
+    transition: --icon-tx 0.24s var(--ease);
   }
 
   .back-home:hover .back-arrow {
-    transform: translateX(-2.5px);
+    --icon-tx: -2.5px;
   }
 
   .act-icon {
     color: var(--icon-color, currentColor);
     flex-shrink: 0;
     transform-origin: center;
-    transition: transform 0.32s var(--ease);
+    transform: translate(var(--icon-tx, 0px), var(--icon-ty, 0px)) rotate(var(--icon-rot, 0deg)) scale(var(--icon-scale, 1));
+    transition:
+      --icon-tx 0.32s var(--ease),
+      --icon-ty 0.32s var(--ease),
+      --icon-rot 0.32s var(--ease),
+      --icon-scale 0.32s var(--ease);
   }
 
   [data-icon='doc']:hover .act-icon {
-    transform: translateY(-1px) rotate(-4deg);
+    --icon-ty: -1px;
+    --icon-rot: -4deg;
   }
 
   [data-icon='cog']:hover .act-icon,
   [data-icon='cog'][aria-expanded='true'] .act-icon {
-    transform: rotate(52deg);
+    --icon-rot: 52deg;
   }
 
   [data-icon='pen']:hover .act-icon {
-    transform: rotate(-14deg) translate(0.5px, -0.5px);
+    --icon-tx: 0.5px;
+    --icon-ty: -0.5px;
+    --icon-rot: -14deg;
   }
 
   [data-icon='link']:hover .act-icon,
   [data-icon='photo']:hover .act-icon {
-    transform: translateY(-1px);
+    --icon-ty: -1px;
   }
 
   .status-note {
@@ -4731,7 +5673,10 @@ const today = new Date().toISOString().slice(0, 10);
     font-size: 0.82em;
     margin-left: 0.16em;
     text-decoration: none;
-    transition: transform 0.22s var(--ease);
+    transform: translate(var(--icon-tx, 0px), var(--icon-ty, 0px));
+    transition:
+      --icon-tx 0.22s var(--ease),
+      --icon-ty 0.22s var(--ease);
   }
 
   :global(.ext-arrow[hidden]) {
@@ -4740,7 +5685,8 @@ const today = new Date().toISOString().slice(0, 10);
 
   .inline-plain-link:hover :global(.ext-arrow),
   :global(.entry-link:hover .ext-arrow) {
-    transform: translate(1.5px, -1.5px);
+    --icon-tx: 1.5px;
+    --icon-ty: -1.5px;
   }
 
   .inline-dismiss {
@@ -4762,15 +5708,16 @@ const today = new Date().toISOString().slice(0, 10);
   .smooth-drawer {
     display: grid;
     grid-template-rows: 0fr;
-    opacity: 0;
+    --item-opacity: 0;
+    opacity: var(--item-opacity, 1);
     transition:
       grid-template-rows 0.34s var(--ease),
-      opacity 0.28s var(--ease);
+      --item-opacity 0.28s var(--ease);
   }
 
   .smooth-drawer[data-open='true'] {
     grid-template-rows: 1fr;
-    opacity: 1;
+    --item-opacity: 1;
   }
 
   .smooth-drawer-inner {
@@ -4779,12 +5726,13 @@ const today = new Date().toISOString().slice(0, 10);
 
   .drawer-content {
     padding: 0.15rem 0 2.25rem;
-    transform: translateY(-4px);
-    transition: transform 0.34s var(--ease);
+    --icon-ty: -4px;
+    transform: translateY(var(--icon-ty, 0px));
+    transition: --icon-ty 0.34s var(--ease);
   }
 
   .smooth-drawer[data-open='true'] .drawer-content {
-    transform: translateY(0);
+    --icon-ty: 0px;
   }
 
   .drawer-lead {
@@ -4831,12 +5779,13 @@ const today = new Date().toISOString().slice(0, 10);
     grid-template-columns: 6rem minmax(0, 1fr) auto;
     gap: 0.75rem;
     align-items: center;
-    transition: opacity 0.24s var(--ease);
+    opacity: var(--item-opacity, 1);
+    transition: --item-opacity 0.24s var(--ease);
   }
 
   @media (hover: hover) {
     :global(.entries-list:has(.entry-open:hover) .entry-row:not(:has(.entry-open:hover))) {
-      opacity: 0.58;
+      --item-opacity: 0.58;
     }
   }
 
@@ -4873,11 +5822,17 @@ const today = new Date().toISOString().slice(0, 10);
   :global(.entry-doc-icon) {
     color: var(--icon-color, var(--ink));
     flex-shrink: 0;
-    transition: transform 0.28s var(--ease);
+    transform-origin: center;
+    transform: translate(var(--icon-tx, 0px), var(--icon-ty, 0px)) rotate(var(--icon-rot, 0deg));
+    transition:
+      --icon-tx 0.28s var(--ease),
+      --icon-ty 0.28s var(--ease),
+      --icon-rot 0.28s var(--ease);
   }
 
   :global(.entry-open:hover .entry-doc-icon) {
-    transform: translateY(-1px) rotate(-4deg);
+    --icon-ty: -1px;
+    --icon-rot: -4deg;
   }
 
   :global(.entry-title) {
@@ -5023,19 +5978,26 @@ const today = new Date().toISOString().slice(0, 10);
     color: var(--icon-color, var(--ink));
     cursor: pointer;
     transform-origin: center;
-    transition: transform 0.28s var(--ease), opacity 0.16s var(--ease);
+    opacity: var(--item-opacity, 1);
+    transform: rotate(var(--icon-rot, 0deg)) scale(var(--icon-scale, 1));
+    transition:
+      --icon-rot 0.28s var(--ease),
+      --icon-scale 0.28s var(--ease),
+      --item-opacity 0.16s var(--ease);
   }
 
   .title-icon-btn:hover {
-    transform: scale(1.1) rotate(-6deg);
+    --icon-scale: 1.1;
+    --icon-rot: -6deg;
   }
 
   .title-icon-btn[aria-expanded='true'] {
-    transform: scale(1.08);
+    --icon-scale: 1.08;
+    --icon-rot: 0deg;
   }
 
   .title-icon-btn:active {
-    opacity: 0.7;
+    --item-opacity: 0.7;
   }
 
   .title-input {
@@ -5123,14 +6085,18 @@ const today = new Date().toISOString().slice(0, 10);
     align-items: center;
     justify-content: center;
     width: 26px;
-    height: 27px;
+    height: 26px;
     background: transparent;
     border: none;
     padding: 0;
     color: var(--icon-color, var(--ink));
-    opacity: 0.52;
+    --item-opacity: 0.52;
+    opacity: var(--item-opacity, 0.52);
     cursor: pointer;
-    transition: opacity 0.16s var(--ease), transform 0.22s var(--ease);
+    transform: translateY(var(--icon-ty, 0px));
+    transition:
+      --item-opacity 0.16s var(--ease),
+      --icon-ty 0.22s var(--ease);
   }
 
   .entry-icon-choice[hidden] {
@@ -5138,12 +6104,12 @@ const today = new Date().toISOString().slice(0, 10);
   }
 
   .entry-icon-choice:hover {
-    opacity: 1;
-    transform: translateY(-1px);
+    --item-opacity: 1;
+    --icon-ty: -1px;
   }
 
   .entry-icon-choice.selected {
-    opacity: 1;
+    --item-opacity: 1;
   }
 
   .entry-icon-choice.selected::after {
@@ -5193,7 +6159,9 @@ const today = new Date().toISOString().slice(0, 10);
 
   .color-dot-choice.tint-swatch.selected,
   .color-dot-choice[data-entry-color='#111111'].selected,
-  .color-dot-choice[data-entry-fill='#111111'].selected {
+  .color-dot-choice[data-entry-fill='#111111'].selected,
+  .color-dot-choice[data-link-menu-color='#111111'].selected,
+  .color-dot-choice[data-link-menu-fill='#111111'].selected {
     box-shadow:
       inset 0 0 0 1px var(--swatch-ring-strong),
       0 0 0 2px var(--bg),
@@ -5212,17 +6180,19 @@ const today = new Date().toISOString().slice(0, 10);
     background: transparent;
     color: var(--ink-muted);
     cursor: pointer;
-    transition: transform 0.22s var(--ease), color 0.16s var(--ease), box-shadow 0.2s var(--ease);
+    transform-origin: center;
+    transform: scale(var(--icon-scale, 1));
+    transition: --icon-scale 0.22s var(--ease), color 0.16s var(--ease), box-shadow 0.2s var(--ease);
   }
 
   .fill-none-choice:hover {
     color: var(--ink);
-    transform: scale(1.18);
+    --icon-scale: 1.18;
   }
 
   .fill-none-choice.selected {
     color: var(--ink);
-    transform: scale(1.12);
+    --icon-scale: 1.12;
     box-shadow: 0 0 0 2px var(--bg), 0 0 0 3.4px var(--ink);
   }
 
@@ -5522,17 +6492,21 @@ const today = new Date().toISOString().slice(0, 10);
     padding: 0;
     color: var(--icon-color, var(--ink-muted));
     cursor: pointer;
-    transition: transform 0.22s var(--ease), opacity 0.16s var(--ease);
-    opacity: 0.65;
+    --item-opacity: 0.65;
+    opacity: var(--item-opacity, 0.65);
+    transform: translateY(var(--icon-ty, 0px));
+    transition:
+      --icon-ty 0.22s var(--ease),
+      --item-opacity 0.16s var(--ease);
   }
 
   .icon-choice:hover {
-    opacity: 1;
-    transform: translateY(-1px);
+    --item-opacity: 1;
+    --icon-ty: -1px;
   }
 
   .icon-choice.selected {
-    opacity: 1;
+    --item-opacity: 1;
   }
 
   .icon-choice.selected::after {
@@ -5697,30 +6671,44 @@ const today = new Date().toISOString().slice(0, 10);
     content: '';
     display: inline-block;
     flex-shrink: 0;
-    width: 0.86em;
-    height: 0.86em;
+    width: 16px;
+    height: 16px;
     align-self: center;
     vertical-align: -0.14em;
     margin-right: 0.28em;
-    background-color: var(--icon-color, var(--ink));
-    -webkit-mask-image: var(--ilink-mask);
-    mask-image: var(--ilink-mask);
-    -webkit-mask-repeat: no-repeat;
-    mask-repeat: no-repeat;
-    -webkit-mask-position: center;
-    mask-position: center;
-    -webkit-mask-size: contain;
-    mask-size: contain;
+    background-color: transparent;
+    background-image: var(--ilink-img-light);
+    background-repeat: no-repeat;
+    background-position: center;
+    background-size: contain;
     transform-origin: center;
-    transition: transform 0.32s var(--ease);
+    transform: translate(var(--icon-tx, 0px), var(--icon-ty, 0px)) rotate(var(--icon-rot, 0deg)) scale(var(--icon-scale, 1));
+    transition:
+      --icon-tx 0.32s var(--ease),
+      --icon-ty 0.32s var(--ease),
+      --icon-rot 0.32s var(--ease),
+      --icon-scale 0.32s var(--ease);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :global(.editor-surface a.ilink[data-icon]:not(:has(> svg.ilink-icon))::before) {
+      background-image: var(--ilink-img-dark, var(--ilink-img-light));
+    }
+  }
+
+  :global(.editor-surface a.ilink[data-editing='true'] .ilink-label) {
+    text-decoration-color: var(--ink);
+    text-underline-offset: 4px;
   }
 
   :global(.editor-surface a.ilink[data-icon]:not(:has(> svg.ilink-icon)):hover::before) {
-    transform: translateY(-0.8px);
+    --icon-ty: -0.8px;
   }
 
   :global(.editor-surface a.ilink[data-icon='globe']:not(:has(> svg.ilink-icon)):hover::before) {
-    transform: rotate(14deg) scale(1.04);
+    --icon-ty: 0px;
+    --icon-rot: 14deg;
+    --icon-scale: 1.04;
   }
 
   :global(.editor-surface a.ilink[data-ext='true']::after) {
@@ -5731,12 +6719,17 @@ const today = new Date().toISOString().slice(0, 10);
     margin-left: 0.16em;
     color: var(--ink-muted);
     vertical-align: 0.1em;
-    transition: transform 0.24s var(--ease), color 0.2s var(--ease);
+    transform: translate(var(--icon-tx, 0px), var(--icon-ty, 0px));
+    transition:
+      --icon-tx 0.24s var(--ease),
+      --icon-ty 0.24s var(--ease),
+      color 0.2s var(--ease);
   }
 
   :global(.editor-surface a.ilink[data-ext='true']:hover::after) {
     color: var(--ink);
-    transform: translate(1.5px, -1.5px);
+    --icon-tx: 1.5px;
+    --icon-ty: -1.5px;
   }
 
   /* Inline Figures Placed Anywhere Between Lines */
@@ -5791,8 +6784,11 @@ const today = new Date().toISOString().slice(0, 10);
 
   :global(.fig-tool-icon) {
     color: var(--fig-tool-icon);
+    --icon-fill: var(--fig-tool-fill);
     flex-shrink: 0;
-    transition: transform 0.22s var(--ease);
+    transform-origin: center;
+    transform: scale(var(--icon-scale, 1));
+    transition: --icon-scale 0.22s var(--ease);
   }
 
   :global(.fig-tool-btn:hover) {
@@ -5801,7 +6797,7 @@ const today = new Date().toISOString().slice(0, 10);
   }
 
   :global(.fig-tool-btn:hover .fig-tool-icon) {
-    transform: scale(1.08);
+    --icon-scale: 1.08;
   }
 
   :global(.fig-tool-btn.active) {
@@ -5840,6 +6836,207 @@ const today = new Date().toISOString().slice(0, 10);
 
   .spell-popover[hidden] {
     display: none;
+  }
+
+  /* Minimalist Right-Click Inline Link Customization Popover */
+  .link-context-menu {
+    position: absolute;
+    z-index: 35;
+    width: min(392px, calc(100vw - 1.5rem));
+    background: var(--bg);
+    border: 1px solid var(--rule);
+    border-radius: 3px;
+    padding: 0.72rem 0.85rem 0.68rem;
+    box-shadow: var(--shadow-popover);
+    font-size: 0.76rem;
+    line-height: 1.45;
+    color: var(--ink);
+    display: flex;
+    flex-direction: column;
+    gap: 0.68rem;
+    animation: settleIn 0.16s var(--ease);
+  }
+
+  .link-context-menu[hidden] {
+    display: none;
+  }
+
+  .link-menu-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.6rem;
+    font-size: 0.7rem;
+  }
+
+  .link-menu-title {
+    color: var(--ink-muted);
+    letter-spacing: 0.02em;
+  }
+
+  .link-menu-quick-actions {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.45rem;
+  }
+
+  .link-menu-action {
+    background: transparent;
+    border: none;
+    padding: 0;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1.35;
+    color: var(--ink-muted);
+    text-decoration: underline;
+    text-decoration-color: transparent;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+    cursor: pointer;
+    transition: color 0.16s var(--ease), text-decoration-color 0.18s var(--ease);
+  }
+
+  .link-menu-action:hover:not(:disabled) {
+    color: var(--ink);
+    text-decoration-color: var(--ink);
+  }
+
+  .link-menu-action:disabled {
+    opacity: 0.35;
+    cursor: default;
+  }
+
+  .link-menu-action.danger:hover:not(:disabled) {
+    color: var(--danger);
+    text-decoration-color: var(--danger);
+  }
+
+  .link-menu-fields {
+    display: flex;
+    flex-direction: column;
+    gap: 0.42rem;
+  }
+
+  .link-menu-field {
+    display: grid;
+    grid-template-columns: 2.65rem minmax(0, 1fr);
+    gap: 0.5rem;
+    align-items: baseline;
+  }
+
+  .link-menu-label {
+    font-size: 0.69rem;
+    color: var(--ink-muted);
+    user-select: none;
+  }
+
+  .link-menu-input {
+    font-size: 0.8rem;
+    padding: 0.14rem 0 0.22rem;
+  }
+
+  .link-menu-section {
+    display: flex;
+    flex-direction: column;
+    gap: 0.38rem;
+  }
+
+  .link-menu-row-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+
+  .link-menu-icons {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.22rem 0.3rem;
+    max-height: 112px;
+    overflow-y: auto;
+    padding: 0.1rem 0;
+  }
+
+  .link-menu-icons .icon-choice {
+    width: 24px;
+    height: 24px;
+  }
+
+  .link-menu-icons .icon-choice[hidden] {
+    display: none;
+  }
+
+  .link-menu-colors {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    padding-top: 0.52rem;
+    border-top: 1px solid var(--rule-subtle);
+  }
+
+  .link-menu-colors[hidden] {
+    display: none;
+  }
+
+  .link-menu-color-row {
+    display: grid;
+    grid-template-columns: 2.65rem minmax(0, 1fr);
+    gap: 0.5rem;
+    align-items: start;
+  }
+
+  .link-menu-color-row .link-menu-label {
+    padding-top: 0.05rem;
+  }
+
+  .link-menu-swatches {
+    gap: 0.38rem;
+  }
+
+  .swatch-break {
+    flex-basis: 100%;
+    height: 0;
+  }
+
+  .link-menu-reset {
+    background: transparent;
+    border: none;
+    padding: 0;
+    margin-left: 0.18rem;
+    font-size: 0.68rem;
+    color: var(--ink-muted);
+    text-decoration: underline;
+    text-decoration-color: var(--underline);
+    text-underline-offset: 2px;
+    cursor: pointer;
+    transition: color 0.16s var(--ease), text-decoration-color 0.16s var(--ease);
+  }
+
+  .link-menu-reset:hover {
+    color: var(--ink);
+    text-decoration-color: var(--ink);
+  }
+
+  .link-menu-reset[hidden] {
+    display: none;
+  }
+
+  .link-menu-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding-top: 0.55rem;
+    border-top: 1px solid var(--rule-subtle);
+    font-size: 0.76rem;
+  }
+
+  .link-menu-footer-left {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    flex-wrap: wrap;
   }
 
   :global(.spell-pop-head) {

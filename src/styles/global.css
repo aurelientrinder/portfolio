@@ -1,3 +1,36 @@
+/* Registered custom properties keep hover micro-motions on the live vector
+   paint path without promoting/de-promoting temporary GPU compositor layers,
+   preventing subpixel SVG stroke/fill distortion after hovering in Chromium. */
+@property --icon-tx {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --icon-ty {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --icon-rot {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+
+@property --icon-scale {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 1;
+}
+
+@property --item-opacity {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 1;
+}
+
 :root {
   color-scheme: light dark;
 
@@ -22,6 +55,7 @@
   --danger: #b91c1c;
   --spell-red: #dc2626;
   --fig-tool-icon: #0e7490;
+  --fig-tool-fill: #ccfbf1;
   --dim-opacity: 0.62;
 
   /* Unified Typography — Public Sans Everywhere */
@@ -57,6 +91,7 @@
     --danger: #f87171;
     --spell-red: #ef4444;
     --fig-tool-icon: #22d3ee;
+    --fig-tool-fill: #123330;
     --dim-opacity: 0.55;
   }
 }
@@ -132,16 +167,15 @@ button {
   }
   to {
     opacity: 1;
-    transform: translateY(0);
+    transform: none;
   }
 }
 
 .settle {
-  opacity: 0;
-  animation: settleIn 0.55s var(--ease) var(--delay, 0ms) forwards;
+  animation: settleIn 0.55s var(--ease) var(--delay, 0ms) backwards;
 }
 
-/* Curated Icon-Only Micro-Colors (text stays pure black) */
+/* Curated Icon-Only Micro-Colors + Matching Soft Pastel Fills (text stays pure black) */
 [data-icon='globe'],
 [data-icon-choice='globe'],
 [data-icon='caliper'],
@@ -153,15 +187,15 @@ button {
 [data-icon='satellite'],
 [data-icon-choice='satellite'],
 [data-icon='blueprint'],
-[data-icon-choice='blueprint'] { --icon-color: #1d4ed8; }
+[data-icon-choice='blueprint'] { --icon-color: #1d4ed8; --icon-fill: #dbeafe; }
 
 [data-icon='arrow'],
 [data-icon-choice='arrow'],
 [data-icon='link'],
-[data-icon-choice='link'] { --icon-color: #2563eb; }
+[data-icon-choice='link'] { --icon-color: #2563eb; --icon-fill: #dbeafe; }
 
 [data-icon='linkedin'],
-[data-icon-choice='linkedin'] { --icon-color: #0a66c2; }
+[data-icon-choice='linkedin'] { --icon-color: #0a66c2; --icon-fill: #dbeafe; }
 
 [data-icon='mail'],
 [data-icon-choice='mail'],
@@ -174,7 +208,7 @@ button {
 [data-icon='nozzle'],
 [data-icon-choice='nozzle'],
 [data-icon='parachute'],
-[data-icon-choice='parachute'] { --icon-color: #c2410c; }
+[data-icon-choice='parachute'] { --icon-color: #c2410c; --icon-fill: #ffedd5; }
 
 [data-icon='wrench'],
 [data-icon-choice='wrench'],
@@ -191,7 +225,7 @@ button {
 [data-icon='ruler'],
 [data-icon-choice='ruler'],
 [data-icon='bolt'],
-[data-icon-choice='bolt'] { --icon-color: #b45309; }
+[data-icon-choice='bolt'] { --icon-color: #b45309; --icon-fill: #fef3c7; }
 
 [data-icon='wind'],
 [data-icon-choice='wind'],
@@ -208,7 +242,7 @@ button {
 [data-icon='glider'],
 [data-icon-choice='glider'],
 [data-icon='altimeter'],
-[data-icon-choice='altimeter'] { --icon-color: #0369a1; }
+[data-icon-choice='altimeter'] { --icon-color: #0369a1; --icon-fill: #dbeafe; }
 
 [data-icon='disc'],
 [data-icon-choice='disc'],
@@ -217,14 +251,14 @@ button {
 [data-icon='cam'],
 [data-icon-choice='cam'],
 [data-icon='planet'],
-[data-icon-choice='planet'] { --icon-color: #9f1239; }
+[data-icon-choice='planet'] { --icon-color: #9f1239; --icon-fill: #ffe4e6; }
 
 [data-icon='doc'],
 [data-icon-choice='doc'],
 [data-icon='radar'],
 [data-icon-choice='radar'],
 [data-icon='battery'],
-[data-icon-choice='battery'] { --icon-color: #15803d; }
+[data-icon-choice='battery'] { --icon-color: #15803d; --icon-fill: #dcfce7; }
 
 [data-icon='pen'],
 [data-icon-choice='pen'],
@@ -237,12 +271,12 @@ button {
 [data-icon='orbit'],
 [data-icon-choice='orbit'],
 [data-icon='telescope'],
-[data-icon-choice='telescope'] { --icon-color: #4338ca; }
+[data-icon-choice='telescope'] { --icon-color: #4338ca; --icon-fill: #e0e7ff; }
 
 [data-icon='compass'],
 [data-icon-choice='compass'],
 [data-icon='rocket'],
-[data-icon-choice='rocket'] { --icon-color: #1d4ed8; }
+[data-icon-choice='rocket'] { --icon-color: #1d4ed8; --icon-fill: #dbeafe; }
 
 [data-icon='layers'],
 [data-icon-choice='layers'],
@@ -253,10 +287,10 @@ button {
 [data-icon='mill'],
 [data-icon-choice='mill'],
 [data-icon='beam'],
-[data-icon-choice='beam'] { --icon-color: #52525b; }
+[data-icon-choice='beam'] { --icon-color: #52525b; --icon-fill: #e4e4e7; }
 
 [data-icon='anvil'],
-[data-icon-choice='anvil'] { --icon-color: #111111; }
+[data-icon-choice='anvil'] { --icon-color: #111111; --icon-fill: #e4e4e7; }
 
 [data-icon='code'],
 [data-icon-choice='code'],
@@ -269,12 +303,12 @@ button {
 [data-icon='turbine'],
 [data-icon-choice='turbine'],
 [data-icon='dish'],
-[data-icon-choice='dish'] { --icon-color: #0f766e; }
+[data-icon-choice='dish'] { --icon-color: #0f766e; --icon-fill: #ccfbf1; }
 
 [data-icon='photo'],
-[data-icon-choice='photo'] { --icon-color: #0e7490; }
+[data-icon-choice='photo'] { --icon-color: #0e7490; --icon-fill: #ccfbf1; }
 [data-icon='spark'],
-[data-icon-choice='spark'] { --icon-color: #a16207; }
+[data-icon-choice='spark'] { --icon-color: #a16207; --icon-fill: #fef3c7; }
 
 @media (prefers-color-scheme: dark) {
   [data-icon='globe'],
@@ -296,10 +330,10 @@ button {
   [data-icon='arrow'],
   [data-icon-choice='arrow'],
   [data-icon='link'],
-  [data-icon-choice='link'] { --icon-color: #60a5fa; }
+  [data-icon-choice='link'] { --icon-color: #60a5fa; --icon-fill: #172a4a; }
 
   [data-icon='linkedin'],
-  [data-icon-choice='linkedin'] { --icon-color: #4da3ff; }
+  [data-icon-choice='linkedin'] { --icon-color: #4da3ff; --icon-fill: #172a4a; }
 
   [data-icon='mail'],
   [data-icon-choice='mail'],
@@ -312,7 +346,7 @@ button {
   [data-icon='nozzle'],
   [data-icon-choice='nozzle'],
   [data-icon='parachute'],
-  [data-icon-choice='parachute'] { --icon-color: #fb923c; }
+  [data-icon-choice='parachute'] { --icon-color: #fb923c; --icon-fill: #3b2111; }
 
   [data-icon='wrench'],
   [data-icon-choice='wrench'],
@@ -329,7 +363,7 @@ button {
   [data-icon='ruler'],
   [data-icon-choice='ruler'],
   [data-icon='bolt'],
-  [data-icon-choice='bolt'] { --icon-color: #f59e0b; }
+  [data-icon-choice='bolt'] { --icon-color: #f59e0b; --icon-fill: #3b2e12; }
 
   [data-icon='wind'],
   [data-icon-choice='wind'],
@@ -346,7 +380,7 @@ button {
   [data-icon='glider'],
   [data-icon-choice='glider'],
   [data-icon='altimeter'],
-  [data-icon-choice='altimeter'] { --icon-color: #38bdf8; }
+  [data-icon-choice='altimeter'] { --icon-color: #38bdf8; --icon-fill: #172a4a; }
 
   [data-icon='disc'],
   [data-icon-choice='disc'],
@@ -355,14 +389,14 @@ button {
   [data-icon='cam'],
   [data-icon-choice='cam'],
   [data-icon='planet'],
-  [data-icon-choice='planet'] { --icon-color: #fb7185; }
+  [data-icon-choice='planet'] { --icon-color: #fb7185; --icon-fill: #3b1521; }
 
   [data-icon='doc'],
   [data-icon-choice='doc'],
   [data-icon='radar'],
   [data-icon-choice='radar'],
   [data-icon='battery'],
-  [data-icon-choice='battery'] { --icon-color: #4ade80; }
+  [data-icon-choice='battery'] { --icon-color: #4ade80; --icon-fill: #133422; }
 
   [data-icon='pen'],
   [data-icon-choice='pen'],
@@ -375,7 +409,7 @@ button {
   [data-icon='orbit'],
   [data-icon-choice='orbit'],
   [data-icon='telescope'],
-  [data-icon-choice='telescope'] { --icon-color: #818cf8; }
+  [data-icon-choice='telescope'] { --icon-color: #818cf8; --icon-fill: #1e214a; }
 
   [data-icon='layers'],
   [data-icon-choice='layers'],
@@ -386,10 +420,10 @@ button {
   [data-icon='mill'],
   [data-icon-choice='mill'],
   [data-icon='beam'],
-  [data-icon-choice='beam'] { --icon-color: #a1a1aa; }
+  [data-icon-choice='beam'] { --icon-color: #a1a1aa; --icon-fill: #27272a; }
 
   [data-icon='anvil'],
-  [data-icon-choice='anvil'] { --icon-color: var(--ink); }
+  [data-icon-choice='anvil'] { --icon-color: var(--ink); --icon-fill: #27272a; }
 
   [data-icon='code'],
   [data-icon-choice='code'],
@@ -402,13 +436,13 @@ button {
   [data-icon='turbine'],
   [data-icon-choice='turbine'],
   [data-icon='dish'],
-  [data-icon-choice='dish'] { --icon-color: #2dd4bf; }
+  [data-icon-choice='dish'] { --icon-color: #2dd4bf; --icon-fill: #123330; }
 
   [data-icon='photo'],
-  [data-icon-choice='photo'] { --icon-color: #22d3ee; }
+  [data-icon-choice='photo'] { --icon-color: #22d3ee; --icon-fill: #123330; }
 
   [data-icon='spark'],
-  [data-icon-choice='spark'] { --icon-color: #facc15; }
+  [data-icon-choice='spark'] { --icon-color: #facc15; --icon-fill: #3b2e12; }
 }
 
 /* Adaptive per-entry icon stroke & fill tokens (light default, dark override) */
@@ -444,10 +478,11 @@ a.ilink {
   text-decoration-thickness: 1px;
   text-underline-offset: 3px;
   white-space: nowrap;
+  opacity: var(--item-opacity, 1);
   transition:
     text-decoration-color 0.2s var(--ease),
     text-underline-offset 0.22s var(--ease),
-    opacity 0.15s var(--ease);
+    --item-opacity 0.15s var(--ease);
 }
 
 a.ilink:has(.ilink-label) {
@@ -486,35 +521,43 @@ a.ilink:hover .ilink-label {
 }
 
 a.ilink:active {
-  opacity: 0.72;
+  --item-opacity: 0.72;
 }
 
 a.ilink .ilink-icon {
   display: inline-block;
   flex-shrink: 0;
-  width: 0.86em;
-  height: 0.86em;
+  width: 16px;
+  height: 16px;
   align-self: center;
   vertical-align: -0.14em;
   margin-right: 0.28em;
   color: var(--icon-color, var(--ink));
   transform-origin: center;
-  transition: transform 0.32s var(--ease);
+  transform: translate(var(--icon-tx, 0px), var(--icon-ty, 0px)) rotate(var(--icon-rot, 0deg)) scale(var(--icon-scale, 1));
+  transition:
+    --icon-tx 0.32s var(--ease),
+    --icon-ty 0.32s var(--ease),
+    --icon-rot 0.32s var(--ease),
+    --icon-scale 0.32s var(--ease);
 }
 
 /* Tailored, barely-there physical micro-motions per icon */
 a.ilink:hover .ilink-icon {
-  transform: translateY(-0.8px);
+  --icon-ty: -0.8px;
 }
 
 a.ilink[data-icon='globe']:hover .ilink-icon,
 a.ilink[data-icon='planet']:hover .ilink-icon,
 a.ilink[data-icon='orbit']:hover .ilink-icon {
-  transform: rotate(14deg) scale(1.04);
+  --icon-ty: 0px;
+  --icon-rot: 14deg;
+  --icon-scale: 1.04;
 }
 
 a.ilink[data-icon='mail']:hover .ilink-icon {
-  transform: translateY(-1.2px) rotate(-3deg);
+  --icon-ty: -1.2px;
+  --icon-rot: -3deg;
 }
 
 a.ilink[data-icon='linkedin']:hover .ilink-icon,
@@ -522,23 +565,28 @@ a.ilink[data-icon='code']:hover .ilink-icon,
 a.ilink[data-icon='cpu']:hover .ilink-icon,
 a.ilink[data-icon='blueprint']:hover .ilink-icon,
 a.ilink[data-icon='truss']:hover .ilink-icon {
-  transform: scale(1.08);
+  --icon-ty: 0px;
+  --icon-scale: 1.08;
 }
 
 a.ilink[data-icon='doc']:hover .ilink-icon,
 a.ilink[data-icon='book']:hover .ilink-icon {
-  transform: translateY(-1px) rotate(-4deg);
+  --icon-ty: -1px;
+  --icon-rot: -4deg;
 }
 
 a.ilink[data-icon='pen']:hover .ilink-icon,
 a.ilink[data-icon='telescope']:hover .ilink-icon {
-  transform: rotate(-12deg) translate(0.5px, -0.5px);
+  --icon-tx: 0.5px;
+  --icon-ty: -0.5px;
+  --icon-rot: -12deg;
 }
 
 a.ilink[data-icon='wrench']:hover .ilink-icon,
 a.ilink[data-icon='caliper']:hover .ilink-icon,
 a.ilink[data-icon='micrometer']:hover .ilink-icon {
-  transform: rotate(-14deg);
+  --icon-ty: 0px;
+  --icon-rot: -14deg;
 }
 
 a.ilink[data-icon='cog']:hover .ilink-icon,
@@ -548,47 +596,54 @@ a.ilink[data-icon='turbine']:hover .ilink-icon,
 a.ilink[data-icon='propeller']:hover .ilink-icon,
 a.ilink[data-icon='nut']:hover .ilink-icon,
 a.ilink[data-icon='pulley']:hover .ilink-icon {
-  transform: rotate(45deg);
+  --icon-ty: 0px;
+  --icon-rot: 45deg;
 }
 
 a.ilink[data-icon='wind']:hover .ilink-icon,
 a.ilink[data-icon='airfoil']:hover .ilink-icon,
 a.ilink[data-icon='chassis']:hover .ilink-icon {
-  transform: translateX(2.2px);
+  --icon-tx: 2.2px;
+  --icon-ty: 0px;
 }
 
 a.ilink[data-icon='rocket']:hover .ilink-icon,
 a.ilink[data-icon='jet']:hover .ilink-icon,
 a.ilink[data-icon='glider']:hover .ilink-icon,
 a.ilink[data-icon='capsule']:hover .ilink-icon {
-  transform: translate(1.5px, -1.5px);
+  --icon-tx: 1.5px;
+  --icon-ty: -1.5px;
 }
 
 a.ilink[data-icon='nozzle']:hover .ilink-icon,
 a.ilink[data-icon='piston']:hover .ilink-icon,
 a.ilink[data-icon='spring']:hover .ilink-icon,
 a.ilink[data-icon='mill']:hover .ilink-icon {
-  transform: translateY(-1.8px);
+  --icon-ty: -1.8px;
 }
 
 a.ilink[data-icon='atom']:hover .ilink-icon,
 a.ilink[data-icon='compass']:hover .ilink-icon,
 a.ilink[data-icon='radar']:hover .ilink-icon,
 a.ilink[data-icon='spark']:hover .ilink-icon {
-  transform: rotate(20deg) scale(1.05);
+  --icon-ty: 0px;
+  --icon-rot: 20deg;
+  --icon-scale: 1.05;
 }
 
 a.ilink[data-icon='bolt']:hover .ilink-icon,
 a.ilink[data-icon='flame']:hover .ilink-icon,
 a.ilink[data-icon='battery']:hover .ilink-icon {
-  transform: translateY(-1px) scale(1.07);
+  --icon-ty: -1px;
+  --icon-scale: 1.07;
 }
 
 a.ilink[data-icon='gauge']:hover .ilink-icon,
 a.ilink[data-icon='altimeter']:hover .ilink-icon,
 a.ilink[data-icon='valve']:hover .ilink-icon,
 a.ilink[data-icon='cam']:hover .ilink-icon {
-  transform: rotate(12deg);
+  --icon-ty: 0px;
+  --icon-rot: 12deg;
 }
 
 a.ilink .ilink-ext {
@@ -598,12 +653,17 @@ a.ilink .ilink-ext {
   margin-left: 0.16em;
   color: var(--ink-muted);
   vertical-align: 0.1em;
-  transition: transform 0.24s var(--ease), color 0.2s var(--ease);
+  transform: translate(var(--icon-tx, 0px), var(--icon-ty, 0px));
+  transition:
+    --icon-tx 0.24s var(--ease),
+    --icon-ty 0.24s var(--ease),
+    color 0.2s var(--ease);
 }
 
 a.ilink:hover .ilink-ext {
   color: var(--ink);
-  transform: translate(1.5px, -1.5px);
+  --icon-tx: 1.5px;
+  --icon-ty: -1.5px;
 }
 
 /* Shared Rich-Text Prose (Reader + WYSIWYG Editor) */

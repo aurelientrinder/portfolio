@@ -1,7 +1,7 @@
 ---
 import Layout from '../layouts/Layout.astro';
 import InlineLink from '../components/InlineLink.astro';
-import { getDarkIconColor, getDarkIconFill, INLINE_ICON_PATHS } from '../lib/icons';
+import { getDarkIconColor, getDarkIconFill, getMatchingTintForColor, INLINE_ICON_PATHS } from '../lib/icons';
 import { getAllProjects } from '../lib/projects';
 import { getAllPosts } from '../lib/writing';
 import { formatPostDateParts } from '../lib/date';
@@ -23,12 +23,13 @@ const normalizedProjects = projects.map((project) => {
   const hasDetails = Boolean(
     hasRichBody || project.fullDescription?.trim() || images.length > 0 || project.demo || project.github
   );
+  const iconFillLight = project.iconFill || getMatchingTintForColor(project.iconColor);
 
   return {
     ...project,
     iconColorDark: getDarkIconColor(project.iconColor),
-    iconFillLight: project.iconFill || 'none',
-    iconFillDark: getDarkIconFill(project.iconFill),
+    iconFillLight,
+    iconFillDark: getDarkIconFill(iconFillLight),
     images,
     paragraphs,
     hasRichBody,
@@ -84,8 +85,8 @@ const normalizedProjects = projects.map((project) => {
                       <svg
                         class="entry-icon"
                         viewBox="0 0 24 24"
-                        width="15"
-                        height="15"
+                        width="16"
+                        height="16"
                         fill="none"
                         stroke="currentColor"
                         stroke-width="1.8"
@@ -108,8 +109,8 @@ const normalizedProjects = projects.map((project) => {
                       <svg
                         class="entry-icon"
                         viewBox="0 0 24 24"
-                        width="15"
-                        height="15"
+                        width="16"
+                        height="16"
                         fill="none"
                         stroke="currentColor"
                         stroke-width="1.8"
@@ -355,7 +356,8 @@ const normalizedProjects = projects.map((project) => {
   .project-item,
   .writing-item,
   .empty-writing {
-    transition: opacity 0.28s var(--ease);
+    opacity: var(--item-opacity, 1);
+    transition: --item-opacity 0.28s var(--ease);
   }
 
   /* Quiet focus-dimming on sibling items when hovering a project or writing link */
@@ -363,11 +365,11 @@ const normalizedProjects = projects.map((project) => {
     main:not(:has(.project-link[aria-expanded='true']))
       .project-list:has(.project-link:hover)
       .project-item:not(:has(.project-link:hover)) {
-      opacity: var(--dim-opacity);
+      --item-opacity: var(--dim-opacity);
     }
 
     .writing-list:has(.writing-link:hover) .writing-item:not(:has(.writing-link:hover)) {
-      opacity: var(--dim-opacity);
+      --item-opacity: var(--dim-opacity);
     }
   }
 
@@ -378,13 +380,13 @@ const normalizedProjects = projects.map((project) => {
   main:has(.project-link[aria-expanded='true']) .project-item:not(:has(.project-link[aria-expanded='true'])),
   main:has(.project-link[aria-expanded='true']) .writing-item,
   main:has(.project-link[aria-expanded='true']) .empty-writing {
-    opacity: var(--dim-opacity);
+    --item-opacity: var(--dim-opacity);
   }
 
   @media (hover: hover) {
     main:has(.project-link[aria-expanded='true']) .project-item:has(.project-link:hover),
     main:has(.project-link[aria-expanded='true']) .writing-item:has(.writing-link:hover) {
-      opacity: 1;
+      --item-opacity: 1;
     }
   }
 
@@ -406,11 +408,12 @@ const normalizedProjects = projects.map((project) => {
     color: var(--ink);
     cursor: pointer;
     text-align: left;
-    transition: opacity 0.15s var(--ease);
+    opacity: var(--item-opacity, 1);
+    transition: --item-opacity 0.15s var(--ease);
   }
 
   .project-link:active {
-    opacity: 0.72;
+    --item-opacity: 0.72;
   }
 
   .project-link-text {
@@ -447,25 +450,34 @@ const normalizedProjects = projects.map((project) => {
   }
 
   .entry-icon {
+    width: 16px;
+    height: 16px;
     color: var(--icon-color, var(--ink));
     flex-shrink: 0;
     transform-origin: center;
-    transition: transform 0.36s var(--ease);
+    transform: translate(var(--icon-tx, 0px), var(--icon-ty, 0px)) rotate(var(--icon-rot, 0deg)) scale(var(--icon-scale, 1));
+    transition:
+      --icon-tx 0.36s var(--ease),
+      --icon-ty 0.36s var(--ease),
+      --icon-rot 0.36s var(--ease),
+      --icon-scale 0.36s var(--ease);
   }
 
   /* Mechanical & physical icon micro-motions on hover & expanded state */
   .project-link:hover .entry-icon {
-    transform: translateY(-1px);
+    --icon-ty: -1px;
   }
 
   .project-link[data-icon='cog']:hover .entry-icon,
   .project-link[data-icon='gear-pair']:hover .entry-icon {
-    transform: rotate(52deg);
+    --icon-ty: 0px;
+    --icon-rot: 52deg;
   }
 
   .project-link[data-icon='cog'][aria-expanded='true'] .entry-icon,
   .project-link[data-icon='gear-pair'][aria-expanded='true'] .entry-icon {
-    transform: rotate(90deg);
+    --icon-ty: 0px;
+    --icon-rot: 90deg;
   }
 
   .project-link[data-icon='turbine']:hover .entry-icon,
@@ -473,7 +485,8 @@ const normalizedProjects = projects.map((project) => {
   .project-link[data-icon='bearing']:hover .entry-icon,
   .project-link[data-icon='pulley']:hover .entry-icon,
   .project-link[data-icon='disc']:hover .entry-icon {
-    transform: rotate(40deg);
+    --icon-ty: 0px;
+    --icon-rot: 40deg;
   }
 
   .project-link[data-icon='turbine'][aria-expanded='true'] .entry-icon,
@@ -481,17 +494,20 @@ const normalizedProjects = projects.map((project) => {
   .project-link[data-icon='bearing'][aria-expanded='true'] .entry-icon,
   .project-link[data-icon='pulley'][aria-expanded='true'] .entry-icon,
   .project-link[data-icon='disc'][aria-expanded='true'] .entry-icon {
-    transform: rotate(72deg);
+    --icon-ty: 0px;
+    --icon-rot: 72deg;
   }
 
   .project-link[data-icon='nut']:hover .entry-icon,
   .project-link[data-icon='valve']:hover .entry-icon {
-    transform: rotate(30deg);
+    --icon-ty: 0px;
+    --icon-rot: 30deg;
   }
 
   .project-link[data-icon='nut'][aria-expanded='true'] .entry-icon,
   .project-link[data-icon='valve'][aria-expanded='true'] .entry-icon {
-    transform: rotate(60deg);
+    --icon-ty: 0px;
+    --icon-rot: 60deg;
   }
 
   .project-link[data-icon='wrench']:hover .entry-icon,
@@ -500,26 +516,30 @@ const normalizedProjects = projects.map((project) => {
   .project-link[data-icon='bolt-hex']:hover .entry-icon,
   .project-link[data-icon='lathe']:hover .entry-icon,
   .project-link[data-icon='anvil']:hover .entry-icon {
-    transform: rotate(-16deg);
+    --icon-ty: 0px;
+    --icon-rot: -16deg;
   }
 
   .project-link[data-icon='wrench'][aria-expanded='true'] .entry-icon,
   .project-link[data-icon='caliper'][aria-expanded='true'] .entry-icon,
   .project-link[data-icon='micrometer'][aria-expanded='true'] .entry-icon {
-    transform: rotate(-26deg);
+    --icon-ty: 0px;
+    --icon-rot: -26deg;
   }
 
   .project-link[data-icon='wind']:hover .entry-icon,
   .project-link[data-icon='airfoil']:hover .entry-icon,
   .project-link[data-icon='chassis']:hover .entry-icon,
   .project-link[data-icon='chain']:hover .entry-icon {
-    transform: translateX(2.5px);
+    --icon-tx: 2.5px;
+    --icon-ty: 0px;
   }
 
   .project-link[data-icon='wind'][aria-expanded='true'] .entry-icon,
   .project-link[data-icon='airfoil'][aria-expanded='true'] .entry-icon,
   .project-link[data-icon='chassis'][aria-expanded='true'] .entry-icon {
-    transform: translateX(3px);
+    --icon-tx: 3px;
+    --icon-ty: 0px;
   }
 
   .project-link[data-icon='rocket']:hover .entry-icon,
@@ -528,7 +548,8 @@ const normalizedProjects = projects.map((project) => {
   .project-link[data-icon='satellite']:hover .entry-icon,
   .project-link[data-icon='dish']:hover .entry-icon,
   .project-link[data-icon='telescope']:hover .entry-icon {
-    transform: translate(1.5px, -1.5px);
+    --icon-tx: 1.5px;
+    --icon-ty: -1.5px;
   }
 
   .project-link[data-icon='nozzle']:hover .entry-icon,
@@ -536,11 +557,11 @@ const normalizedProjects = projects.map((project) => {
   .project-link[data-icon='spring']:hover .entry-icon,
   .project-link[data-icon='mill']:hover .entry-icon,
   .project-link[data-icon='capsule']:hover .entry-icon {
-    transform: translateY(-2px);
+    --icon-ty: -2px;
   }
 
   .project-link[data-icon='parachute']:hover .entry-icon {
-    transform: translateY(1.5px);
+    --icon-ty: 1.5px;
   }
 
   .project-link[data-icon='atom']:hover .entry-icon,
@@ -549,18 +570,22 @@ const normalizedProjects = projects.map((project) => {
   .project-link[data-icon='planet']:hover .entry-icon,
   .project-link[data-icon='radar']:hover .entry-icon,
   .project-link[data-icon='spark']:hover .entry-icon {
-    transform: rotate(18deg) scale(1.05);
+    --icon-ty: 0px;
+    --icon-rot: 18deg;
+    --icon-scale: 1.05;
   }
 
   .project-link[data-icon='bolt']:hover .entry-icon,
   .project-link[data-icon='flame']:hover .entry-icon {
-    transform: translateY(-1px) scale(1.07);
+    --icon-ty: -1px;
+    --icon-scale: 1.07;
   }
 
   .project-link[data-icon='gauge']:hover .entry-icon,
   .project-link[data-icon='cam']:hover .entry-icon,
   .project-link[data-icon='altimeter']:hover .entry-icon {
-    transform: rotate(10deg);
+    --icon-ty: 0px;
+    --icon-rot: 10deg;
   }
 
   .project-desc {
@@ -575,15 +600,16 @@ const normalizedProjects = projects.map((project) => {
   .project-drawer {
     display: grid;
     grid-template-rows: 0fr;
-    opacity: 0;
+    --item-opacity: 0;
+    opacity: var(--item-opacity, 1);
     transition:
       grid-template-rows 0.38s var(--ease),
-      opacity 0.32s var(--ease);
+      --item-opacity 0.32s var(--ease);
   }
 
   .project-drawer[data-open='true'] {
     grid-template-rows: 1fr;
-    opacity: 1;
+    --item-opacity: 1;
   }
 
   .project-drawer-inner {
@@ -592,12 +618,13 @@ const normalizedProjects = projects.map((project) => {
 
   .project-body {
     padding: 0.85rem 0 0.2rem 1.24rem;
-    transform: translateY(-4px);
-    transition: transform 0.38s var(--ease);
+    --icon-ty: -4px;
+    transform: translateY(var(--icon-ty, 0px));
+    transition: --icon-ty 0.38s var(--ease);
   }
 
   .project-drawer[data-open='true'] .project-body {
-    transform: translateY(0);
+    --icon-ty: 0px;
   }
 
   .project-prose {
@@ -632,16 +659,18 @@ const normalizedProjects = projects.map((project) => {
 
   .project-figure {
     margin: 0;
-    opacity: 0;
-    transform: translateY(5px);
+    --item-opacity: 0;
+    --icon-ty: 5px;
+    opacity: var(--item-opacity, 1);
+    transform: translateY(var(--icon-ty, 0px));
     transition:
-      opacity 0.4s var(--ease) var(--fig-delay, 60ms),
-      transform 0.42s var(--ease) var(--fig-delay, 60ms);
+      --item-opacity 0.4s var(--ease) var(--fig-delay, 60ms),
+      --icon-ty 0.42s var(--ease) var(--fig-delay, 60ms);
   }
 
   .project-drawer[data-open='true'] .project-figure {
-    opacity: 1;
-    transform: translateY(0);
+    --item-opacity: 1;
+    --icon-ty: 0px;
   }
 
   .lightbox-trigger {
@@ -692,7 +721,8 @@ const normalizedProjects = projects.map((project) => {
     grid-template-columns: 8.15rem minmax(0, 1fr);
     gap: 0.85rem;
     align-items: baseline;
-    transition: opacity 0.28s var(--ease);
+    opacity: var(--item-opacity, 1);
+    transition: --item-opacity 0.28s var(--ease);
   }
 
   .writing-date {

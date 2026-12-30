@@ -359,6 +359,24 @@ export const DARK_ICON_FILL_MAP: Record<string, string> = {
   '#52525b': '#71717a'
 };
 
+// Curated primary stroke hex -> matching soft pastel tint fill hex
+export const DEFAULT_COLOR_FILL: Record<string, string> = {
+  '#111111': '#e4e4e7',
+  '#52525b': '#e4e4e7',
+  '#1d4ed8': '#dbeafe',
+  '#2563eb': '#dbeafe',
+  '#0a66c2': '#dbeafe',
+  '#0369a1': '#dbeafe',
+  '#0e7490': '#ccfbf1',
+  '#0f766e': '#ccfbf1',
+  '#15803d': '#dcfce7',
+  '#b45309': '#fef3c7',
+  '#a16207': '#fef3c7',
+  '#c2410c': '#ffedd5',
+  '#9f1239': '#ffe4e6',
+  '#4338ca': '#e0e7ff'
+};
+
 function parseHexRgb(hex: string): [number, number, number] | null {
   const clean = hex.trim().toLowerCase();
   if (!/^#[0-9a-f]{6}$/.test(clean)) return null;
@@ -400,6 +418,26 @@ export function getDarkIconFill(hex: string | undefined): string {
   return rgbToHex(17 + (r - 17) * 0.24, 17 + (g - 17) * 0.24, 17 + (b - 17) * 0.24);
 }
 
+/**
+ * Returns a soft pastel fill tint matching the given primary stroke hex color.
+ * Uses the curated architectural tint palette for known colors and blends a
+ * gentle 16% tint on white for arbitrary custom picker colors.
+ */
+export function getMatchingTintForColor(hex?: string): string {
+  const clean = sanitizeHexColor(hex);
+  if (!clean) return '#e4e4e7';
+  const curated = DEFAULT_COLOR_FILL[clean];
+  if (curated) return curated;
+  const rgb = parseHexRgb(clean);
+  if (!rgb) return '#e4e4e7';
+  const [r, g, b] = rgb;
+  return rgbToHex(255 * 0.84 + r * 0.16, 255 * 0.84 + g * 0.16, 255 * 0.84 + b * 0.16);
+}
+
+export const DEFAULT_ICON_FILL: Record<Exclude<InlineIconName, 'none'>, string> = Object.fromEntries(
+  Object.entries(DEFAULT_ICON_COLOR).map(([name, color]) => [name, getMatchingTintForColor(color)])
+) as Record<Exclude<InlineIconName, 'none'>, string>;
+
 export function sanitizeIconName(raw: unknown, fallback: Exclude<InlineIconName, 'none'> = 'doc'): Exclude<InlineIconName, 'none'> {
   if (typeof raw === 'string' && raw in INLINE_ICON_PATHS) {
     return raw as Exclude<InlineIconName, 'none'>;
@@ -416,6 +454,7 @@ export function sanitizeHexColor(raw: unknown): string | undefined {
 export function sanitizeFillColor(raw: unknown): string | undefined {
   if (typeof raw !== 'string') return undefined;
   const trimmed = raw.trim().toLowerCase();
-  if (!trimmed || trimmed === 'none' || trimmed === 'transparent') return undefined;
+  if (!trimmed) return undefined;
+  if (trimmed === 'none' || trimmed === 'transparent') return 'none';
   return /^#[0-9a-f]{6}$/.test(trimmed) ? trimmed : undefined;
 }

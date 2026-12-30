@@ -1,5 +1,5 @@
 ---
-import { getDarkIconColor, getDarkIconFill, INLINE_ICON_PATHS, type InlineIconName } from '../lib/icons';
+import { getDarkIconColor, getDarkIconFill, getMatchingTintForColor, INLINE_ICON_PATHS, type InlineIconName } from '../lib/icons';
 
 interface Props {
   href: string;
@@ -12,12 +12,13 @@ interface Props {
 
 const { href, icon = 'none', iconColor, iconFill, external = false, class: className = '' } = Astro.props;
 const iconPath = icon !== 'none' ? INLINE_ICON_PATHS[icon] : null;
+const resolvedFill = iconFill || (iconColor ? getMatchingTintForColor(iconColor) : undefined);
 const styleParts: string[] = [];
 if (iconColor) {
   styleParts.push(`--icon-light: ${iconColor};`, `--icon-dark: ${getDarkIconColor(iconColor)};`);
 }
-if (iconFill) {
-  styleParts.push(`--fill-light: ${iconFill};`, `--fill-dark: ${getDarkIconFill(iconFill)};`);
+if (resolvedFill) {
+  styleParts.push(`--fill-light: ${resolvedFill};`, `--fill-dark: ${getDarkIconFill(resolvedFill)};`);
 }
 const inlineStyle = styleParts.length > 0 ? styleParts.join(' ') : undefined;
 ---
@@ -29,6 +30,6 @@ const inlineStyle = styleParts.length > 0 ? styleParts.join(' ') : undefined;
   rel={external ? 'noopener noreferrer' : undefined}
   data-icon={icon !== 'none' ? icon : undefined}
   data-adaptive-stroke={iconColor ? '' : undefined}
-  data-adaptive-fill={iconFill ? '' : undefined}
+  data-adaptive-fill={resolvedFill ? '' : undefined}
   style={inlineStyle}
->{iconPath && <svg class="ilink-icon" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" set:html={iconPath} />}<span class="ilink-label"><slot /></span>{external && <span class="ilink-ext" aria-hidden="true">↗</span>}</a>
+>{iconPath && <svg class="ilink-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" set:html={iconPath} />}<span class="ilink-label"><slot /></span>{external && <span class="ilink-ext" aria-hidden="true">↗</span>}</a>

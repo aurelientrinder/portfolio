@@ -1,6 +1,6 @@
 ---
 import Layout from '../../layouts/Layout.astro';
-import { DEFAULT_ICON_COLOR, getDarkIconColor, getDarkIconFill, INLINE_ICON_PATHS } from '../../lib/icons';
+import { DEFAULT_ICON_COLOR, getDarkIconColor, getDarkIconFill, getMatchingTintForColor, INLINE_ICON_PATHS } from '../../lib/icons';
 import { estimateReadingTime, getAllPosts, type WritingPost } from '../../lib/writing';
 import { formatPostDate } from '../../lib/date';
 
@@ -27,8 +27,8 @@ const stats = estimateReadingTime(post.content);
 const iconName = post.icon || 'doc';
 const iconColor = post.iconColor || DEFAULT_ICON_COLOR[iconName];
 const iconColorDark = getDarkIconColor(iconColor);
-const iconFillLight = post.iconFill || 'none';
-const iconFillDark = getDarkIconFill(post.iconFill);
+const iconFillLight = post.iconFill || getMatchingTintForColor(iconColor);
+const iconFillDark = getDarkIconFill(iconFillLight);
 const formattedDate = formatPostDate(post.date);
 ---
 
@@ -58,8 +58,8 @@ const formattedDate = formatPostDate(post.date);
             <svg
               class="post-title-icon"
               viewBox="0 0 24 24"
-              width="22"
-              height="22"
+              width="24"
+              height="24"
               fill="none"
               stroke="currentColor"
               stroke-width="1.8"
@@ -161,7 +161,8 @@ const formattedDate = formatPostDate(post.date);
 
   .back-arrow {
     display: inline-block;
-    transition: transform 0.24s var(--ease);
+    transform: translateX(var(--icon-tx, 0px));
+    transition: --icon-tx 0.24s var(--ease);
   }
 
   .back-link:hover {
@@ -169,7 +170,7 @@ const formattedDate = formatPostDate(post.date);
   }
 
   .back-link:hover .back-arrow {
-    transform: translateX(-2.5px);
+    --icon-tx: -2.5px;
   }
 
   .post-meta {
@@ -196,9 +197,9 @@ const formattedDate = formatPostDate(post.date);
 
   .post-title-icon {
     flex-shrink: 0;
-    width: 0.85em;
-    height: 0.85em;
-    margin-top: 0.18em;
+    width: 24px;
+    height: 24px;
+    margin-top: 0.16em;
     color: var(--icon-color, var(--ink));
   }
 
@@ -230,7 +231,8 @@ const formattedDate = formatPostDate(post.date);
   .pager-arrow {
     display: inline-block;
     text-decoration: none;
-    transition: transform 0.24s var(--ease);
+    transform: translateX(var(--icon-tx, 0px));
+    transition: --icon-tx 0.24s var(--ease);
   }
 
   .pager-label {
@@ -249,11 +251,11 @@ const formattedDate = formatPostDate(post.date);
   }
 
   .post-pager a:hover .pager-arrow:first-child {
-    transform: translateX(-2px);
+    --icon-tx: -2px;
   }
 
   .post-pager a:hover .pager-arrow:last-child {
-    transform: translateX(2px);
+    --icon-tx: 2px;
   }
 
   .pager-right {

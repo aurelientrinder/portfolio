@@ -26,7 +26,8 @@ function sanitizeHexColor(raw) {
 function sanitizeFillColor(raw) {
   if (typeof raw !== 'string') return undefined;
   const t = raw.trim().toLowerCase();
-  if (!t || t === 'none' || t === 'transparent') return undefined;
+  if (!t) return undefined;
+  if (t === 'none' || t === 'transparent') return 'none';
   return /^#[0-9a-f]{6}$/.test(t) ? t : undefined;
 }
 
