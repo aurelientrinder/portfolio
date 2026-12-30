@@ -43,7 +43,7 @@ function measureContentEditableCaret(
   const container = range.startContainer;
   const offset = range.startOffset;
 
-  // 2. Text node fallback (character immediately before or after caret)
+  // 2. Text node fallback (character immediately before or after caret, or adjacent inline elements)
   if (container.nodeType === Node.TEXT_NODE) {
     const text = container.textContent || '';
     if (offset > 0 && text.length > 0) {
@@ -65,6 +65,32 @@ function measureContentEditableCaret(
         return { left: r.left, top: r.top, height: r.height };
       }
     }
+
+    // Zero-width or empty text anchor adjacent to an inline element (e.g. inline link)
+    if (offset > 0 || text.length === 0 || text === '\u200B') {
+      const prev = container.previousSibling;
+      if (prev && prev.nodeType === Node.ELEMENT_NODE) {
+        const prevEl = prev as HTMLElement;
+        if (prevEl.tagName !== 'FIGURE' && prevEl.tagName !== 'HR' && prevEl.tagName !== 'BR') {
+          const prevRect = prevEl.getBoundingClientRect();
+          if (prevRect.height > 0 && prevRect.width > 0) {
+            return { left: prevRect.right, top: prevRect.top, height: prevRect.height };
+          }
+        }
+      }
+    }
+    if (offset === 0) {
+      const next = container.nextSibling;
+      if (next && next.nodeType === Node.ELEMENT_NODE) {
+        const nextEl = next as HTMLElement;
+        if (nextEl.tagName !== 'FIGURE' && nextEl.tagName !== 'HR' && nextEl.tagName !== 'BR') {
+          const nextRect = nextEl.getBoundingClientRect();
+          if (nextRect.height > 0 && nextRect.width > 0) {
+            return { left: nextRect.left, top: nextRect.top, height: nextRect.height };
+          }
+        }
+      }
+    }
   }
 
   // 3. Element container fallback (empty paragraph, <br>, right after inline element, or empty surface)
@@ -74,22 +100,24 @@ function measureContentEditableCaret(
       : container.parentElement;
 
   if (el) {
-    const childAt = el.childNodes[offset];
-    if (childAt && childAt.nodeType === Node.ELEMENT_NODE) {
-      const childRect = (childAt as HTMLElement).getBoundingClientRect();
-      if (childRect.height > 0) {
-        return { left: childRect.left, top: childRect.top, height: childRect.height };
+    if (container.nodeType === Node.ELEMENT_NODE) {
+      const childAt = el.childNodes[offset];
+      if (childAt && childAt.nodeType === Node.ELEMENT_NODE) {
+        const childRect = (childAt as HTMLElement).getBoundingClientRect();
+        if (childRect.height > 0) {
+          return { left: childRect.left, top: childRect.top, height: childRect.height };
+        }
       }
-    }
 
-    if (offset > 0) {
-      const prev = el.childNodes[offset - 1];
-      if (prev && prev.nodeType === Node.ELEMENT_NODE) {
-        const prevEl = prev as HTMLElement;
-        if (prevEl.tagName !== 'FIGURE' && prevEl.tagName !== 'HR') {
-          const prevRect = prevEl.getBoundingClientRect();
-          if (prevRect.height > 0 && prevRect.width > 0) {
-            return { left: prevRect.right, top: prevRect.top, height: prevRect.height };
+      if (offset > 0) {
+        const prev = el.childNodes[offset - 1];
+        if (prev && prev.nodeType === Node.ELEMENT_NODE) {
+          const prevEl = prev as HTMLElement;
+          if (prevEl.tagName !== 'FIGURE' && prevEl.tagName !== 'HR') {
+            const prevRect = prevEl.getBoundingClientRect();
+            if (prevRect.height > 0 && prevRect.width > 0) {
+              return { left: prevRect.right, top: prevRect.top, height: prevRect.height };
+            }
           }
         }
       }

@@ -24,6 +24,12 @@ const linkPickerIcons = [
 
 const iconPathsJson = JSON.stringify(INLINE_ICON_PATHS);
 const defaultIconColorsJson = JSON.stringify(DEFAULT_ICON_COLOR);
+const editorIconCss = Object.entries(INLINE_ICON_PATHS)
+  .map(([name, inner]) => {
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">${inner}</svg>`;
+    return `.editor-surface a.ilink[data-icon="${name}"]:not(:has(> svg.ilink-icon))::before{--ilink-mask:url("data:image/svg+xml,${encodeURIComponent(svg)}");}`;
+  })
+  .join('\n');
 const today = new Date().toISOString().slice(0, 10);
 ---
 
@@ -452,6 +458,7 @@ const today = new Date().toISOString().slice(0, 10);
 
   <script id="iconPathsData" type="application/json" set:html={iconPathsJson} />
   <script id="defaultIconColorsData" type="application/json" set:html={defaultIconColorsJson} />
+  <style is:inline set:html={editorIconCss} />
 </Layout>
 
 <script>
@@ -929,6 +936,25 @@ const today = new Date().toISOString().slice(0, 10);
       updatePublishButtonLabel();
     };
 
+    const ZWS = '\u200B';
+    const BLOCK_TAGS = new Set([
+      'P',
+      'DIV',
+      'H1',
+      'H2',
+      'H3',
+      'H4',
+      'H5',
+      'H6',
+      'UL',
+      'OL',
+      'BLOCKQUOTE',
+      'PRE',
+      'FIGURE',
+      'HR',
+      'TABLE'
+    ]);
+
     const getCleanHtml = () => {
       const clone = editorSurface.cloneNode(true) as HTMLDivElement;
       clone.querySelectorAll('.inline-fig-tools, figcaption').forEach((el) => el.remove());
@@ -939,18 +965,81 @@ const today = new Date().toISOString().slice(0, 10);
       clone.querySelectorAll('[contenteditable]').forEach((el) => el.removeAttribute('contenteditable'));
       clone.querySelectorAll('script, style').forEach((el) => el.remove());
 
-      Array.from(clone.childNodes).forEach((node) => {
-        if (node.nodeType === Node.TEXT_NODE && node.textContent?.trim()) {
-          const p = document.createElement('p');
-          p.textContent = node.textContent;
-          node.replaceWith(p);
-        } else if (node.nodeType === Node.ELEMENT_NODE && (node as HTMLElement).tagName === 'DIV') {
-          const el = node as HTMLElement;
-          const p = document.createElement('p');
-          p.innerHTML = el.innerHTML;
-          el.replaceWith(p);
+      // Strip editor-only zero-width caret anchors
+      const textWalker = document.createTreeWalker(clone, NodeFilter.SHOW_TEXT);
+      const emptyTextNodes: Text[] = [];
+      let tNode: Text | null;
+      while ((tNode = textWalker.nextNode() as Text | null)) {
+        const raw = tNode.textContent || '';
+        if (raw.includes(ZWS)) {
+          const cleaned = raw.replace(/\u200B/g, '');
+          if (cleaned === '') emptyTextNodes.push(tNode);
+          else tNode.textContent = cleaned;
+        }
+      }
+      emptyTextNodes.forEach((n) => n.remove());
+
+      // Restore published inline-link markup (<svg class="ilink-icon"> and <span class="ilink-ext">↗</span>)
+      clone.querySelectorAll<HTMLAnchorElement>('a.ilink').forEach((a) => {
+        if ((a.textContent || '').trim() === '') {
+          a.remove();
+          return;
+        }
+        const icon = a.dataset.icon;
+        if (icon && ICON_PATHS[icon] && !a.querySelector('svg.ilink-icon')) {
+          const svgWrap = document.createElement('span');
+          svgWrap.innerHTML = `<svg class="ilink-icon" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON_PATHS[icon]}</svg>`;
+          if (svgWrap.firstChild) a.prepend(svgWrap.firstChild);
+        }
+        if (a.dataset.ext === 'true') {
+          a.removeAttribute('data-ext');
+          if (!a.querySelector('.ilink-ext')) {
+            const ext = document.createElement('span');
+            ext.className = 'ilink-ext';
+            ext.setAttribute('aria-hidden', 'true');
+            ext.textContent = '↗';
+            a.appendChild(ext);
+          }
         }
       });
+
+      // Group consecutive top-level inline nodes (text + links + formatting) into a single <p>
+      const normalizedChildren: Node[] = [];
+      let inlineRun: Node[] = [];
+
+      const flushInlineRun = () => {
+        if (inlineRun.length === 0) return;
+        const hasMeaningful = inlineRun.some((n) =>
+          n.nodeType === Node.TEXT_NODE
+            ? Boolean((n.textContent || '').trim())
+            : n.nodeType === Node.ELEMENT_NODE && (n as HTMLElement).tagName !== 'BR'
+        );
+        if (hasMeaningful) {
+          const p = document.createElement('p');
+          inlineRun.forEach((n) => p.appendChild(n));
+          normalizedChildren.push(p);
+        }
+        inlineRun = [];
+      };
+
+      Array.from(clone.childNodes).forEach((node) => {
+        if (node.nodeType === Node.ELEMENT_NODE && BLOCK_TAGS.has((node as HTMLElement).tagName)) {
+          flushInlineRun();
+          const el = node as HTMLElement;
+          if (el.tagName === 'DIV') {
+            const p = document.createElement('p');
+            p.innerHTML = el.innerHTML;
+            normalizedChildren.push(p);
+          } else {
+            normalizedChildren.push(el);
+          }
+        } else {
+          inlineRun.push(node);
+        }
+      });
+      flushInlineRun();
+
+      clone.replaceChildren(...normalizedChildren);
 
       while (clone.lastElementChild?.tagName === 'P') {
         const html = clone.lastElementChild.innerHTML.replace(/<br\s*\/?>/gi, '').trim();
@@ -967,7 +1056,7 @@ const today = new Date().toISOString().slice(0, 10);
     const getEditorPlainText = () => {
       const clone = editorSurface.cloneNode(true) as HTMLDivElement;
       clone.querySelectorAll('.inline-fig-tools').forEach((el) => el.remove());
-      return (clone.textContent || '').trim();
+      return (clone.textContent || '').replace(/\u200B/g, '').trim();
     };
 
     const hasMeaningfulContent = () => {
@@ -1136,10 +1225,344 @@ const today = new Date().toISOString().slice(0, 10);
       });
     };
 
-    const lockInlineIconEditability = () => {
-      editorSurface.querySelectorAll('a.ilink svg, a.ilink .ilink-ext').forEach((el) => {
-        el.setAttribute('contenteditable', 'false');
+    const isInlineLink = (node: Node | null): node is HTMLAnchorElement =>
+      Boolean(
+        node &&
+          node.nodeType === Node.ELEMENT_NODE &&
+          (node as HTMLElement).tagName === 'A' &&
+          (node as HTMLElement).classList.contains('ilink')
+      );
+
+    const isPureZwsText = (node: Node | null): node is Text =>
+      Boolean(node && node.nodeType === Node.TEXT_NODE && node.textContent === ZWS);
+
+    const isAtEndOfBlock = (node: Node): boolean => {
+      let sib: Node | null = node.nextSibling;
+      while (sib) {
+        if (sib.nodeType === Node.TEXT_NODE) {
+          if ((sib.textContent || '').replace(/[\u200B ]/g, '').length > 0) return false;
+        } else if (sib.nodeType === Node.ELEMENT_NODE) {
+          if ((sib as HTMLElement).tagName === 'BR') return true;
+          return false;
+        }
+        sib = sib.nextSibling;
+      }
+      return true;
+    };
+
+    const hasVisibleContentAfterLink = (a: HTMLAnchorElement): boolean => {
+      let sib: Node | null = a.nextSibling;
+      while (sib) {
+        if (sib.nodeType === Node.TEXT_NODE) {
+          if ((sib.textContent || '').replace(/[\u200B\u00A0\s]/g, '').length > 0) return true;
+        } else if (sib.nodeType === Node.ELEMENT_NODE) {
+          if ((sib as HTMLElement).tagName !== 'BR') return true;
+        }
+        sib = sib.nextSibling;
+      }
+      return false;
+    };
+
+    const getLinkEditableTextNodes = (a: HTMLAnchorElement): { first: Text; last: Text } | null => {
+      const walker = document.createTreeWalker(a, NodeFilter.SHOW_TEXT);
+      let first: Text | null = null;
+      let last: Text | null = null;
+      let cur: Text | null;
+      while ((cur = walker.nextNode() as Text | null)) {
+        if ((cur.textContent || '').length > 0) {
+          if (!first) first = cur;
+          last = cur;
+        }
+      }
+      return first && last ? { first, last } : null;
+    };
+
+    const getLinkTextRect = (a: HTMLAnchorElement): DOMRect | null => {
+      const nodes = getLinkEditableTextNodes(a);
+      if (!nodes) return null;
+      const r = document.createRange();
+      r.setStart(nodes.first, 0);
+      r.setEnd(nodes.last, (nodes.last.textContent || '').length);
+      const rect = r.getBoundingClientRect();
+      return rect.width > 0 || rect.height > 0 ? rect : null;
+    };
+
+    const setCollapsedCaret = (node: Node, offset: number, instant = false) => {
+      const sel = window.getSelection();
+      if (!sel) return;
+      const maxOffset =
+        node.nodeType === Node.TEXT_NODE
+          ? (node.textContent || '').length
+          : node.childNodes.length;
+      const clamped = Math.max(0, Math.min(offset, maxOffset));
+      const r = document.createRange();
+      r.setStart(node, clamped);
+      r.collapse(true);
+      sel.removeAllRanges();
+      sel.addRange(r);
+      editorCaret?.sync({ instant });
+    };
+
+    const ensureAnchorAfterLink = (a: HTMLAnchorElement): Text => {
+      const next = a.nextSibling;
+      if (next && next.nodeType === Node.TEXT_NODE) {
+        const t = next as Text;
+        const raw = t.textContent || '';
+        if (raw.length > 0) {
+          if (/^ +$/.test(raw) && isAtEndOfBlock(t)) {
+            t.textContent = '\u00A0'.repeat(raw.length);
+          }
+          return t;
+        }
+        t.remove();
+      }
+      const anchor = document.createTextNode(ZWS);
+      a.after(anchor);
+      return anchor;
+    };
+
+    const ensureAnchorBeforeLink = (a: HTMLAnchorElement): Text => {
+      const prev = a.previousSibling;
+      if (prev && prev.nodeType === Node.TEXT_NODE) {
+        const t = prev as Text;
+        if ((t.textContent || '').length > 0) {
+          return t;
+        }
+        t.remove();
+      }
+      const anchor = document.createTextNode(ZWS);
+      a.before(anchor);
+      return anchor;
+    };
+
+    const placeCaretAfterLink = (
+      a: HTMLAnchorElement,
+      opts: { atEndOfTrailingSpace?: boolean; instant?: boolean } = {}
+    ) => {
+      const { atEndOfTrailingSpace = false, instant = false } = opts;
+      const afterNode = ensureAnchorAfterLink(a);
+      const raw = afterNode.textContent || '';
+      let offset = 0;
+      if (isPureZwsText(afterNode)) {
+        offset = 1;
+      } else if (atEndOfTrailingSpace && /^\u00A0+$/.test(raw) && isAtEndOfBlock(afterNode)) {
+        offset = raw.length;
+      }
+      setCollapsedCaret(afterNode, offset, instant);
+    };
+
+    const placeCaretBeforeLink = (a: HTMLAnchorElement, instant = false) => {
+      const beforeNode = ensureAnchorBeforeLink(a);
+      const offset = isPureZwsText(beforeNode) ? 0 : (beforeNode.textContent || '').length;
+      setCollapsedCaret(beforeNode, offset, instant);
+    };
+
+    const isCaretAtStartOfLink = (range: Range, a: HTMLAnchorElement): boolean => {
+      if (!range.collapsed || !a.contains(range.startContainer)) return false;
+      const before = document.createRange();
+      before.setStart(a, 0);
+      before.setEnd(range.startContainer, range.startOffset);
+      return before.toString().replace(/\u200B/g, '').length === 0;
+    };
+
+    const isCaretAtEndOfLink = (range: Range, a: HTMLAnchorElement): boolean => {
+      if (!range.collapsed || !a.contains(range.startContainer)) return false;
+      const after = document.createRange();
+      after.setStart(range.startContainer, range.startOffset);
+      after.setEnd(a, a.childNodes.length);
+      return after.toString().replace(/\u200B/g, '').length === 0;
+    };
+
+    const getAdjacentLinkBeforeCaret = (range: Range): HTMLAnchorElement | null => {
+      if (!range.collapsed) return null;
+      const container = range.startContainer;
+      const offset = range.startOffset;
+      const insideEl = container.nodeType === Node.ELEMENT_NODE ? (container as HTMLElement) : container.parentElement;
+      if (insideEl?.closest('a.ilink')) return null;
+
+      if (container.nodeType === Node.TEXT_NODE) {
+        if ((isPureZwsText(container) || offset === 0) && isInlineLink(container.previousSibling)) {
+          return container.previousSibling;
+        }
+        return null;
+      }
+
+      if (container.nodeType === Node.ELEMENT_NODE && offset > 0) {
+        const prev = container.childNodes[offset - 1] || null;
+        if (isInlineLink(prev)) return prev;
+        if (isPureZwsText(prev) && isInlineLink(prev.previousSibling)) return prev.previousSibling;
+      }
+      return null;
+    };
+
+    const getAdjacentLinkAfterCaret = (range: Range): HTMLAnchorElement | null => {
+      if (!range.collapsed) return null;
+      const container = range.startContainer;
+      const offset = range.startOffset;
+      const insideEl = container.nodeType === Node.ELEMENT_NODE ? (container as HTMLElement) : container.parentElement;
+      if (insideEl?.closest('a.ilink')) return null;
+
+      if (container.nodeType === Node.TEXT_NODE) {
+        const len = (container.textContent || '').length;
+        if ((isPureZwsText(container) || offset === len) && isInlineLink(container.nextSibling)) {
+          return container.nextSibling;
+        }
+        return null;
+      }
+
+      if (container.nodeType === Node.ELEMENT_NODE) {
+        const next = container.childNodes[offset] || null;
+        if (isInlineLink(next)) return next;
+        if (isPureZwsText(next) && isInlineLink(next.nextSibling)) return next.nextSibling;
+      }
+      return null;
+    };
+
+    const hydrateInlineLinks = () => {
+      editorSurface.querySelectorAll<HTMLAnchorElement>('a.ilink').forEach((a) => {
+        const icon = a.dataset.icon;
+        if (icon && ICON_PATHS[icon]) {
+          a.querySelectorAll('svg.ilink-icon').forEach((svg) => svg.remove());
+        }
+        const extNodes = a.querySelectorAll('.ilink-ext');
+        if (extNodes.length > 0) {
+          a.dataset.ext = 'true';
+          extNodes.forEach((el) => el.remove());
+        }
+        a.removeAttribute('contenteditable');
+        ensureAnchorBeforeLink(a);
+        ensureAnchorAfterLink(a);
       });
+    };
+
+    const cleanupInlineLinksOnInput = () => {
+      const sel = window.getSelection();
+      const hasCollapsed = Boolean(
+        sel && sel.rangeCount > 0 && sel.isCollapsed && editorSurface.contains(sel.anchorNode)
+      );
+      let caretNode: Node | null = hasCollapsed ? sel!.anchorNode : null;
+      let caretOffset = hasCollapsed ? sel!.anchorOffset : 0;
+      let caretDirty = false;
+
+      // 1. Remove any inline link whose text was completely erased
+      editorSurface.querySelectorAll<HTMLAnchorElement>('a.ilink').forEach((a) => {
+        if ((a.textContent || '').replace(/\u200B/g, '').length === 0) {
+          const parent = a.parentNode;
+          if (!parent) return;
+          const idx = Array.from(parent.childNodes).indexOf(a);
+          const wasInside = Boolean(caretNode && a.contains(caretNode));
+          a.remove();
+          if (wasInside) {
+            caretNode = parent;
+            caretOffset = idx;
+            caretDirty = true;
+          }
+        }
+      });
+
+      // 2. Strip zero-width anchors once real text is typed into them, and remove orphaned anchors
+      const walker = document.createTreeWalker(editorSurface, NodeFilter.SHOW_TEXT);
+      const textNodes: Text[] = [];
+      let cur: Text | null;
+      while ((cur = walker.nextNode() as Text | null)) {
+        textNodes.push(cur);
+      }
+
+      for (const node of textNodes) {
+        if (!node.isConnected) continue;
+        const raw = node.textContent || '';
+
+        // Convert a leading NBSP immediately after an inline link into a normal space once followed by text
+        if (isInlineLink(node.previousSibling) && /^\u00A0\S/.test(raw)) {
+          node.textContent = ` ${raw.slice(1)}`;
+          if (caretNode === node) caretDirty = true;
+          continue;
+        }
+
+        if (!raw.includes(ZWS)) continue;
+
+        const adjacentToLink = isInlineLink(node.previousSibling) || isInlineLink(node.nextSibling);
+        const stripped = raw.replace(/\u200B/g, '');
+
+        if (stripped === '') {
+          if (adjacentToLink) {
+            if (raw !== ZWS) {
+              node.textContent = ZWS;
+              if (caretNode === node) {
+                caretOffset = isInlineLink(node.previousSibling) ? 1 : 0;
+                caretDirty = true;
+              }
+            }
+          } else {
+            const parent = node.parentNode;
+            if (caretNode === node && parent) {
+              const idx = Array.from(parent.childNodes).indexOf(node);
+              node.remove();
+              if (parent instanceof HTMLElement && parent !== editorSurface && parent.childNodes.length === 0) {
+                parent.appendChild(document.createElement('br'));
+                caretNode = parent;
+                caretOffset = 0;
+              } else {
+                caretNode = parent;
+                caretOffset = idx;
+              }
+              caretDirty = true;
+            } else {
+              node.remove();
+            }
+          }
+        } else {
+          const nextText =
+            /^ +$/.test(stripped) && isAtEndOfBlock(node)
+              ? '\u00A0'.repeat(stripped.length)
+              : stripped;
+          if (caretNode === node) {
+            const removedBefore = (raw.slice(0, caretOffset).match(/\u200B/g) || []).length;
+            caretOffset = Math.max(0, Math.min(nextText.length, caretOffset - removedBefore));
+            caretDirty = true;
+          }
+          node.textContent = nextText;
+        }
+      }
+
+      // 3. Re-ensure anchors around every inline link
+      editorSurface.querySelectorAll<HTMLAnchorElement>('a.ilink').forEach((a) => {
+        const parent = a.parentNode;
+        const idxAfter = parent ? Array.from(parent.childNodes).indexOf(a) + 1 : -1;
+        const caretWasImmediatelyAfter = Boolean(
+          caretNode && parent && caretNode === parent && caretOffset === idxAfter
+        );
+        const prevCaretNode = caretNode;
+        const prevCaretOffset = caretOffset;
+
+        const beforeCount = parent ? parent.childNodes.length : 0;
+        const linkIdxBefore = parent ? Array.from(parent.childNodes).indexOf(a) : -1;
+        ensureAnchorBeforeLink(a);
+        const insertedBefore = parent ? parent.childNodes.length - beforeCount : 0;
+        const afterAnchor = ensureAnchorAfterLink(a);
+
+        if (caretWasImmediatelyAfter) {
+          caretNode = afterAnchor;
+          caretOffset = isPureZwsText(afterAnchor) ? 1 : 0;
+          caretDirty = true;
+        } else if (
+          insertedBefore > 0 &&
+          prevCaretNode &&
+          prevCaretNode === parent &&
+          prevCaretOffset >= linkIdxBefore
+        ) {
+          caretOffset = prevCaretOffset + insertedBefore;
+          caretDirty = true;
+        }
+      });
+
+      if (caretDirty && caretNode && editorSurface.contains(caretNode)) {
+        setCollapsedCaret(caretNode, caretOffset, false);
+      }
+    };
+
+    const lockInlineIconEditability = () => {
+      hydrateInlineLinks();
       hydrateInlineFigures();
     };
 
@@ -2397,11 +2820,24 @@ const today = new Date().toISOString().slice(0, 10);
       const label = linkTextInput.value.trim() || rawUrl.replace(/^https?:\/\//, '');
       const isExt = linkExtCheck.checked;
 
+      setDrawerOpen(linkDrawer, false);
       restoreSelection();
       const sel = window.getSelection();
       if (!sel || sel.rangeCount === 0) return;
       const range = sel.getRangeAt(0);
-      range.deleteContents();
+
+      // Avoid nesting an inline link inside an existing inline link
+      const startEl =
+        range.startContainer.nodeType === Node.ELEMENT_NODE
+          ? (range.startContainer as HTMLElement)
+          : range.startContainer.parentElement;
+      const enclosingLink = startEl?.closest<HTMLAnchorElement>('a.ilink');
+      if (enclosingLink && editorSurface.contains(enclosingLink)) {
+        range.setStartAfter(enclosingLink);
+        range.collapse(true);
+      } else {
+        range.deleteContents();
+      }
 
       const a = document.createElement('a');
       a.className = 'ilink';
@@ -2409,34 +2845,40 @@ const today = new Date().toISOString().slice(0, 10);
       if (isExt) {
         a.target = '_blank';
         a.rel = 'noopener noreferrer';
+        a.dataset.ext = 'true';
       }
       if (selectedLinkIcon !== 'none' && ICON_PATHS[selectedLinkIcon]) {
         a.dataset.icon = selectedLinkIcon;
-        const svgWrap = document.createElement('span');
-        svgWrap.innerHTML = `<svg class="ilink-icon" contenteditable="false" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON_PATHS[selectedLinkIcon]}</svg>`;
-        if (svgWrap.firstChild) a.appendChild(svgWrap.firstChild);
       }
       a.appendChild(document.createTextNode(label));
-      if (isExt) {
-        const ext = document.createElement('span');
-        ext.className = 'ilink-ext';
-        ext.setAttribute('aria-hidden', 'true');
-        ext.setAttribute('contenteditable', 'false');
-        ext.textContent = '↗';
-        a.appendChild(ext);
-      }
 
       range.insertNode(a);
-      const trailingSpace = document.createTextNode(' ');
-      a.after(trailingSpace);
-      range.setStartAfter(trailingSpace);
-      range.collapse(true);
-      sel.removeAllRanges();
-      sel.addRange(range);
+      ensureAnchorBeforeLink(a);
 
-      setDrawerOpen(linkDrawer, false);
+      // Place caret cleanly outside the link, with a visible non-collapsing space when needed
+      if (isPureZwsText(a.nextSibling)) {
+        a.nextSibling.remove();
+      }
+      const nextSib = a.nextSibling;
+      if (
+        nextSib &&
+        nextSib.nodeType === Node.TEXT_NODE &&
+        /^[\s\u00A0.,;:!?)\]}]/.test((nextSib.textContent || '').replace(/\u200B/g, ''))
+      ) {
+        const cleaned = (nextSib.textContent || '').replace(/\u200B/g, '');
+        if (cleaned !== nextSib.textContent) nextSib.textContent = cleaned;
+        setCollapsedCaret(nextSib, 0, true);
+      } else {
+        const trailingSpace = document.createTextNode(isAtEndOfBlock(a) ? '\u00A0' : ' ');
+        a.after(trailingSpace);
+        setCollapsedCaret(trailingSpace, 1, true);
+      }
+
+      savedRange = null;
       updateWordCount();
       persistDraftLocally();
+      spellChecker?.reposition();
+      editorCaret?.sync({ instant: true });
     };
 
     insertLinkBtn.addEventListener('click', insertInlineIconLink);
@@ -2460,7 +2902,7 @@ const today = new Date().toISOString().slice(0, 10);
     // Block-level inline image insertion anywhere between lines
     const isEmptyBlock = (el: HTMLElement) => {
       if (el.querySelector('img, hr, figure, a, code')) return false;
-      return (el.textContent || '').replace(/\u00A0/g, '').trim() === '';
+      return (el.textContent || '').replace(/[\u00A0\u200B]/g, '').trim() === '';
     };
 
     const makeInlineFigure = (src: string, altText: string) => {
@@ -2790,6 +3232,7 @@ const today = new Date().toISOString().slice(0, 10);
         const html = lines.map((p) => `<p>${escapeHtml(p).replace(/\r?\n/g, '<br>')}</p>`).join('');
         document.execCommand('insertHTML', false, html);
       }
+      cleanupInlineLinksOnInput();
       updateWordCount();
       persistDraftLocally();
       editorCaret?.sync({ instant: false });
@@ -2848,9 +3291,170 @@ const today = new Date().toISOString().slice(0, 10);
     });
 
     editorSurface.addEventListener('input', () => {
+      cleanupInlineLinksOnInput();
       updateWordCount();
       persistDraftLocally();
       spellChecker?.scheduleCheck({ skipActiveWord: true });
+    });
+
+    editorSurface.addEventListener('click', (e) => {
+      const target = e.target as HTMLElement | null;
+      if (target?.closest('a.ilink')) {
+        e.preventDefault();
+      }
+    });
+
+    editorSurface.addEventListener('keydown', (e) => {
+      if (e.isComposing || e.shiftKey || e.ctrlKey || e.metaKey || e.altKey) return;
+      const sel = window.getSelection();
+      if (!sel || sel.rangeCount === 0 || !sel.isCollapsed || !editorSurface.contains(sel.anchorNode)) return;
+
+      const range = sel.getRangeAt(0);
+      const anchorEl =
+        range.startContainer instanceof HTMLElement ? range.startContainer : range.startContainer.parentElement;
+      const activeLink = anchorEl?.closest<HTMLAnchorElement>('a.ilink') || null;
+
+      if (e.key === 'ArrowRight') {
+        if (activeLink && isCaretAtEndOfLink(range, activeLink)) {
+          e.preventDefault();
+          placeCaretAfterLink(activeLink, { instant: false });
+          return;
+        }
+        const nextLink = getAdjacentLinkAfterCaret(range);
+        if (nextLink) {
+          const textNodes = getLinkEditableTextNodes(nextLink);
+          if (textNodes) {
+            e.preventDefault();
+            const targetOffset = nextLink.dataset.icon
+              ? 0
+              : Math.min(1, (textNodes.first.textContent || '').length);
+            setCollapsedCaret(textNodes.first, targetOffset, false);
+            return;
+          }
+        }
+        if (
+          isPureZwsText(range.startContainer) &&
+          range.startOffset === 0 &&
+          isInlineLink(range.startContainer.previousSibling)
+        ) {
+          setCollapsedCaret(range.startContainer, 1, false);
+        }
+        return;
+      }
+
+      if (e.key === 'ArrowLeft') {
+        if (activeLink && isCaretAtStartOfLink(range, activeLink)) {
+          e.preventDefault();
+          placeCaretBeforeLink(activeLink, false);
+          return;
+        }
+        const prevLink = getAdjacentLinkBeforeCaret(range);
+        if (prevLink) {
+          const textNodes = getLinkEditableTextNodes(prevLink);
+          if (textNodes) {
+            e.preventDefault();
+            const len = (textNodes.last.textContent || '').length;
+            const targetOffset = prevLink.dataset.ext === 'true' ? len : Math.max(0, len - 1);
+            setCollapsedCaret(textNodes.last, targetOffset, false);
+            return;
+          }
+        }
+        return;
+      }
+
+      if (e.key === 'Backspace') {
+        // Deleting the last single character right after an inline link keeps the caret outside the link
+        if (
+          !activeLink &&
+          range.startContainer.nodeType === Node.TEXT_NODE &&
+          !isPureZwsText(range.startContainer) &&
+          isInlineLink(range.startContainer.previousSibling) &&
+          range.startOffset === 1 &&
+          (range.startContainer.textContent || '').length === 1
+        ) {
+          e.preventDefault();
+          const t = range.startContainer as Text;
+          t.textContent = ZWS;
+          setCollapsedCaret(t, 1, false);
+          updateWordCount();
+          persistDraftLocally();
+          spellChecker?.scheduleCheck({ skipActiveWord: true });
+          return;
+        }
+
+        // Backspace on a pure zero-width anchor right after an inline link deletes from the link cleanly
+        const prevLink = getAdjacentLinkBeforeCaret(range);
+        if (
+          prevLink &&
+          (isPureZwsText(range.startContainer) || range.startContainer.nodeType === Node.ELEMENT_NODE)
+        ) {
+          e.preventDefault();
+          const textNodes = getLinkEditableTextNodes(prevLink);
+          const fullLen = (prevLink.textContent || '').replace(/\u200B/g, '').length;
+          if (textNodes && fullLen > 1) {
+            setCollapsedCaret(textNodes.last, (textNodes.last.textContent || '').length, false);
+            document.execCommand('delete', false);
+          } else {
+            const r = document.createRange();
+            r.selectNode(prevLink);
+            sel.removeAllRanges();
+            sel.addRange(r);
+            document.execCommand('delete', false);
+          }
+          cleanupInlineLinksOnInput();
+          updateWordCount();
+          persistDraftLocally();
+          spellChecker?.scheduleCheck({ skipActiveWord: true });
+          return;
+        }
+
+        // Backspace at offset 0 of an inline link skips any invisible leading anchor
+        if (activeLink && isCaretAtStartOfLink(range, activeLink) && isPureZwsText(activeLink.previousSibling)) {
+          setCollapsedCaret(activeLink.previousSibling, 0, false);
+        }
+        return;
+      }
+
+      if (e.key === 'Delete') {
+        if (activeLink && isCaretAtEndOfLink(range, activeLink) && isPureZwsText(activeLink.nextSibling)) {
+          setCollapsedCaret(activeLink.nextSibling, 1, false);
+          return;
+        }
+        if (
+          !activeLink &&
+          isPureZwsText(range.startContainer) &&
+          isInlineLink(range.startContainer.nextSibling)
+        ) {
+          e.preventDefault();
+          const nextLink = range.startContainer.nextSibling as HTMLAnchorElement;
+          const textNodes = getLinkEditableTextNodes(nextLink);
+          const fullLen = (nextLink.textContent || '').replace(/\u200B/g, '').length;
+          if (textNodes && fullLen > 1) {
+            setCollapsedCaret(textNodes.first, 0, false);
+            document.execCommand('forwardDelete', false);
+          } else {
+            const r = document.createRange();
+            r.selectNode(nextLink);
+            sel.removeAllRanges();
+            sel.addRange(r);
+            document.execCommand('delete', false);
+          }
+          cleanupInlineLinksOnInput();
+          updateWordCount();
+          persistDraftLocally();
+          spellChecker?.scheduleCheck({ skipActiveWord: true });
+          return;
+        }
+        return;
+      }
+
+      if (e.key === 'Enter') {
+        if (activeLink && isCaretAtEndOfLink(range, activeLink)) {
+          placeCaretAfterLink(activeLink, { atEndOfTrailingSpace: true, instant: false });
+        } else if (activeLink && isCaretAtStartOfLink(range, activeLink)) {
+          placeCaretBeforeLink(activeLink, false);
+        }
+      }
     });
 
     editorSurface.addEventListener('blur', () => {
@@ -2858,7 +3462,67 @@ const today = new Date().toISOString().slice(0, 10);
     });
 
     editorSurface.addEventListener('keyup', updateActiveToolbarStates);
-    editorSurface.addEventListener('mouseup', updateActiveToolbarStates);
+    editorSurface.addEventListener('mouseup', (e) => {
+      if (e.button === 0) {
+        const sel = window.getSelection();
+        if (sel && sel.rangeCount > 0 && sel.isCollapsed && editorSurface.contains(sel.anchorNode)) {
+          const target = e.target as HTMLElement | null;
+          const clickedLink = target?.closest<HTMLAnchorElement>('a.ilink') || null;
+
+          if (clickedLink && editorSurface.contains(clickedLink)) {
+            const textRect = getLinkTextRect(clickedLink);
+            if (textRect) {
+              if (e.clientX > textRect.right + 1) {
+                placeCaretAfterLink(clickedLink, { instant: true });
+              } else if (e.clientX < textRect.left - 1) {
+                placeCaretBeforeLink(clickedLink, true);
+              }
+            }
+          } else {
+            const anchorEl =
+              sel.anchorNode instanceof HTMLElement ? sel.anchorNode : sel.anchorNode?.parentElement;
+            const anchorLink = anchorEl?.closest<HTMLAnchorElement>('a.ilink') || null;
+
+            if (anchorLink && editorSurface.contains(anchorLink)) {
+              const textRect = getLinkTextRect(anchorLink);
+              const linkRect = anchorLink.getBoundingClientRect();
+              if (e.clientY > linkRect.bottom + 4 || (textRect && e.clientX > textRect.right + 1)) {
+                placeCaretAfterLink(anchorLink, { atEndOfTrailingSpace: true, instant: true });
+              } else if (e.clientY < linkRect.top - 4 || (textRect && e.clientX < textRect.left - 1)) {
+                placeCaretBeforeLink(anchorLink, true);
+              }
+            } else {
+              // If clicking in blank space to the right of a line-ending inline link, ensure caret lands after it
+              let rightmostLink: HTMLAnchorElement | null = null;
+              let rightmostRight = -Infinity;
+              editorSurface.querySelectorAll<HTMLAnchorElement>('a.ilink').forEach((link) => {
+                const rect = link.getBoundingClientRect();
+                if (
+                  rect.height > 0 &&
+                  e.clientY >= rect.top - 6 &&
+                  e.clientY <= rect.bottom + 6 &&
+                  e.clientX >= rect.right - 2 &&
+                  rect.right > rightmostRight
+                ) {
+                  rightmostRight = rect.right;
+                  rightmostLink = link;
+                }
+              });
+              if (rightmostLink && !hasVisibleContentAfterLink(rightmostLink)) {
+                placeCaretAfterLink(rightmostLink, { atEndOfTrailingSpace: true, instant: true });
+              } else if (
+                isPureZwsText(sel.anchorNode) &&
+                isInlineLink(sel.anchorNode.previousSibling) &&
+                sel.anchorOffset === 0
+              ) {
+                setCollapsedCaret(sel.anchorNode, 1, true);
+              }
+            }
+          }
+        }
+      }
+      updateActiveToolbarStates();
+    });
 
     document.addEventListener('keydown', (e) => {
       const mod = e.metaKey || e.ctrlKey;
@@ -4083,6 +4747,54 @@ const today = new Date().toISOString().slice(0, 10);
     content: attr(data-placeholder);
     color: #c2c2c2;
     pointer-events: none;
+  }
+
+  /* Inline links inside the editor render icons & external arrows via CSS pseudo-elements
+     so no non-editable child nodes ever trap or break contenteditable caret navigation */
+  :global(.editor-surface a.ilink[data-icon]:not(:has(> svg.ilink-icon))::before) {
+    content: '';
+    display: inline-block;
+    flex-shrink: 0;
+    width: 0.86em;
+    height: 0.86em;
+    align-self: center;
+    vertical-align: -0.14em;
+    margin-right: 0.28em;
+    background-color: var(--icon-color, var(--ink));
+    -webkit-mask-image: var(--ilink-mask);
+    mask-image: var(--ilink-mask);
+    -webkit-mask-repeat: no-repeat;
+    mask-repeat: no-repeat;
+    -webkit-mask-position: center;
+    mask-position: center;
+    -webkit-mask-size: contain;
+    mask-size: contain;
+    transform-origin: center;
+    transition: transform 0.32s var(--ease);
+  }
+
+  :global(.editor-surface a.ilink[data-icon]:not(:has(> svg.ilink-icon)):hover::before) {
+    transform: translateY(-0.8px);
+  }
+
+  :global(.editor-surface a.ilink[data-icon='globe']:not(:has(> svg.ilink-icon)):hover::before) {
+    transform: rotate(14deg) scale(1.04);
+  }
+
+  :global(.editor-surface a.ilink[data-ext='true']::after) {
+    content: '↗';
+    display: inline-block;
+    font-size: 0.72em;
+    line-height: 1;
+    margin-left: 0.16em;
+    color: var(--ink-muted);
+    vertical-align: 0.1em;
+    transition: transform 0.24s var(--ease), color 0.2s var(--ease);
+  }
+
+  :global(.editor-surface a.ilink[data-ext='true']:hover::after) {
+    color: var(--ink);
+    transform: translate(1.5px, -1.5px);
   }
 
   /* Inline Figures Placed Anywhere Between Lines */
