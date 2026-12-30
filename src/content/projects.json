@@ -41,18 +41,19 @@
     "github": null,
     "icon": "wrench",
     "iconColor": "#9f1239",
-    "iconFill": "#ffe4e6",
-    "inProgress": false
+    "inProgress": false,
+    "iconFill": "#ffe4e6"
   },
   {
+    "slug": "intake-bellmouth",
     "title": "Intake Bellmouth",
     "description": "Redesigning the intake bellmouth through parametric design and CFD simulation.",
     "fullDescription": "I'm currently in the process of redesigning the intake bellmouth for our team's engine. This project involves parametric design, extensive CFD simulations to find the optimal shape for our specific needs, and then manufacturing the carbon fiber bellmouth including its mold.\n\nI expect this project to take a little while in order for it to exceed both my team's and my own expectations and needs.",
-    "image": "/projects/bellmouth.png",
+    "content": "<p>I'm currently in the process of redesigning the intake bellmouth for our team's engine. This project involves parametric design, extensive CFD simulations to find the optimal shape for our specific needs, and then manufacturing the carbon fiber bellmouth including its mold.</p><p>I expect this project to take a little while in order for it to exceed both my team's and my own expectations and needs.</p><figure data-rounded=\"true\"><img src=\"/projects/bellmouth.png\" alt=\"Intake Bellmouth\" class=\"img-rounded\"></figure>",
+    "image": null,
     "tags": [],
     "demo": null,
     "github": null,
-    "slug": "intake-bellmouth",
     "icon": "wind",
     "iconColor": "#0369a1",
     "inProgress": false
