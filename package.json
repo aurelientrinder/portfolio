@@ -9,6 +9,11 @@
     "preview": "astro preview"
   },
   "dependencies": {
-    "astro": "^5.0.0"
+    "astro": "^5.0.0",
+    "nspell": "^2.1.5"
+  },
+  "devDependencies": {
+    "dictionary-en": "^4.0.0",
+    "dictionary-fr": "^3.0.0"
   }
 }

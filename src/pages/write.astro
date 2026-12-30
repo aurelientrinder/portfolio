@@ -158,6 +158,42 @@ const today = new Date().toISOString().slice(0, 10);
               <span class="act-label">Download .json</span>
             </button>
           </div>
+
+          <!-- Spell Check Settings (Boxless) -->
+          <div class="spell-settings">
+            <p class="drawer-lead">
+              Spell check <span id="spellStateBadge" class="muted-tag">· English</span>
+            </p>
+            <div class="spell-settings-row mono">
+              <span class="field-k">Language</span>
+              <div class="kind-switch" role="radiogroup" aria-label="Spell check language">
+                <button type="button" id="spellLangEn" class="kind-btn active" aria-checked="true" role="radio">
+                  English
+                </button>
+                <span class="kind-slash" aria-hidden="true">/</span>
+                <button type="button" id="spellLangFr" class="kind-btn" aria-checked="false" role="radio">
+                  French
+                </button>
+                <span class="kind-slash" aria-hidden="true">/</span>
+                <button type="button" id="spellLangOff" class="kind-btn" aria-checked="false" role="radio">
+                  Off
+                </button>
+              </div>
+            </div>
+            <div class="spell-settings-row mono">
+              <span class="field-k">Dictionary</span>
+              <div class="spell-dict-meta">
+                <span id="customDictSummary" class="muted-tag">0 custom words</span>
+                <button type="button" id="toggleDictListBtn" class="text-action muted-action" hidden>
+                  <span class="act-label">manage</span>
+                </button>
+                <button type="button" id="clearDictBtn" class="text-action muted-action" hidden>
+                  <span class="act-label">clear</span>
+                </button>
+              </div>
+            </div>
+            <div id="customDictList" class="custom-dict-list" hidden></div>
+          </div>
         </section>
       </div>
     </div>
@@ -191,14 +227,18 @@ const today = new Date().toISOString().slice(0, 10);
             />
           </button>
 
-          <input
-            id="postTitle"
-            type="text"
-            class="title-input"
-            placeholder="Untitled"
-            autocomplete="off"
-            aria-label="Title"
-          />
+          <div id="titleInputWrap" class="caret-input-wrap title-input-wrap">
+            <input
+              id="postTitle"
+              type="text"
+              class="title-input"
+              placeholder="Untitled"
+              autocomplete="off"
+              spellcheck="false"
+              aria-label="Title"
+            />
+            <span id="titleSmoothCaret" class="smooth-caret" aria-hidden="true"></span>
+          </div>
         </div>
 
         <!-- Smooth Boxless Curated Icon & Color Picker -->
@@ -241,14 +281,18 @@ const today = new Date().toISOString().slice(0, 10);
           </div>
         </div>
 
-        <input
-          id="postSummary"
-          type="text"
-          class="summary-input"
-          placeholder="Optional one-line summary…"
-          autocomplete="off"
-          aria-label="Summary or short description"
-        />
+        <div id="summaryInputWrap" class="caret-input-wrap summary-input-wrap">
+          <input
+            id="postSummary"
+            type="text"
+            class="summary-input"
+            placeholder="Optional one-line summary…"
+            autocomplete="off"
+            spellcheck="false"
+            aria-label="Summary or short description"
+          />
+          <span id="summarySmoothCaret" class="smooth-caret" aria-hidden="true"></span>
+        </div>
 
         <!-- Kind Switcher + Adaptive Metadata Line -->
         <div class="meta-line mono">
@@ -371,7 +415,7 @@ const today = new Date().toISOString().slice(0, 10);
             <span>link</span>
           </button>
 
-          <button type="button" class="tb-item tb-with-icon" id="openImagePopover" data-icon="photo" title="Insert inline image">
+          <button type="button" class="tb-item tb-with-icon" id="openImagePopover" data-icon="photo" title="Insert inline image at cursor (or paste / drop)">
             <svg class="act-icon" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" set:html={INLINE_ICON_PATHS.photo} />
             <span>image</span>
           </button>
@@ -422,13 +466,13 @@ const today = new Date().toISOString().slice(0, 10);
           </div>
         </div>
 
-        <!-- Inline Boxless Image Bar -->
+        <!-- Inline Boxless Image Bar (inserts between lines at cursor) -->
         <div id="imageDrawer" class="smooth-drawer" data-open="false" inert>
           <div class="smooth-drawer-inner">
             <div class="inline-panel">
               <div class="panel-inputs">
-                <input id="imageUrlInput" type="text" class="line-input" placeholder="Image URL (/projects/…) or choose a file" />
-                <input id="imageCaptionInput" type="text" class="line-input" placeholder="Alt text (optional)" />
+                <input id="imageUrlInput" type="text" class="line-input" placeholder="Image URL (/projects/… or /writing/…) or choose a file" />
+                <input id="imageCaptionInput" type="text" class="line-input" placeholder="Alt text (optional, for accessibility)" />
               </div>
 
               <div class="panel-row">
@@ -446,7 +490,7 @@ const today = new Date().toISOString().slice(0, 10);
                     <span class="act-label">Cancel</span>
                   </button>
                   <button type="button" id="insertImageBtn" class="text-action strong-action">
-                    <span class="act-label">Insert</span>
+                    <span class="act-label">Insert at cursor</span>
                   </button>
                 </div>
               </div>
@@ -455,24 +499,40 @@ const today = new Date().toISOString().slice(0, 10);
         </div>
       </div>
 
-      <!-- WYSIWYG Writing Canvas -->
-      <div
-        id="editorSurface"
-        class="editor-surface prose"
-        contenteditable="true"
-        role="textbox"
-        aria-multiline="true"
-        aria-label="Body text"
-        data-placeholder="Begin writing…"
-        spellcheck="true"
-      ></div>
+      <!-- WYSIWYG Writing Canvas + Straight Red Spell Overlay + Smooth Sliding Caret -->
+      <div id="editorStage" class="editor-stage">
+        <div id="spellOverlay" class="spell-overlay" aria-hidden="true"></div>
+        <div
+          id="editorSurface"
+          class="editor-surface prose"
+          contenteditable="true"
+          role="textbox"
+          aria-multiline="true"
+          aria-label="Body text"
+          data-placeholder="Begin writing…"
+          spellcheck="false"
+        ></div>
+        <span id="editorSmoothCaret" class="smooth-caret" aria-hidden="true"></span>
+        <div id="spellPopover" class="spell-popover" role="dialog" aria-label="Spelling options" hidden></div>
+      </div>
 
       <!-- Live Preview (adapts between Article reader & Homepage Project entry) -->
       <article id="previewSurface" class="preview-surface" hidden></article>
 
-      <!-- Quiet Word Count Line (No Divider Bar) -->
+      <!-- Quiet Word Count & Spell Language Line (No Divider Bar) -->
       <p class="writer-meta-bottom mono">
-        <span id="wordCount">0 words · 1 min read</span>
+        <span class="meta-bottom-left">
+          <span id="wordCount">0 words · 1 min read</span>
+          <span class="dot-sep" aria-hidden="true">·</span>
+          <button
+            type="button"
+            id="quickSpellLangBtn"
+            class="quick-lang-btn"
+            title="Switch spell check language (English / French)"
+          >
+            EN
+          </button>
+        </span>
         <span class="shortcuts-hint">Ctrl+B bold · Ctrl+I italic · Ctrl+K link · Ctrl+S publish</span>
       </p>
     </main>
@@ -483,6 +543,17 @@ const today = new Date().toISOString().slice(0, 10);
 </Layout>
 
 <script>
+  import {
+    attachContentEditableSmoothCaret,
+    attachInputSmoothCaret,
+    type SmoothCaretController
+  } from '../lib/smooth-caret';
+  import {
+    createSpellChecker,
+    type SpellCheckerController,
+    type SpellSettingLang
+  } from '../lib/spell-checker';
+
   type EntryKind = 'article' | 'project';
 
   interface PostRecord {
@@ -734,6 +805,16 @@ const today = new Date().toISOString().slice(0, 10);
     const downloadMdBtn = document.getElementById('downloadMdBtn') as HTMLButtonElement;
     const downloadJsonBtn = document.getElementById('downloadJsonBtn') as HTMLButtonElement;
 
+    // Spell check settings controls
+    const spellStateBadge = document.getElementById('spellStateBadge') as HTMLSpanElement;
+    const spellLangEn = document.getElementById('spellLangEn') as HTMLButtonElement;
+    const spellLangFr = document.getElementById('spellLangFr') as HTMLButtonElement;
+    const spellLangOff = document.getElementById('spellLangOff') as HTMLButtonElement;
+    const customDictSummary = document.getElementById('customDictSummary') as HTMLSpanElement;
+    const toggleDictListBtn = document.getElementById('toggleDictListBtn') as HTMLButtonElement;
+    const clearDictBtn = document.getElementById('clearDictBtn') as HTMLButtonElement;
+    const customDictList = document.getElementById('customDictList') as HTMLDivElement;
+
     const newPostBtn = document.getElementById('newPostBtn') as HTMLButtonElement;
     const previewToggle = document.getElementById('previewToggle') as HTMLButtonElement;
     const publishBtn = document.getElementById('publishBtn') as HTMLButtonElement;
@@ -753,8 +834,12 @@ const today = new Date().toISOString().slice(0, 10);
     const entryColorPicker = document.getElementById('entryColorPicker') as HTMLElement;
 
     // Document metadata & kind switcher
+    const titleInputWrap = document.getElementById('titleInputWrap') as HTMLElement;
     const postTitle = document.getElementById('postTitle') as HTMLInputElement;
+    const titleSmoothCaret = document.getElementById('titleSmoothCaret') as HTMLElement;
+    const summaryInputWrap = document.getElementById('summaryInputWrap') as HTMLElement;
     const postSummary = document.getElementById('postSummary') as HTMLInputElement;
+    const summarySmoothCaret = document.getElementById('summarySmoothCaret') as HTMLElement;
     const kindArticleBtn = document.getElementById('kindArticleBtn') as HTMLButtonElement;
     const kindProjectBtn = document.getElementById('kindProjectBtn') as HTMLButtonElement;
     const articleMetaGroup = document.getElementById('articleMetaGroup') as HTMLElement;
@@ -782,9 +867,14 @@ const today = new Date().toISOString().slice(0, 10);
 
     // Editor & preview
     const toolbarWrap = document.getElementById('toolbarWrap') as HTMLElement;
+    const editorStage = document.getElementById('editorStage') as HTMLElement;
+    const spellOverlay = document.getElementById('spellOverlay') as HTMLElement;
     const editorSurface = document.getElementById('editorSurface') as HTMLDivElement;
+    const editorSmoothCaret = document.getElementById('editorSmoothCaret') as HTMLElement;
+    const spellPopover = document.getElementById('spellPopover') as HTMLElement;
     const previewSurface = document.getElementById('previewSurface') as HTMLElement;
     const wordCount = document.getElementById('wordCount') as HTMLSpanElement;
+    const quickSpellLangBtn = document.getElementById('quickSpellLangBtn') as HTMLButtonElement;
 
     // Link & inline image popovers
     const openLinkPopover = document.getElementById('openLinkPopover') as HTMLButtonElement;
@@ -840,6 +930,8 @@ const today = new Date().toISOString().slice(0, 10);
     let isPreviewMode = false;
     let savedRange: Range | null = null;
     let selectedLinkIcon = 'globe';
+    let editorCaret: SmoothCaretController | null = null;
+    let spellChecker: SpellCheckerController | null = null;
 
     const loadGhConfig = () => {
       try {
@@ -908,13 +1000,27 @@ const today = new Date().toISOString().slice(0, 10);
           <div class="photo-thumb-item">
             <img src="${escapeHtml(src)}" alt="Project photo ${idx + 1}" />
             <div class="photo-thumb-meta">
-              <span class="photo-src mono">${escapeHtml(src.length > 44 ? `…${src.slice(-41)}` : src)}</span>
-              <button type="button" class="entry-delete" data-remove-photo="${idx}">remove</button>
+              <span class="photo-src mono">${escapeHtml(src.length > 34 ? `…${src.slice(-31)}` : src)}</span>
+              <span class="photo-thumb-acts">
+                <button type="button" class="entry-action" data-insert-photo="${idx}" title="Insert this photo between lines in the story">inline</button>
+                <button type="button" class="entry-delete" data-remove-photo="${idx}">remove</button>
+              </span>
             </div>
           </div>
         `
         )
         .join('');
+
+      projectPhotosList.querySelectorAll<HTMLButtonElement>('[data-insert-photo]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const idx = parseInt(btn.dataset.insertPhoto || '-1', 10);
+          const src = projectImages[idx];
+          if (src) {
+            setDrawerOpen(projectMediaDrawer, false, projectMediaToggle);
+            insertInlineFigureAtCaret(src, postTitle.value.trim() || 'Project image');
+          }
+        });
+      });
 
       projectPhotosList.querySelectorAll<HTMLButtonElement>('[data-remove-photo]').forEach((btn) => {
         btn.addEventListener('click', () => {
@@ -970,6 +1076,11 @@ const today = new Date().toISOString().slice(0, 10);
 
     const getCleanHtml = () => {
       const clone = editorSurface.cloneNode(true) as HTMLDivElement;
+      clone.querySelectorAll('.inline-fig-tools, figcaption').forEach((el) => el.remove());
+      clone.querySelectorAll('figure.inline-figure').forEach((fig) => {
+        fig.classList.remove('inline-figure');
+        if (!fig.getAttribute('class')?.trim()) fig.removeAttribute('class');
+      });
       clone.querySelectorAll('[contenteditable]').forEach((el) => el.removeAttribute('contenteditable'));
       clone.querySelectorAll('script, style').forEach((el) => el.remove());
 
@@ -998,8 +1109,14 @@ const today = new Date().toISOString().slice(0, 10);
       return clone.innerHTML.trim();
     };
 
+    const getEditorPlainText = () => {
+      const clone = editorSurface.cloneNode(true) as HTMLDivElement;
+      clone.querySelectorAll('.inline-fig-tools').forEach((el) => el.remove());
+      return (clone.textContent || '').trim();
+    };
+
     const hasMeaningfulContent = () => {
-      const text = (editorSurface.textContent || '').trim();
+      const text = getEditorPlainText();
       const hasMedia = Boolean(editorSurface.querySelector('img, hr'));
       return Boolean(
         postTitle.value.trim() ||
@@ -1013,7 +1130,7 @@ const today = new Date().toISOString().slice(0, 10);
     };
 
     const updateWordCount = () => {
-      const text = (editorSurface.textContent || '').trim();
+      const text = getEditorPlainText();
       const words = text ? text.split(/\s+/).length : 0;
       const mins = Math.max(1, Math.round(words / 220));
       wordCount.textContent = `${words} ${words === 1 ? 'word' : 'words'} · ${mins} min read`;
@@ -1139,10 +1256,29 @@ const today = new Date().toISOString().slice(0, 10);
       }
     };
 
+    const hydrateInlineFigures = () => {
+      editorSurface.querySelectorAll('figure').forEach((fig) => {
+        fig.classList.add('inline-figure');
+        fig.setAttribute('contenteditable', 'false');
+        fig.querySelectorAll('figcaption').forEach((c) => c.remove());
+        if (!fig.querySelector('.inline-fig-tools')) {
+          const tools = document.createElement('span');
+          tools.className = 'inline-fig-tools';
+          tools.setAttribute('contenteditable', 'false');
+          tools.innerHTML =
+            '<button type="button" class="fig-tool-btn" data-fig-act="up" title="Move image above previous paragraph">↑</button>' +
+            '<button type="button" class="fig-tool-btn" data-fig-act="down" title="Move image below next paragraph">↓</button>' +
+            '<button type="button" class="fig-tool-btn danger" data-fig-act="remove" title="Remove image">remove</button>';
+          fig.appendChild(tools);
+        }
+      });
+    };
+
     const lockInlineIconEditability = () => {
       editorSurface.querySelectorAll('a.ilink svg, a.ilink .ilink-ext').forEach((el) => {
         el.setAttribute('contenteditable', 'false');
       });
+      hydrateInlineFigures();
     };
 
     const loadDraftIntoEditor = (draft: LocalDraft, statusMessage = 'Draft restored') => {
@@ -1191,6 +1327,8 @@ const today = new Date().toISOString().slice(0, 10);
 
       if (isPreviewMode) syncPreview();
       renderEntriesList();
+      spellChecker?.resetSessionIgnores();
+      spellChecker?.scheduleCheck({ immediate: true, skipActiveWord: false });
     };
 
     const loadPostIntoEditor = (post: PostRecord, opts: { ignoreLocalDraft?: boolean } = {}) => {
@@ -1235,6 +1373,8 @@ const today = new Date().toISOString().slice(0, 10);
 
       if (isPreviewMode) syncPreview();
       renderEntriesList();
+      spellChecker?.resetSessionIgnores();
+      spellChecker?.scheduleCheck({ immediate: true, skipActiveWord: false });
     };
 
     const loadProjectIntoEditor = (proj: ProjectRecord, opts: { ignoreLocalDraft?: boolean } = {}) => {
@@ -1277,6 +1417,8 @@ const today = new Date().toISOString().slice(0, 10);
 
       if (isPreviewMode) syncPreview();
       renderEntriesList();
+      spellChecker?.resetSessionIgnores();
+      spellChecker?.scheduleCheck({ immediate: true, skipActiveWord: false });
     };
 
     const resetToNewEntry = (opts: { preserveCurrent?: boolean; kind?: EntryKind } = {}) => {
@@ -1317,6 +1459,8 @@ const today = new Date().toISOString().slice(0, 10);
 
       if (isPreviewMode) togglePreview(false);
       renderEntriesList();
+      spellChecker?.resetSessionIgnores();
+      spellChecker?.clearOverlay();
       postTitle.focus();
     };
 
@@ -2415,6 +2559,215 @@ const today = new Date().toISOString().slice(0, 10);
       });
     });
 
+    // Block-level inline image insertion anywhere between lines
+    const isEmptyBlock = (el: HTMLElement) => {
+      if (el.querySelector('img, hr, figure, a, code')) return false;
+      return (el.textContent || '').replace(/\u00A0/g, '').trim() === '';
+    };
+
+    const makeInlineFigure = (src: string, altText: string) => {
+      const fig = document.createElement('figure');
+      fig.className = 'inline-figure';
+      fig.setAttribute('contenteditable', 'false');
+      const img = document.createElement('img');
+      img.src = src;
+      img.alt = altText || postTitle.value.trim() || 'Image';
+      img.addEventListener('load', () => {
+        spellChecker?.reposition();
+        editorCaret?.sync({ instant: true });
+      });
+      fig.appendChild(img);
+      return fig;
+    };
+
+    const placeCaretInBlock = (block: HTMLElement, atEnd = false) => {
+      editorSurface.focus();
+      const sel = window.getSelection();
+      if (!sel) return;
+      const r = document.createRange();
+      r.selectNodeContents(block);
+      r.collapse(!atEnd);
+      sel.removeAllRanges();
+      sel.addRange(r);
+      editorCaret?.sync({ instant: true });
+    };
+
+    const ensureEditableParagraphAfter = (fig: HTMLElement): HTMLElement => {
+      const next = fig.nextElementSibling as HTMLElement | null;
+      if (next && /^(P|H2|H3|BLOCKQUOTE|UL|OL)$/.test(next.tagName)) {
+        return next;
+      }
+      const p = document.createElement('p');
+      p.innerHTML = '<br>';
+      fig.after(p);
+      return p;
+    };
+
+    const insertInlineFigureAtCaret = (src: string, altText = '') => {
+      restoreSelection();
+      const sel = window.getSelection();
+      const fig = makeInlineFigure(src, altText);
+
+      if (!sel || sel.rangeCount === 0 || !editorSurface.contains(sel.anchorNode)) {
+        editorSurface.appendChild(fig);
+        hydrateInlineFigures();
+        const target = ensureEditableParagraphAfter(fig);
+        placeCaretInBlock(target, false);
+      } else {
+        const range = sel.getRangeAt(0);
+        range.deleteContents();
+
+        // Find direct child of editorSurface containing range.startContainer
+        let topNode: Node | null = range.startContainer;
+        while (topNode && topNode.parentNode !== editorSurface) {
+          topNode = topNode.parentNode;
+        }
+
+        if (!topNode || topNode === editorSurface) {
+          // Caret directly on editorSurface
+          const offset = range.startContainer === editorSurface ? range.startOffset : editorSurface.childNodes.length;
+          const refNode = editorSurface.childNodes[offset] || null;
+          editorSurface.insertBefore(fig, refNode);
+          hydrateInlineFigures();
+          const target = ensureEditableParagraphAfter(fig);
+          placeCaretInBlock(target, false);
+        } else if (topNode.nodeType === Node.TEXT_NODE) {
+          // Direct text node inside editorSurface — wrap head/tail into clean <p> blocks
+          const fullText = topNode.textContent || '';
+          const splitAt = range.startContainer === topNode ? range.startOffset : fullText.length;
+          const beforeText = fullText.slice(0, splitAt);
+          const afterText = fullText.slice(splitAt);
+          const frag = document.createDocumentFragment();
+          if (beforeText.trim()) {
+            const pBefore = document.createElement('p');
+            pBefore.textContent = beforeText;
+            frag.appendChild(pBefore);
+          }
+          frag.appendChild(fig);
+          const pAfter = document.createElement('p');
+          if (afterText.trim()) pAfter.textContent = afterText;
+          else pAfter.innerHTML = '<br>';
+          frag.appendChild(pAfter);
+          topNode.parentNode?.replaceChild(frag, topNode);
+          hydrateInlineFigures();
+          placeCaretInBlock(pAfter, false);
+        } else if (
+          topNode.nodeType === Node.ELEMENT_NODE &&
+          ((topNode as HTMLElement).tagName === 'P' || (topNode as HTMLElement).tagName === 'DIV')
+        ) {
+          const pBlock = topNode as HTMLElement;
+          const tailRange = document.createRange();
+          tailRange.setStart(range.startContainer, range.startOffset);
+          tailRange.setEnd(pBlock, pBlock.childNodes.length);
+          const tailFrag = tailRange.extractContents();
+
+          const tailP = document.createElement('p');
+          tailP.appendChild(tailFrag);
+          const headEmpty = isEmptyBlock(pBlock);
+          const tailEmpty = isEmptyBlock(tailP);
+
+          if (headEmpty && tailEmpty) {
+            pBlock.replaceWith(fig);
+            hydrateInlineFigures();
+            const target = ensureEditableParagraphAfter(fig);
+            placeCaretInBlock(target, false);
+          } else if (headEmpty && !tailEmpty) {
+            pBlock.replaceWith(fig);
+            fig.after(tailP);
+            hydrateInlineFigures();
+            placeCaretInBlock(tailP, false);
+          } else if (!headEmpty && !tailEmpty) {
+            pBlock.after(fig);
+            fig.after(tailP);
+            hydrateInlineFigures();
+            placeCaretInBlock(tailP, false);
+          } else {
+            // Head has content, tail empty (caret at end of paragraph)
+            pBlock.after(fig);
+            hydrateInlineFigures();
+            const nextSib = fig.nextElementSibling as HTMLElement | null;
+            if (nextSib && /^(P|DIV)$/.test(nextSib.tagName)) {
+              placeCaretInBlock(nextSib, false);
+            } else {
+              const blankP = document.createElement('p');
+              blankP.innerHTML = '<br>';
+              fig.after(blankP);
+              placeCaretInBlock(blankP, false);
+            }
+          }
+        } else {
+          // Other block (H2, H3, BLOCKQUOTE, UL, OL, FIGURE, HR)
+          (topNode as HTMLElement).after(fig);
+          hydrateInlineFigures();
+          const blankP = document.createElement('p');
+          blankP.innerHTML = '<br>';
+          fig.after(blankP);
+          placeCaretInBlock(blankP, false);
+        }
+      }
+
+      savedRange = null;
+      updateWordCount();
+      persistDraftLocally();
+      spellChecker?.reposition();
+      spellChecker?.scheduleCheck({ immediate: true, skipActiveWord: false });
+      if (isPreviewMode) syncPreview();
+    };
+
+    // Delegate inline figure hover tool clicks (move up, move down, remove)
+    editorSurface.addEventListener('mousedown', (e) => {
+      const target = e.target as HTMLElement | null;
+      if (target?.closest('.fig-tool-btn')) {
+        e.preventDefault();
+      }
+    });
+
+    editorSurface.addEventListener('click', (e) => {
+      const btn = (e.target as HTMLElement | null)?.closest<HTMLButtonElement>('.fig-tool-btn');
+      if (!btn) return;
+      const fig = btn.closest('figure');
+      if (!fig || !editorSurface.contains(fig)) return;
+
+      const act = btn.dataset.figAct;
+      if (act === 'up') {
+        let target = fig.previousElementSibling as HTMLElement | null;
+        while (target && /^(P|DIV)$/.test(target.tagName) && isEmptyBlock(target)) {
+          const emptyEl = target;
+          target = target.previousElementSibling as HTMLElement | null;
+          emptyEl.remove();
+        }
+        if (target) target.before(fig);
+      } else if (act === 'down') {
+        let target = fig.nextElementSibling as HTMLElement | null;
+        while (target && /^(P|DIV)$/.test(target.tagName) && isEmptyBlock(target)) {
+          const emptyEl = target;
+          target = target.nextElementSibling as HTMLElement | null;
+          emptyEl.remove();
+        }
+        if (target) target.after(fig);
+      } else if (act === 'remove') {
+        const nextFocus = (fig.nextElementSibling || fig.previousElementSibling) as HTMLElement | null;
+        fig.remove();
+        if (nextFocus && /^(P|DIV|H2|H3|BLOCKQUOTE)$/.test(nextFocus.tagName)) {
+          placeCaretInBlock(nextFocus, false);
+        } else {
+          editorSurface.focus();
+        }
+      }
+      updateWordCount();
+      persistDraftLocally();
+      spellChecker?.reposition();
+      editorCaret?.sync({ instant: true });
+    });
+
+    editorSurface.addEventListener('focus', () => {
+      try {
+        document.execCommand('defaultParagraphSeparator', false, 'p');
+      } catch {
+        // ignore unsupported browsers
+      }
+    });
+
     // Inline Image Popover
     openImagePopover.addEventListener('mousedown', (e) => e.preventDefault());
     openImagePopover.addEventListener('click', () => {
@@ -2452,39 +2805,28 @@ const today = new Date().toISOString().slice(0, 10);
       }
     });
 
-    insertImageBtn.addEventListener('click', () => {
+    const submitInlineImage = () => {
       const src = imageUrlInput.value.trim();
       if (!src) {
         imageUrlInput.focus();
         return;
       }
       const altText = imageCaptionInput.value.trim();
-
-      restoreSelection();
-      const sel = window.getSelection();
-      if (!sel || sel.rangeCount === 0) return;
-      const range = sel.getRangeAt(0);
-      range.deleteContents();
-
-      const fig = document.createElement('figure');
-      const img = document.createElement('img');
-      img.src = src;
-      img.alt = altText || postTitle.value.trim() || 'Image';
-      fig.appendChild(img);
-
-      const nextP = document.createElement('p');
-      nextP.innerHTML = '<br>';
-
-      range.insertNode(nextP);
-      range.insertNode(fig);
-      range.setStart(nextP, 0);
-      range.collapse(true);
-      sel.removeAllRanges();
-      sel.addRange(range);
-
       setDrawerOpen(imageDrawer, false);
-      updateWordCount();
-      persistDraftLocally();
+      insertInlineFigureAtCaret(src, altText);
+    };
+
+    insertImageBtn.addEventListener('click', submitInlineImage);
+    [imageUrlInput, imageCaptionInput].forEach((input) => {
+      input.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          submitInlineImage();
+        } else if (e.key === 'Escape') {
+          setDrawerOpen(imageDrawer, false);
+          editorSurface.focus();
+        }
+      });
     });
 
     // Live Preview (Article reader view OR Homepage Project entry view)
@@ -2529,7 +2871,7 @@ const today = new Date().toISOString().slice(0, 10);
       }
 
       const date = postDate.value || todayIso();
-      const text = (editorSurface.textContent || '').trim();
+      const text = getEditorPlainText();
       const words = text ? text.split(/\s+/).length : 0;
       const mins = Math.max(1, Math.round(words / 220));
 
@@ -2549,15 +2891,42 @@ const today = new Date().toISOString().slice(0, 10);
       previewToggle.setAttribute('aria-pressed', String(isPreviewMode));
       previewToggle.classList.toggle('active', isPreviewMode);
       toolbarWrap.hidden = isPreviewMode;
+      editorStage.hidden = isPreviewMode;
       editorSurface.hidden = isPreviewMode;
       previewSurface.hidden = !isPreviewMode;
-      if (isPreviewMode) syncPreview();
+      if (isPreviewMode) {
+        editorCaret?.hide();
+        spellChecker?.hidePopover();
+        spellChecker?.clearOverlay();
+        syncPreview();
+      } else {
+        spellChecker?.scheduleCheck({ immediate: true, skipActiveWord: false });
+      }
     };
 
     previewToggle.addEventListener('click', () => togglePreview());
 
-    // Paste & editor auto-save hooks
-    editorSurface.addEventListener('paste', (e) => {
+    // Paste (plain text OR inline images directly at cursor) & Drag-and-Drop images
+    editorSurface.addEventListener('paste', async (e) => {
+      const items = Array.from(e.clipboardData?.items || []);
+      const imageItem = items.find((item) => item.kind === 'file' && item.type.startsWith('image/'));
+      if (imageItem) {
+        e.preventDefault();
+        const file = imageItem.getAsFile();
+        if (!file) return;
+        captureSelection();
+        saveStatus.textContent = 'Uploading image…';
+        try {
+          const res = await uploadImageFile(file, activeKind === 'project' ? 'projects' : 'writing');
+          insertInlineFigureAtCaret(res.url, file.name.replace(/\.[^.]+$/, ''));
+          saveStatus.textContent = 'Auto-saved';
+        } catch (err) {
+          saveStatus.textContent = 'Error';
+          showNotice(err instanceof Error ? err.message : 'Could not paste image.');
+        }
+        return;
+      }
+
       e.preventDefault();
       const text = e.clipboardData?.getData('text/plain') || '';
       if (!text) return;
@@ -2570,11 +2939,69 @@ const today = new Date().toISOString().slice(0, 10);
       }
       updateWordCount();
       persistDraftLocally();
+      editorCaret?.sync({ instant: false });
+      spellChecker?.scheduleCheck({ immediate: true, skipActiveWord: false });
+    });
+
+    editorSurface.addEventListener('dragover', (e) => {
+      if (e.dataTransfer?.types.includes('Files')) {
+        e.preventDefault();
+        editorSurface.classList.add('drag-over');
+      }
+    });
+
+    editorSurface.addEventListener('dragleave', () => {
+      editorSurface.classList.remove('drag-over');
+    });
+
+    editorSurface.addEventListener('drop', async (e) => {
+      const files = Array.from(e.dataTransfer?.files || []);
+      const imgFile = files.find((f) => f.type.startsWith('image/'));
+      editorSurface.classList.remove('drag-over');
+      if (!imgFile) return;
+
+      e.preventDefault();
+      // Place caret at the exact drop line if the browser supports caretRangeFromPoint
+      const docAny = document as Document & {
+        caretRangeFromPoint?: (x: number, y: number) => Range | null;
+        caretPositionFromPoint?: (x: number, y: number) => { offsetNode: Node; offset: number } | null;
+      };
+      let dropRange: Range | null = null;
+      if (docAny.caretRangeFromPoint) {
+        dropRange = docAny.caretRangeFromPoint(e.clientX, e.clientY);
+      } else if (docAny.caretPositionFromPoint) {
+        const pos = docAny.caretPositionFromPoint(e.clientX, e.clientY);
+        if (pos) {
+          dropRange = document.createRange();
+          dropRange.setStart(pos.offsetNode, pos.offset);
+          dropRange.collapse(true);
+        }
+      }
+      if (dropRange && editorSurface.contains(dropRange.startContainer)) {
+        savedRange = dropRange.cloneRange();
+      } else {
+        captureSelection();
+      }
+
+      saveStatus.textContent = 'Uploading image…';
+      try {
+        const res = await uploadImageFile(imgFile, activeKind === 'project' ? 'projects' : 'writing');
+        insertInlineFigureAtCaret(res.url, imgFile.name.replace(/\.[^.]+$/, ''));
+        saveStatus.textContent = 'Auto-saved';
+      } catch (err) {
+        saveStatus.textContent = 'Error';
+        showNotice(err instanceof Error ? err.message : 'Could not upload dropped image.');
+      }
     });
 
     editorSurface.addEventListener('input', () => {
       updateWordCount();
       persistDraftLocally();
+      spellChecker?.scheduleCheck({ skipActiveWord: true });
+    });
+
+    editorSurface.addEventListener('blur', () => {
+      spellChecker?.scheduleCheck({ immediate: true, skipActiveWord: false });
     });
 
     editorSurface.addEventListener('keyup', updateActiveToolbarStates);
@@ -2766,10 +3193,118 @@ const today = new Date().toISOString().slice(0, 10);
       downloadFile(`${slug}.json`, `${JSON.stringify(payload, null, 2)}\n`, 'application/json;charset=utf-8');
     });
 
+    // Word-style smooth sliding carets (body canvas, title, and summary)
+    editorCaret = attachContentEditableSmoothCaret(editorSurface, editorStage, editorSmoothCaret);
+    attachInputSmoothCaret(postTitle, titleInputWrap, titleSmoothCaret);
+    attachInputSmoothCaret(postSummary, summaryInputWrap, summarySmoothCaret);
+
+    // Customizable English / French spell checker with straight red lines
+    const renderCustomDictionaryList = (lang: 'en' | 'fr', words: string[]) => {
+      const count = words.length;
+      customDictSummary.textContent = `${count} custom ${count === 1 ? 'word' : 'words'} (${lang.toUpperCase()})`;
+      toggleDictListBtn.hidden = count === 0;
+      clearDictBtn.hidden = count === 0;
+      if (count === 0) {
+        customDictList.hidden = true;
+        customDictList.innerHTML = '';
+        toggleDictListBtn.querySelector('.act-label')!.textContent = 'manage';
+        return;
+      }
+
+      customDictList.innerHTML = words
+        .map(
+          (w) =>
+            `<span class="dict-word-item"><span>${escapeHtml(w)}</span><button type="button" class="dict-word-del" data-dict-del="${escapeHtml(w)}" aria-label="Remove ${escapeHtml(w)}">×</button></span>`
+        )
+        .join('');
+
+      customDictList.querySelectorAll<HTMLButtonElement>('[data-dict-del]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const target = btn.dataset.dictDel;
+          if (target) spellChecker?.removeCustomWord(lang, target);
+        });
+      });
+    };
+
+    const syncSpellSettingsUi = (state: {
+      lang: SpellSettingLang;
+      loading: boolean;
+      flaggedCount: number;
+      customWords: Record<'en' | 'fr', string[]>;
+    }) => {
+      const { lang, loading, customWords } = state;
+      const buttons: Array<[HTMLButtonElement, SpellSettingLang]> = [
+        [spellLangEn, 'en'],
+        [spellLangFr, 'fr'],
+        [spellLangOff, 'off']
+      ];
+      for (const [btn, val] of buttons) {
+        btn.classList.toggle('active', lang === val);
+        btn.setAttribute('aria-checked', String(lang === val));
+      }
+
+      const labelMap: Record<SpellSettingLang, string> = {
+        en: 'English',
+        fr: 'French',
+        off: 'off'
+      };
+      spellStateBadge.textContent = loading ? `· loading ${labelMap[lang]}…` : `· ${labelMap[lang]}`;
+
+      if (lang === 'off') {
+        quickSpellLangBtn.textContent = 'spell off';
+        quickSpellLangBtn.title = 'Spell check is off — click to enable English';
+        customDictSummary.textContent = 'spell check off';
+        toggleDictListBtn.hidden = true;
+        clearDictBtn.hidden = true;
+        customDictList.hidden = true;
+      } else {
+        quickSpellLangBtn.textContent = loading ? `${lang.toUpperCase()}…` : lang.toUpperCase();
+        quickSpellLangBtn.title = `Spell check: ${labelMap[lang]} — click to switch to ${lang === 'en' ? 'French' : 'English'}`;
+        renderCustomDictionaryList(lang, customWords[lang]);
+      }
+    };
+
+    spellChecker = createSpellChecker({
+      surface: editorSurface,
+      stage: editorStage,
+      overlay: spellOverlay,
+      popover: spellPopover,
+      onContentMutated: () => {
+        updateWordCount();
+        persistDraftLocally();
+        editorCaret?.sync({ instant: true });
+      },
+      onStateChange: syncSpellSettingsUi
+    });
+
+    spellLangEn.addEventListener('click', () => spellChecker?.setLanguage('en'));
+    spellLangFr.addEventListener('click', () => spellChecker?.setLanguage('fr'));
+    spellLangOff.addEventListener('click', () => spellChecker?.setLanguage('off'));
+
+    quickSpellLangBtn.addEventListener('click', () => {
+      const cur = spellChecker?.getLanguage() || 'en';
+      const next: SpellSettingLang = cur === 'en' ? 'fr' : 'en';
+      spellChecker?.setLanguage(next);
+    });
+
+    toggleDictListBtn.addEventListener('click', () => {
+      const willShow = customDictList.hidden;
+      customDictList.hidden = !willShow;
+      toggleDictListBtn.querySelector('.act-label')!.textContent = willShow ? 'hide' : 'manage';
+    });
+
+    clearDictBtn.addEventListener('click', () => {
+      const cur = spellChecker?.getLanguage();
+      if (cur !== 'en' && cur !== 'fr') return;
+      if (!window.confirm(`Clear all custom ${cur === 'fr' ? 'French' : 'English'} dictionary words?`)) return;
+      spellChecker?.clearCustomWords(cur);
+    });
+
     newPostBtn.addEventListener('click', () => resetToNewEntry({ preserveCurrent: true }));
     publishBtn.addEventListener('click', publishCurrent);
 
     await initializeWorkspace();
+    spellChecker.scheduleCheck({ immediate: true, skipActiveWord: false });
   });
 </script>
 
@@ -3612,17 +4147,380 @@ const today = new Date().toISOString().slice(0, 10);
     accent-color: var(--ink);
   }
 
-  /* WYSIWYG Canvas */
+  /* WYSIWYG Canvas, Smooth Caret, Inline Figures & Straight-Line Spell Checker */
+  .caret-input-wrap {
+    position: relative;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .title-input-wrap {
+    flex: 1;
+  }
+
+  .summary-input-wrap {
+    margin-bottom: 0.7rem;
+  }
+
+  .summary-input-wrap .summary-input {
+    margin-bottom: 0;
+  }
+
+  .smooth-caret-active {
+    caret-color: transparent;
+  }
+
+  @keyframes caretBlink {
+    0%, 46% {
+      opacity: 1;
+    }
+    54%, 94% {
+      opacity: 0;
+    }
+    100% {
+      opacity: 1;
+    }
+  }
+
+  .smooth-caret {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 1.8px;
+    border-radius: 1px;
+    background: var(--ink);
+    pointer-events: none;
+    z-index: 6;
+    opacity: 0;
+    will-change: transform, height, opacity;
+    transition:
+      transform 78ms cubic-bezier(0.22, 1, 0.36, 1),
+      height 90ms cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 110ms ease;
+  }
+
+  .smooth-caret.no-glide {
+    transition: opacity 110ms ease;
+  }
+
+  .smooth-caret.visible {
+    opacity: 1;
+    animation: caretBlink 1.06s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  }
+
+  .smooth-caret.visible.is-moving {
+    animation: none;
+    opacity: 1;
+  }
+
+  .editor-stage {
+    position: relative;
+  }
+
+  .editor-stage[hidden] {
+    display: none;
+  }
+
+  .spell-overlay {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 2;
+    overflow: visible;
+  }
+
+  /* Crisp straight red line underneath flagged words or phrases */
+  :global(.spell-line) {
+    position: absolute;
+    height: 1.5px;
+    background: #dc2626;
+    opacity: 0.84;
+    border-radius: 0.5px;
+    pointer-events: none;
+    transition: opacity 0.16s var(--ease), height 0.16s var(--ease);
+  }
+
+  :global(.spell-line.active) {
+    opacity: 1;
+    height: 2px;
+  }
+
   .editor-surface {
+    position: relative;
+    z-index: 1;
     min-height: 44vh;
     padding: 0.15rem 0 2.5rem;
     outline: none;
+    transition: outline-color 0.18s var(--ease);
+  }
+
+  .editor-surface.drag-over {
+    outline: 1.5px dashed var(--underline);
+    outline-offset: 8px;
+    border-radius: 2px;
   }
 
   .editor-surface:empty::before {
     content: attr(data-placeholder);
     color: #c2c2c2;
     pointer-events: none;
+  }
+
+  /* Inline Figures Placed Anywhere Between Lines */
+  :global(.inline-figure) {
+    position: relative;
+    margin: 1.4rem 0;
+    user-select: none;
+  }
+
+  :global(.inline-fig-tools) {
+    position: absolute;
+    top: 0.5rem;
+    right: 0.5rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    padding: 0.2rem 0.55rem;
+    background: rgba(255, 255, 255, 0.93);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    border: 1px solid var(--rule);
+    border-radius: 2px;
+    font-size: 0.72rem;
+    opacity: 0;
+    transition: opacity 0.18s var(--ease);
+  }
+
+  :global(.inline-figure:hover .inline-fig-tools),
+  :global(.inline-figure:focus-within .inline-fig-tools) {
+    opacity: 1;
+  }
+
+  :global(.fig-tool-btn) {
+    background: transparent;
+    border: none;
+    padding: 0;
+    font-size: inherit;
+    color: var(--ink-muted);
+    cursor: pointer;
+    text-decoration: underline;
+    text-decoration-color: transparent;
+    text-underline-offset: 2px;
+    transition: color 0.15s var(--ease), text-decoration-color 0.15s var(--ease);
+  }
+
+  :global(.fig-tool-btn:hover) {
+    color: var(--ink);
+    text-decoration-color: var(--ink);
+  }
+
+  :global(.fig-tool-btn.danger:hover) {
+    color: #b91c1c;
+    text-decoration-color: #b91c1c;
+  }
+
+  :global(.photo-thumb-acts) {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.55rem;
+    flex-shrink: 0;
+  }
+
+  /* Minimalist Left-Click Spell Checker Popover */
+  .spell-popover {
+    position: absolute;
+    z-index: 30;
+    min-width: 196px;
+    max-width: 280px;
+    background: var(--bg);
+    border: 1px solid var(--rule);
+    border-radius: 3px;
+    padding: 0.6rem 0.75rem;
+    box-shadow: 0 10px 28px rgba(17, 17, 17, 0.08);
+    font-size: 0.76rem;
+    line-height: 1.45;
+    color: var(--ink);
+    animation: settleIn 0.16s var(--ease);
+  }
+
+  .spell-popover[hidden] {
+    display: none;
+  }
+
+  :global(.spell-pop-head) {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.6rem;
+    margin-bottom: 0.42rem;
+  }
+
+  :global(.spell-pop-word) {
+    font-weight: 500;
+    color: #b91c1c;
+    word-break: break-word;
+  }
+
+  :global(.spell-pop-lang-tag) {
+    font-size: 0.68rem;
+    color: var(--ink-muted);
+    flex-shrink: 0;
+  }
+
+  :global(.spell-pop-suggestions) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem 0.7rem;
+    margin-bottom: 0.5rem;
+  }
+
+  :global(.spell-sug-btn) {
+    background: transparent;
+    border: none;
+    padding: 0;
+    font-size: 0.8rem;
+    font-weight: 500;
+    color: var(--ink);
+    text-decoration: underline;
+    text-decoration-color: var(--underline);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+    cursor: pointer;
+    transition: text-decoration-color 0.16s var(--ease), text-underline-offset 0.16s var(--ease);
+  }
+
+  :global(.spell-sug-btn:hover) {
+    text-decoration-color: var(--ink);
+    text-underline-offset: 4px;
+  }
+
+  :global(.spell-pop-muted) {
+    font-size: 0.72rem;
+    color: var(--ink-muted);
+    margin-bottom: 0.45rem;
+  }
+
+  :global(.spell-pop-lang-hint) {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.6rem;
+    padding-top: 0.42rem;
+    margin-bottom: 0.42rem;
+    border-top: 1px solid #f0f0f0;
+  }
+
+  :global(.spell-pop-lang-hint .spell-pop-muted) {
+    margin-bottom: 0;
+  }
+
+  :global(.spell-pop-actions) {
+    display: flex;
+    flex-direction: column;
+    gap: 0.32rem;
+    padding-top: 0.45rem;
+    border-top: 1px solid #f0f0f0;
+  }
+
+  :global(.spell-pop-ignore-row) {
+    display: flex;
+    align-items: baseline;
+    gap: 0.4rem;
+    flex-wrap: wrap;
+  }
+
+  :global(.spell-act-btn) {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    width: fit-content;
+    background: transparent;
+    border: none;
+    padding: 0;
+    font-size: 0.74rem;
+    color: var(--ink);
+    cursor: pointer;
+    text-decoration: underline;
+    text-decoration-color: transparent;
+    text-underline-offset: 3px;
+    transition: color 0.15s var(--ease), text-decoration-color 0.16s var(--ease);
+  }
+
+  :global(.spell-act-btn:hover) {
+    text-decoration-color: var(--ink);
+  }
+
+  :global(.spell-act-btn.muted) {
+    color: var(--ink-muted);
+  }
+
+  :global(.spell-act-btn.muted:hover) {
+    color: var(--ink);
+  }
+
+  :global(.spell-act-icon) {
+    color: var(--icon-color, var(--ink));
+    flex-shrink: 0;
+  }
+
+  :global(.spell-dot) {
+    color: #d4d4d4;
+    user-select: none;
+  }
+
+  /* Spell Check Settings inside Settings Drawer (Boxless) */
+  .spell-settings {
+    margin-top: 1.45rem;
+  }
+
+  .spell-settings-row {
+    display: grid;
+    grid-template-columns: 7.2rem minmax(0, 1fr);
+    gap: 0.75rem;
+    align-items: baseline;
+    font-size: 0.78rem;
+    margin-bottom: 0.42rem;
+  }
+
+  .spell-dict-meta {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.7rem;
+    flex-wrap: wrap;
+  }
+
+  .custom-dict-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem 0.75rem;
+    margin: 0.45rem 0 0 7.95rem;
+    font-size: 0.74rem;
+  }
+
+  .custom-dict-list[hidden] {
+    display: none;
+  }
+
+  :global(.dict-word-item) {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.22rem;
+    color: var(--ink-secondary);
+  }
+
+  :global(.dict-word-del) {
+    background: transparent;
+    border: none;
+    padding: 0;
+    color: var(--ink-muted);
+    font-size: 0.85rem;
+    line-height: 1;
+    cursor: pointer;
+    transition: color 0.14s var(--ease);
+  }
+
+  :global(.dict-word-del:hover) {
+    color: #b91c1c;
   }
 
   /* Preview Surface */
@@ -3723,7 +4621,7 @@ const today = new Date().toISOString().slice(0, 10);
     font-size: 0.92rem;
   }
 
-  /* Quiet Bottom Word Count (No Rule) */
+  /* Quiet Bottom Word Count & Spell Language Line (No Rule) */
   .writer-meta-bottom {
     margin-top: 2rem;
     display: flex;
@@ -3735,15 +4633,44 @@ const today = new Date().toISOString().slice(0, 10);
     color: var(--ink-muted);
   }
 
+  .meta-bottom-left {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.45rem;
+  }
+
+  .quick-lang-btn {
+    background: transparent;
+    border: none;
+    padding: 0;
+    font-size: inherit;
+    color: var(--ink-muted);
+    cursor: pointer;
+    text-decoration: underline;
+    text-decoration-color: transparent;
+    text-underline-offset: 3px;
+    transition: color 0.16s var(--ease), text-decoration-color 0.18s var(--ease);
+  }
+
+  .quick-lang-btn:hover {
+    color: var(--ink);
+    text-decoration-color: var(--underline);
+  }
+
   @media (max-width: 600px) {
     .writer-column {
       padding-top: 2.4rem;
     }
 
     .panel-inputs,
-    .inline-field {
+    .inline-field,
+    .spell-settings-row {
       grid-template-columns: 1fr;
       gap: 0.45rem;
+    }
+
+    .custom-dict-list {
+      margin-left: 0;
     }
 
     :global(.entry-row) {

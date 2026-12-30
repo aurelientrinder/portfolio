@@ -268,6 +268,24 @@ const normalizedProjects = projects.map((project) => {
       });
     });
 
+    // Also allow inline images placed inside a project's expanded story to open in the lightbox
+    document.querySelectorAll<HTMLImageElement>('.project-prose img').forEach((img) => {
+      img.classList.add('inline-zoomable');
+      img.tabIndex = 0;
+      img.setAttribute('role', 'button');
+      const openInline = () => {
+        const src = img.getAttribute('src') || '';
+        if (src) openLightbox(src, img.alt || 'Project image', img);
+      };
+      img.addEventListener('click', openInline);
+      img.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          openInline();
+        }
+      });
+    });
+
     lightboxClose?.addEventListener('click', closeLightbox);
     lightbox?.addEventListener('click', (e) => {
       if (e.target === lightbox) closeLightbox();
@@ -479,6 +497,19 @@ const normalizedProjects = projects.map((project) => {
     font-size: 0.93rem;
     line-height: 1.66;
     color: var(--ink-secondary);
+  }
+
+  .project-prose :global(figure) {
+    margin: 1.15rem 0;
+  }
+
+  .project-prose :global(img.inline-zoomable) {
+    cursor: zoom-in;
+    transition: border-color 0.22s var(--ease), opacity 0.18s var(--ease);
+  }
+
+  .project-prose :global(img.inline-zoomable:hover) {
+    border-color: var(--ink);
   }
 
   .project-gallery {
