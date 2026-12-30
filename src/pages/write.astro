@@ -188,10 +188,10 @@ const today = new Date().toISOString().slice(0, 10);
       <!-- Sticky Boxless Text Toolbar -->
       <div class="toolbar-wrap" id="toolbarWrap">
         <div class="toolbar" role="toolbar" aria-label="Formatting">
-          <button type="button" class="tb-item" data-cmd="bold" title="Bold (⌘B)"><strong>B</strong></button>
-          <button type="button" class="tb-item" data-cmd="italic" title="Italic (⌘I)"><em>I</em></button>
+          <button type="button" class="tb-item" data-cmd="bold" title="Bold (Ctrl+B)"><strong>B</strong></button>
+          <button type="button" class="tb-item" data-cmd="italic" title="Italic (Ctrl+I)"><em>I</em></button>
           <button type="button" class="tb-item" data-cmd="strikeThrough" title="Strikethrough"><s>S</s></button>
-          <button type="button" class="tb-item" data-action="code" title="Inline code (⌘E)">code</button>
+          <button type="button" class="tb-item" data-action="code" title="Inline code (Ctrl+E)">code</button>
 
           <span class="tb-dot" aria-hidden="true">·</span>
 
@@ -204,7 +204,7 @@ const today = new Date().toISOString().slice(0, 10);
 
           <span class="tb-dot" aria-hidden="true">·</span>
 
-          <button type="button" class="tb-item tb-with-icon" id="openLinkPopover" data-icon="link" title="Insert inline link with icon (⌘K)">
+          <button type="button" class="tb-item tb-with-icon" id="openLinkPopover" data-icon="link" title="Insert inline link with icon (Ctrl+K)">
             <svg class="act-icon" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" set:html={INLINE_ICON_PATHS.link} />
             <span>link</span>
           </button>
@@ -316,7 +316,7 @@ const today = new Date().toISOString().slice(0, 10);
       <!-- Quiet Word Count Line (No Divider Bar) -->
       <p class="writer-meta-bottom mono">
         <span id="wordCount">0 words · 1 min read</span>
-        <span class="shortcuts-hint">⌘B bold · ⌘I italic · ⌘K link · ⌘S publish</span>
+        <span class="shortcuts-hint">Ctrl+B bold · Ctrl+I italic · Ctrl+K link · Ctrl+S publish</span>
       </p>
     </main>
   </div>
