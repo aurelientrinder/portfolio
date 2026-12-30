@@ -11,8 +11,8 @@
     "github": null,
     "icon": "cube",
     "iconColor": "#15803d",
-    "iconFill": "#dcfce7",
-    "inProgress": true
+    "inProgress": true,
+    "iconFill": "#dcfce7"
   },
   {
     "slug": "chain-tensionner",
@@ -59,8 +59,8 @@
   },
   {
     "slug": "frein-a-cliquet",
-    "title": "Frein à Cliquet",
-    "description": "Ratchet brake mechanism designed for the TIMX project.",
+    "title": "Ratchet Brake Mechanism",
+    "description": "Ratchet brake mechanism designed for the TIMX car.",
     "fullDescription": "",
     "image": null,
     "tags": [],
@@ -68,7 +68,7 @@
     "github": null,
     "icon": "disc",
     "iconColor": "#0369a1",
-    "inProgress": true,
-    "iconFill": "#dbeafe"
+    "iconFill": "#dbeafe",
+    "inProgress": true
   }
 ]
