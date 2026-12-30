@@ -165,7 +165,7 @@ const normalizedProjects = projects.map((project, idx) => {
       <!-- Natural Textual Transition into Writing -->
       <section class="flow-block settle" id="writing" aria-label="Writing" style="--delay: 175ms;">
         <p class="transition-line">
-          Occasionally I write down workshop notes and technical observations (<InlineLink href="/write" icon="pen">write</InlineLink>):
+          Occasionally I write down workshop notes and technical observations:
         </p>
 
         {posts.length > 0 ? (
@@ -181,9 +181,7 @@ const normalizedProjects = projects.map((project, idx) => {
             ))}
           </ul>
         ) : (
-          <p class="empty-writing">
-            Nothing published yet — open the <InlineLink href="/write" icon="pen">editor</InlineLink> to start a note.
-          </p>
+          <p class="empty-writing">No notes published yet.</p>
         )}
       </section>
     </main>

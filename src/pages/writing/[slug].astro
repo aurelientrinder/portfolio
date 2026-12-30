@@ -1,6 +1,5 @@
 ---
 import Layout from '../../layouts/Layout.astro';
-import { INLINE_ICON_PATHS } from '../../lib/icons';
 import { estimateReadingTime, getAllPosts, type WritingPost } from '../../lib/writing';
 
 export function getStaticPaths() {
@@ -42,11 +41,6 @@ const stats = estimateReadingTime(post.content);
           <time datetime={post.date}>{post.date}</time>
           <span aria-hidden="true">·</span>
           <span>{stats.label}</span>
-          <span aria-hidden="true">·</span>
-          <a href={`/write?slug=${encodeURIComponent(post.slug)}`} class="edit-link" data-icon="pen">
-            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" set:html={INLINE_ICON_PATHS.pen} />
-            Edit
-          </a>
         </div>
       </div>
 
@@ -151,33 +145,6 @@ const stats = estimateReadingTime(post.content);
     align-items: center;
     gap: 0.45rem;
     flex-wrap: wrap;
-  }
-
-  .edit-link {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.25rem;
-    color: var(--ink);
-    text-decoration: underline;
-    text-decoration-color: var(--underline);
-    text-underline-offset: 3px;
-    text-decoration-thickness: 1px;
-    transition: text-decoration-color 0.2s var(--ease), text-underline-offset 0.22s var(--ease);
-  }
-
-  .edit-link svg {
-    color: var(--icon-color, var(--ink));
-    transition: transform 0.3s var(--ease);
-  }
-
-  .edit-link:hover {
-    color: var(--ink);
-    text-decoration-color: var(--ink);
-    text-underline-offset: 4px;
-  }
-
-  .edit-link:hover svg {
-    transform: rotate(-14deg) translate(0.5px, -0.5px);
   }
 
   .post-header {
