@@ -11,8 +11,8 @@
     "github": null,
     "icon": "blueprint",
     "iconColor": "#1d4ed8",
-    "iconFill": "#dbeafe",
-    "inProgress": false
+    "inProgress": false,
+    "iconFill": "#dbeafe"
   },
   {
     "slug": "centrifugal-clutch",
@@ -84,7 +84,7 @@
     "github": null,
     "icon": "disc",
     "iconColor": "#0369a1",
-    "inProgress": true,
-    "iconFill": "#dbeafe"
+    "iconFill": "#dbeafe",
+    "inProgress": false
   }
 ]
