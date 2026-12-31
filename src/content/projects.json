@@ -1,8 +1,8 @@
 [
   {
     "slug": "rc-plane",
-    "title": "RC Plane",
-    "description": "",
+    "title": "Autonomous RC Plane",
+    "description": "An entirely custom autonomous RC Plane with active control, computer vision and lightweight portable intelligence on board",
     "fullDescription": "",
     "image": null,
     "tags": [],
