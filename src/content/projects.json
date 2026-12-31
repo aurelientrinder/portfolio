@@ -1,5 +1,19 @@
 [
   {
+    "slug": "rc-plane",
+    "title": "RC Plane",
+    "description": "",
+    "fullDescription": "",
+    "image": null,
+    "tags": [],
+    "demo": null,
+    "github": null,
+    "icon": "glider",
+    "iconColor": "#52525b",
+    "iconFill": "#e4e4e7",
+    "inProgress": true
+  },
+  {
     "slug": "schema-cinematique",
     "title": "Schéma Cinématique",
     "description": "Building a browser-based mechanical engineering app for 2D/3D kinematic diagrams, hyperstatism analysis, mechanism simulation, and sizing beams, bearings, and gears",
@@ -84,7 +98,7 @@
     "github": null,
     "icon": "disc",
     "iconColor": "#0369a1",
-    "iconFill": "#dbeafe",
-    "inProgress": false
+    "inProgress": false,
+    "iconFill": "#dbeafe"
   }
 ]
